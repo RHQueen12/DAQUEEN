@@ -1121,7 +1121,7 @@ slotKey="Halo_"..cleanKeyName
 else
 slotKey="Acc_"..cleanKeyName
 end end local cMetaPick,_,cB64Pick=nil,nil,nil if findCustomRbxmSpecRef then cMetaPick,_,cB64Pick=findCustomRbxmSpecRef(item)end local updates={}local multiOpts=(type(multiOptsOrIdx)=="table")and multiOptsOrIdx
-or((type(extraArg)=="table")and extraArg or nil)if multiOpts then
+or((type(extraArg)=="table")and extraArg or((type(chosenColor)=="table"and not chosenColor.r and not chosenColor[1])and chosenColor or nil))if multiOpts then
 for k,v in pairs(multiOpts)do
 local gNum=tonumber(tostring(k):match("^MultiColor(%d+)$"))if gNum then
 local c3,tx=resolveColorArg(v)if c3 then
@@ -1148,7 +1148,7 @@ break
 end end end if bakedModel then
 applyAllUpdates(bakedModel)savedColorsBySlot[bakedModel.Name]=savedColorsBySlot[bakedModel.Name]or{}for _,u in ipairs(updates)do
 savedColorsBySlot[bakedModel.Name][u.g]={c3=u.c3,tex=u.tex}end if bakedModel:GetAttribute("RH_BakedLayer")then
-bakedLayersBackup[bakedModel.Name]=deepClone(bakedModel)end end end end
+bakedLayersBackup[bakedModel.Name]=deepClone(bakedModel)if UI.saveWardrobeData then task.defer(function()UI.saveWardrobeData(false)end)end end end end end
 savedColorsBySlot[slotKey]=savedColorsBySlot[slotKey]or{}for _,u in ipairs(updates)do
 savedColorsBySlot[slotKey][u.g]={c3=u.c3,tex=u.tex}end if multiOpts and activePreviewItem and not cMetaPick then
 pcall(function()local tn=ReplicatedStorage:FindFirstChild("TogglesNetwork")local eq=tn and tn:FindFirstChild("Equip")if eq then eq:FireServer(assetName,1,nil,multiOpts,true)end end)end if not cMetaPick then
@@ -1184,11 +1184,11 @@ if not co:GetAttribute("RH_SwWatchBound")then
 co:SetAttribute("RH_SwWatchBound",true)local genM=co:FindFirstChild("GenericOptions")and co.GenericOptions:FindFirstChild("MultiColors")if genM then for gi=1,10 do
 local sl=genM:FindFirstChild(tostring(gi))if sl then local idx=gi
 local function selSlot()UI.activeColorSlot=idx end
-if sl:IsA("GuiButton")then sl.MouseButton1Click:Connect(selSlot)end
-for _,c in ipairs(sl:GetDescendants())do if c:IsA("GuiButton")then c.MouseButton1Click:Connect(selSlot)end end end end end
+if sl:IsA("GuiButton")then sl.Activated:Connect(selSlot)end
+for _,c in ipairs(sl:GetDescendants())do if c:IsA("GuiButton")then c.Activated:Connect(selSlot)end end end end end
 local function hookSwatch(b)if not b or not b:IsA("GuiButton")or b:GetAttribute("RH_SwHook")then return end
 local pName=b.Parent and b.Parent.Name:lower()or""if pName:find("sorter")or b.Name:lower():find("sort")or b.Name:lower():find("close")or b.Name:lower():find("done")or b.Name:lower():find("search")then return end
-b:SetAttribute("RH_SwHook",true)b.MouseButton1Click:Connect(function()local cb=UI.activeColorCb;if not cb then return end
+b:SetAttribute("RH_SwHook",true)b.Activated:Connect(function()local cb=UI.activeColorCb;if not cb then return end
 local slot=UI.activeColorSlot or 1
 local isSpark=b:FindFirstAncestor("SparkleColors")~=nil
 if isSpark then
@@ -1251,16 +1251,16 @@ ptf:SetAttribute("RH_PtfGuarded",true)ptf:GetPropertyChangedSignal("Visible"):Co
 task.defer(function()if tick()<keepTogglesOpenUntil then ptf.Visible=true end end)end end)local closePtfBtn=ptf:FindFirstChild("Close",true)or ptf:FindFirstChild("X",true)or ptf:FindFirstChild("Exit",true)if closePtfBtn and closePtfBtn:IsA("GuiButton")then
 closePtfBtn.Activated:Connect(function()keepTogglesOpenUntil=0;UI.activePtfPaintCb=nil;UI.activePtfTakeOffCb=nil;ptf.Visible=false end)end
 local toBtn=ptf:FindFirstChild("TakeOffButton")if toBtn and toBtn:IsA("GuiButton")then
-toBtn.MouseButton1Click:Connect(function()if UI.activePtfTakeOffCb then local cb=UI.activePtfTakeOffCb;UI.activePtfTakeOffCb=nil;UI.activePtfPaintCb=nil;keepTogglesOpenUntil=0;ptf.Visible=false;cb()end end)end end
+toBtn.Activated:Connect(function()if UI.activePtfTakeOffCb then local cb=UI.activePtfTakeOffCb;UI.activePtfTakeOffCb=nil;UI.activePtfPaintCb=nil;keepTogglesOpenUntil=0;ptf.Visible=false;cb()end end)end end
 UI.activePtfTakeOffCb=function()local m=findActiveCustomMdl()if m then unequipWornItem({name=cCanon or item.name,cat=item.cat,slotKey=m.Name,bakedInst=m})updateTabCounts()if refreshGridRef then refreshGridRef()end end end
 for _,c in ipairs(ptf:GetChildren())do if c.Name=="ItemName"and c:IsA("GuiObject")then c.Text=tostring(cCanon or item.name or assetName)end end
 if ptf:FindFirstChild("Masculine")then ptf.Masculine.Visible=false end
 if ptf:FindFirstChild("Feminine")then ptf.Feminine.Visible=false end
 local paintBtn=ptf:FindFirstChild("Paint")
-UI.activePtfPaintCb=function()keepTogglesOpenUntil=0;ptf.Visible=false;task.delay(0.06,openColorGuiNow)end
+UI.activePtfPaintCb=function()keepTogglesOpenUntil=0;ptf.Visible=false;task.delay(0.08,openColorGuiNow);task.delay(0.22,function()local cg2=pg:FindFirstChild("ColorsGui")local co2=cg2 and cg2:FindFirstChild("ColorOptions")if co2 and not co2.Visible then openColorGuiNow()end end)end
 if paintBtn and paintBtn:IsA("GuiButton")and not paintBtn:GetAttribute("RH_PaintBound")then
 paintBtn:SetAttribute("RH_PaintBound",true)
-paintBtn.MouseButton1Click:Connect(function()if UI.activePtfPaintCb then local cb=UI.activePtfPaintCb;UI.activePtfPaintCb=nil;cb()end end)end
+paintBtn.Activated:Connect(function()if UI.activePtfPaintCb then pcall(UI.activePtfPaintCb)end end)end
 local function playSoftClick()pcall(function()local cs=pg:FindFirstChild("CommonSounds")local sc=cs and cs:FindFirstChild("SoftUIClick")if sc and sc:IsA("Sound")then sc:Play()end end)end
 local function populateNativeDyn(mdl)
 local dtv=ptf:FindFirstChild("DynamicToggleVariants")if not dtv then return end
@@ -1280,7 +1280,7 @@ if cb:FindFirstChild("Checkmark")then cb.Checkmark.Visible=onNow end
 if cb:FindFirstChild("Checkmark2")then cb.Checkmark2.Visible=onNow end
 if cb:FindFirstChild("Text")then cb.Text.Text=tg.name end
 local tb=cb:FindFirstChild("TextButton")
-if tb and tb:IsA("GuiButton")then tb.MouseButton1Click:Connect(function()
+if tb and tb:IsA("GuiButton")then tb.Activated:Connect(function()
 local m=findActiveCustomMdl()if not m or not tg.folder.Parent then return end
 playSoftClick()
 local nextOn=not isFolderVis(tg.folder);setFolderVis(tg.folder,nextOn)
@@ -1294,7 +1294,7 @@ local curIdx=1 for oi,of in ipairs(tg.opts)do if isFolderVis(of)then curIdx=oi b
 local function updCyTxt()if cy:FindFirstChild("CurrentCycleItem")then cy.CurrentCycleItem.Text="("..tostring(curIdx).."/"..tostring(#tg.opts)..") "..tg.opts[curIdx].Name end end
 updCyTxt()
 local tb=cy:FindFirstChild("TextButton")
-if tb and tb:IsA("GuiButton")then tb.MouseButton1Click:Connect(function()
+if tb and tb:IsA("GuiButton")then tb.Activated:Connect(function()
 local m=findActiveCustomMdl()if not m or not tg.folder.Parent then return end
 playSoftClick()
 curIdx=(curIdx%#tg.opts)+1
@@ -1339,7 +1339,7 @@ local srcMod=(packSub and packSub:IsA("Folder"))and packSub:FindFirstChild(tostr
 if vSub and item.img and item.img~=""then vSub.Visible=true;vSub.Image=item.img end
 if vpf and srcMod then table.insert(vpfJobs,{vpf=vpf,vSub=vSub,srcMod=srcMod,card=card})end
 local cBtn=card:FindFirstChild("Button")
-if cBtn and cBtn:IsA("GuiButton")then cBtn.MouseButton1Click:Connect(function()
+if cBtn and cBtn:IsA("GuiButton")then cBtn.Activated:Connect(function()
 keepTogglesOpenUntil=tick()+60
 pcall(function()local ds=ptf:FindFirstChild("DefaultToggleSound")if ds and ds:IsA("Sound")then ds:Play()end end)
 for _,sib in ipairs(innerP:GetChildren())do if sib:IsA("GuiObject")and sib:FindFirstChild("UIStrokeSelected")then sib.UIStrokeSelected.Enabled=(sib==card)end end
@@ -2010,12 +2010,6 @@ if w:IsA("Weld")and w.Name~="AnchorWeld"and w.Part0 and w.Part1 then
 local p1=w.Part1 local p1l=p1.Name:lower()
 if p1:FindFirstAncestor("Butterflies")or p1l:find("butterfly")then
 table.insert(wingWelds,{m=w,baseC0=w.C0,side=(#wingWelds%2==0 and 1 or -1),axis="Z",idx=#wingWelds+1})end end end end
-if#orbitMotors==0 and#spinMotors==0 and#cloudMotors==0 and#whClockHands==0 and headAnchorPart then
-for _,w in ipairs(exactModel:GetDescendants())do
-if w:IsA("Weld")and w.Name~="AnchorWeld"and w.Part0==headAnchorPart and w.Part1 then
-local p1=w.Part1 local anNm=((p1.Parent and p1.Parent~=exactModel and p1.Parent.Name or"").." "..p1.Name):lower()
-if(anNm:find("spinning")or anNm:find("orbit")or anNm:find("charm")or anNm:find("planet")or anNm:find("star")or anNm:find("diamond")or anNm:find("cloud")or anNm:find("moon"))and not(anNm:find("head")or anNm:find("torso")or anNm:find("wand")or anNm:find("base")or anNm:find("main"))then
-table.insert(orbitMotors,{m=w,baseC0=w.C0,dir=(#orbitMotors%2==0 and 1 or -1),spd=0.45,bob=true,idx=#orbitMotors+1})end end end end
 local fadeParts,rainParts={},{}for _,p in ipairs(exactModel:GetDescendants())do
 if p:IsA("BasePart")and(p.Material==Enum.Material.Neon or p.Name:lower()=="neon"or p.Name:lower():find("glow"))and(p:GetAttribute("RH_OrigTransparency")or p.Transparency)<0.92 and(p:GetAttribute("RH_OrigTransparency")or p.Transparency)>0.02 then
 table.insert(fadeParts,{part=p,baseTr=p:GetAttribute("RH_OrigTransparency")or p.Transparency,ph=#fadeParts*0.7})end end
@@ -2437,10 +2431,13 @@ local okStat,errStat=pcall(function()mk("TextLabel",{Size=UDim2.new(1,-10,0,18),
 local k
 while true do
 numStr,k=string.gsub(numStr,"^(-?%d+)(%d%d%d)",'%1,%2')if k==0 then break end end return numStr end
-local activeSpoofs={}local statBoxes={}local function createStatRow(labelText,defaultVal,callback)local row=mk("Frame",{Size=UDim2.new(1,0,0,42),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=14},StatsScroll)corner(4,row)stroke(1,C.border,row)mk("TextLabel",{Size=UDim2.new(1,-10,0,14),Position=UDim2.new(0,6,0,3),BackgroundTransparency=1,Text=labelText:upper(),TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=7.5,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=15},row)local box=mk("TextBox",{Size=UDim2.new(1,-12,0,20),Position=UDim2.new(0,6,0,18),BackgroundColor3=C.card,Text=defaultVal,PlaceholderText="Enter amount...",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=8.5,BorderSizePixel=0,ClearTextOnFocus=false,ZIndex=15},row)corner(3,box)stroke(1,C.border,box)statBoxes[labelText]=box;box:GetPropertyChangedSignal("Text"):Connect(function()local raw=box.Text
+local activeSpoofs={}local statBoxes={}local function createStatRow(labelText,defaultVal,callback)local row=mk("Frame",{Size=UDim2.new(1,0,0,42),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=14},StatsScroll)corner(4,row)stroke(1,C.border,row)mk("TextLabel",{Size=UDim2.new(1,-10,0,14),Position=UDim2.new(0,6,0,3),BackgroundTransparency=1,Text=labelText:upper(),TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=7.5,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=15},row)local box=mk("TextBox",{Size=UDim2.new(1,-12,0,20),Position=UDim2.new(0,6,0,18),BackgroundColor3=C.card,Text=defaultVal,PlaceholderText="Enter amount...",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=8.5,BorderSizePixel=0,ClearTextOnFocus=false,ZIndex=15},row)corner(3,box)stroke(1,C.border,box)statBoxes[labelText]=box;local statSaveGen=0
+box:GetPropertyChangedSignal("Text"):Connect(function()local raw=box.Text
 local formatted=formatCommas(raw)if raw~=formatted then box.Text=formatted end
 activeSpoofs[labelText]=formatted
-callback(formatted)end)end local cachedStatLabels={Diamonds={},Level={},Candy={},Cash={}}local lastStatScanTick=0 local function rebuildStatLabelCache(force)local now=tick()if not force and(now - lastStatScanTick)<25 then return end
+callback(formatted)
+if UI.saveReady and UI.saveWardrobeData then statSaveGen=statSaveGen+1 local g=statSaveGen task.delay(0.45,function()if statSaveGen==g then UI.saveWardrobeData(false,true)end end)end end)
+box.FocusLost:Connect(function()if UI.saveWardrobeData then UI.saveWardrobeData(false,true)end end)end local cachedStatLabels={Diamonds={},Level={},Candy={},Cash={}}local lastStatScanTick=0 local function rebuildStatLabelCache(force)local now=tick()if not force and(now - lastStatScanTick)<25 then return end
 lastStatScanTick=now
 cachedStatLabels={Diamonds={},Level={},Candy={},Cash={}}local roots={}for _,gui in ipairs(pg:GetChildren())do
 if gui.Name=="Shop"then
@@ -2479,10 +2476,12 @@ if d and d.Parent then pcall(function()d.Text=val end)end end end local function
 rebuildStatLabelCache(false)for _,d in ipairs(cachedStatLabels.Cash)do
 if d and d.Parent then pcall(function()d.Text=val end)end end end
 createStatRow("Diamonds","1,000,000",updateDiamonds)createStatRow("Level","500",updateLevel)createStatRow("Candy","50,000",updateCandy)createStatRow("Cloud Cash","10,000",updateCash)UI.savedStats=activeSpoofs
-UI.applySavedStats=function(st)if type(st)~="table"then return end for k,v in pairs(st)do
+UI.applySavedStats=function(st)if type(st)~="table"then return end
+local function applyNow()for k,v in pairs(st)do
 if type(v)=="string"and v~=""then
-activeSpoofs[k]=v;if statBoxes[k]then statBoxes[k].Text=v end
+activeSpoofs[k]=v;if statBoxes[k]and statBoxes[k].Text~=v then statBoxes[k].Text=v end
 if k=="Diamonds"then updateDiamonds(v)elseif k=="Level"then updateLevel(v)elseif k=="Candy"then updateCandy(v)elseif k=="Cloud Cash"then updateCash(v)end end end end
+applyNow();task.delay(1.5,applyNow);task.delay(4.0,applyNow)end
 task.spawn(function()while ScreenGui and ScreenGui.Parent do
 task.wait(2.0)if activeSpoofs["Diamonds"]then updateDiamonds(activeSpoofs["Diamonds"])end if activeSpoofs["Level"]then updateLevel(activeSpoofs["Level"])end if activeSpoofs["Candy"]then updateCandy(activeSpoofs["Candy"])end if activeSpoofs["Cloud Cash"]then updateCash(activeSpoofs["Cloud Cash"])end end end)task.spawn(function()local hookedPurchaseGui=false while not hookedPurchaseGui do
 local pGuiRoot=pg:FindFirstChild("PurchaseGui")local pFailedDiag=pGuiRoot and pGuiRoot:FindFirstChild("PurchaseFailed",true)local pGui=pFailedDiag and pFailedDiag.Parent
@@ -2667,7 +2666,7 @@ unequipWornItem({name=it.name,cat=it.cat,slotKey=wornMatch.Name})return end
 if(findCustomRbxmSpecRef and findCustomRbxmSpecRef(it))or it.cat=="Wings"then
 if executeSingleEquip then executeSingleEquip(it)end if findCustomRbxmSpecRef and findCustomRbxmSpecRef(it)then task.delay(0.15,function()openItemColorAndToggles(it)end)end return end if pendingDuClone and pendingDuClone~=it and confirmCloneRef then local prev=pendingDuClone;pendingDuClone=nil;pcall(confirmCloneRef,prev);task.wait(0.15)end
 pendingDuClone=it;pcall(hookColorsDoneBtn)if startPreviewRef then startPreviewRef(it)elseif executeSingleEquip then executeSingleEquip(it)end end)end end else setNativeQty(existing,inner,entry.qty)end elseif existing then
-pcall(function()existing:Destroy()end)end end end local SAVE_FILE="RH_Wardrobe_Save.json"local HS=game:GetService("HttpService")local function packCF(cf)local c={cf:GetComponents()}for i=1,12 do c[i]=math.floor(c[i]*1000+0.5)/1000 end return c end local function unpackCF(t)if type(t)=="table"and#t>=12 then return CFrame.new(t[1],t[2],t[3],t[4],t[5],t[6],t[7],t[8],t[9],t[10],t[11],t[12])end return nil end local function partVisKey(d)local mid=(d:IsA("MeshPart")and d.MeshId~="")and d.MeshId:sub(-10)or""return d.Name.."|"..mid end local function getWornList()local out={}local bf=getBakedFolder and getBakedFolder(false)if bf then
+pcall(function()existing:Destroy()end)end end end local SAVE_FILE="RH_Wardrobe_Save.json"local HS=game:GetService("HttpService")local function packCF(cf)local c={cf:GetComponents()}for i=1,12 do local v=c[i]if type(v)~="number"or v~=v or math.abs(v)==math.huge then v=0 end c[i]=math.floor(v*1000+0.5)/1000 end return c end local function unpackCF(t)if type(t)=="table"and#t>=12 then return CFrame.new(t[1],t[2],t[3],t[4],t[5],t[6],t[7],t[8],t[9],t[10],t[11],t[12])end return nil end local function partVisKey(d)local mid=(d:IsA("MeshPart")and d.MeshId~="")and d.MeshId:sub(-10)or""return d.Name.."|"..mid end local function getWornList()local out={}local bf=getBakedFolder and getBakedFolder(false)if bf then
 for _,ch in ipairs(bf:GetChildren())do
 local nm=ch:GetAttribute("RH_ItemName")if nm and nm~=""then
 local sk=tostring(ch:GetAttribute("RH_SlotKey")or ch.Name)local b64=tostring(ch:GetAttribute("RH_CustomB64Key")or"")local cat=tostring(ch:GetAttribute("RH_Category")or"Accessories")local cols,pcols,togs,hid={},{},{},{}local sc=savedColorsBySlot and savedColorsBySlot[sk]if sc then
@@ -2679,12 +2678,12 @@ local tx=""local to=d:FindFirstChildOfClass("Texture")if to and to.Texture~=""th
 local sa=d:FindFirstChildOfClass("SurfaceAppearance")if sa and sa.Color~=Color3.new(1,1,1)then dc=sa.Color end local sm=d:FindFirstChildOfClass("SpecialMesh")if sm and sm.VertexColor~=Vector3.new(1,1,1)then dc=Color3.new(math.clamp(sm.VertexColor.X,0,1),math.clamp(sm.VertexColor.Y,0,1),math.clamp(sm.VertexColor.Z,0,1))end local g=d:GetAttribute("MultiColor")or d:GetAttribute("RH_ColorGroup")or RHRigColor.parseGroupFromName(d.Name)local cArr={math.floor(dc.R*1000+0.5)/1000,math.floor(dc.G*1000+0.5)/1000,math.floor(dc.B*1000+0.5)/1000,tx}if g and g>=1 and g<=12 and not cols[tostring(g)]then cols[tostring(g)]=cArr elseif not pcols[d.Name]and pCnt<24 then pcols[d.Name]=cArr;pCnt=pCnt+1 end end end end
 if b64~=""then
 for _,f in ipairs(ch:GetChildren())do if f:IsA("Folder")or f:IsA("Model")then
-local anyVis=false;local anyP=false for _,p in ipairs(f:GetDescendants())do if p:IsA("BasePart")and(p:GetAttribute("RH_OrigTransparency")or 0)<0.99 then anyP=true;if p.Transparency<0.99 then anyVis=true;break end end end if anyP and not anyVis then togs[f.Name]=false end end end end local hmSer=nil if cat=="Heels"and UI.activeHeelMotors then hmSer={}for mn,me in pairs(UI.activeHeelMotors)do hmSer[mn]={c0=packCF(me.c0),c1=packCF(me.c1)}end end local hhVal=ch:GetAttribute("RH_TargetHipHeight")table.insert(out,{name=tostring(nm),an=tostring(ch:GetAttribute("RH_AssetName")or nm),cat=cat,b64=b64,sk=sk,tn=ch:GetAttribute("RH_ToggleNum"),ta=ch:GetAttribute("RH_ToggleAsset"),hh=type(hhVal)=="number"and math.floor(hhVal*1000+0.5)/1000 or nil,hm=hmSer,cols=cols,pcols=next(pcols)~=nil and pcols or nil,hid=next(hid)~=nil and hid or nil,togs=next(togs)~=nil and togs or nil})end end end return out end UI.savedOutfits=UI.savedOutfits or{}UI.saveReady=false UI.lastKnownWorn=nil local function saveWardrobeData(allowEmptyWorn)if not writefile or UI.restoringOutfit or not UI.saveReady then return end pcall(function()local inv={}for k,e in pairs(UI.dressUpInv)do
+local anyVis=false;local anyP=false for _,p in ipairs(f:GetDescendants())do if p:IsA("BasePart")and(p:GetAttribute("RH_OrigTransparency")or 0)<0.99 then anyP=true;if p.Transparency<0.99 then anyVis=true;break end end end if anyP and not anyVis then togs[f.Name]=false end end end end local hmSer=nil if cat=="Heels"and UI.activeHeelMotors then hmSer={}for mn,me in pairs(UI.activeHeelMotors)do hmSer[mn]={c0=packCF(me.c0),c1=packCF(me.c1)}end end local hhVal=ch:GetAttribute("RH_TargetHipHeight")table.insert(out,{name=tostring(nm),an=tostring(ch:GetAttribute("RH_AssetName")or nm),cat=cat,b64=b64,sk=sk,tn=ch:GetAttribute("RH_ToggleNum"),ta=ch:GetAttribute("RH_ToggleAsset"),hh=type(hhVal)=="number"and math.floor(hhVal*1000+0.5)/1000 or nil,hm=hmSer,cols=cols,pcols=next(pcols)~=nil and pcols or nil,hid=next(hid)~=nil and hid or nil,togs=next(togs)~=nil and togs or nil})end end end return out end UI.savedOutfits=UI.savedOutfits or{}UI.saveReady=false UI.lastKnownWorn=nil local function saveWardrobeData(allowEmptyWorn,forceSave)if not writefile then return end if not forceSave and(UI.restoringOutfit or not UI.saveReady)then return end local okS,errS=pcall(function()local inv={}for k,e in pairs(UI.dressUpInv)do
 inv[k]={name=e.item.name,assetName=e.item.assetName or e.item.name,cat=e.item.cat or"Accessories",img=e.item.img or"",qty=e.qty or 1}end
 local wl=getWornList()if#wl>0 then UI.lastKnownWorn=wl elseif not allowEmptyWorn and type(UI.lastKnownWorn)=="table"and#UI.lastKnownWorn>0 then wl=UI.lastKnownWorn end
 local ofList=UI.savedOutfits or{}
 writefile(SAVE_FILE,HS:JSONEncode({inv=inv,stats=UI.savedStats or{},worn=wl,outfits=ofList,pins=UI.pinnedItems or{}}))
-if#ofList>0 then pcall(function()writefile("RH_Wardrobe_Outfits_Backup.json",HS:JSONEncode(ofList))end)end end)end
+if#ofList>0 then pcall(function()writefile("RH_Wardrobe_Outfits_Backup.json",HS:JSONEncode(ofList))end)end end)if not okS then warn("[RH Wardrobe] Save error:",errS)end end
 UI.saveWardrobeData=saveWardrobeData
 local invByAsset={}local hookedShopObj=nil local hookedIqMod=false
 local function fmtQtyTxt(origTxt,want)local s=tostring(origTxt or"")local tl=s:lower()if tl:find("own")and s:find("%d+")then return(s:gsub("%d+",tostring(want),1))elseif tl:match("%d+%s+owned")then return tostring(want).." Owned"elseif tl:find("owned")then return"Owned: "..tostring(want)elseif tl:find("you own")then return"You own "..tostring(want).." of this item"end return tostring(want)end
@@ -2718,7 +2717,7 @@ e={item=item,qty=(addQty or 1),rhCat=mapToRhCat(item.cat)}UI.dressUpInv[key]=e e
 invByAsset[key]=e
 pcall(syncAllShopQty)pcall(syncDressUpGui)if not skipSave then saveWardrobeData()end return e.qty end
 local function applyOutfitList(wornArr,clearFirst)if type(wornArr)~="table"or#wornArr==0 or UI.restoringOutfit then return end
-UI.restoringOutfit=true task.spawn(function()if clearFirst then pcall(clearAllWornLayers);task.wait(0.2)end local cWait=lp.Character or lp.CharacterAdded:Wait()cWait:WaitForChild("HumanoidRootPart",15)cWait:WaitForChild("UpperTorso",10)cWait:WaitForChild("Humanoid",10)local rWait=tick()while not previewItemRemote and tick()-rWait<10 do task.wait(0.2)end if not clearFirst then task.wait(0.8)end RHRigColor.snapshotOrigHipHeight(cWait)snapshotOrigLegMotors(cWait)local function waitExitPrev()if exitPreviewRemote and serverPreviewActive then pcall(function()exitPreviewRemote:FireServer()end)end local ew=tick()while serverPreviewActive and tick()-ew<1.4 do task.wait(0.05)end;task.wait(0.16)end for _,w in ipairs(wornArr)do
+UI.restoringOutfit=true task.spawn(function()pcall(function()if clearFirst then pcall(clearAllWornLayers);task.wait(0.2)end local cWait=lp.Character or lp.CharacterAdded:Wait()cWait:WaitForChild("HumanoidRootPart",15)cWait:WaitForChild("UpperTorso",10)cWait:WaitForChild("Humanoid",10)local rWait=tick()while not previewItemRemote and tick()-rWait<10 do task.wait(0.2)end if not clearFirst then task.wait(0.8)end RHRigColor.snapshotOrigHipHeight(cWait)snapshotOrigLegMotors(cWait)local function waitExitPrev()if exitPreviewRemote and serverPreviewActive then pcall(function()exitPreviewRemote:FireServer()end)end local ew=tick()while serverPreviewActive and tick()-ew<1.4 do task.wait(0.05)end;task.wait(0.16)end for _,w in ipairs(wornArr)do
 if type(w)=="table"and w.name then
 local charNow=lp.Character;if not charNow then break end local it=findCatalogItemByName(w.name)if w.cat and w.cat~=""then it.cat=w.cat end local baseAn=(type(w.an)=="string"and w.an~="")and w.an or it.assetName or w.name
 local taStr=(type(w.ta)=="string"and w.ta~="")and w.ta or nil
@@ -2750,24 +2749,19 @@ local c=w.pcols[d2.Name]if type(c)=="table"and type(c[1])=="number"then local c3
 for _,d2 in ipairs(mdl:GetDescendants())do if d2:IsA("BasePart")and not HELPER_TRANSPARENT_PARTS[d2.Name]and w.hid[partVisKey(d2)]then d2.Transparency=1 end end end if type(w.togs)=="table"then
 for gNm,vis in pairs(w.togs)do if vis==false then
 for _,f in ipairs(mdl:GetChildren())do if f.Name==gNm then for _,p in ipairs(f:GetDescendants())do if p:IsA("BasePart")then p.Transparency=1 elseif p:IsA("ParticleEmitter")or p:IsA("PointLight")or p:IsA("Beam")or p:IsA("Trail")then p.Enabled=false end end end end end end end
-bakedLayersBackup[sk]=deepClone(mdl)end task.wait(0.2)end end
-UI.restoringOutfit=false pcall(enforceHiddenBodyParts);if lp.Character then pcall(RHRigColor.syncHipHeight,lp.Character)end pcall(updateTabCounts);if refreshGridRef then pcall(refreshGridRef)end if clearFirst then saveWardrobeData()end end)end
+bakedLayersBackup[sk]=deepClone(mdl)end task.wait(0.2)end end end)
+UI.restoringOutfit=false pcall(enforceHiddenBodyParts);if lp.Character then pcall(RHRigColor.syncHipHeight,lp.Character)end pcall(updateTabCounts);if refreshGridRef then pcall(refreshGridRef)end if clearFirst then saveWardrobeData(false,true)end end)end
 UI.applyOutfitList=applyOutfitList
 UI.getWornList=getWornList
 UI.addToDressUpInvByName=function(nm,addQty,exAsset,exImg)local it=findCatalogItemByName(exAsset~=""and exAsset or nm)if exAsset and exAsset~=""then it.assetName=exAsset end if exImg and exImg~=""and(not it.img or it.img=="")then it.img=exImg end local r=UI.addToDressUpInv(it,addQty or 1)local nk=tostring(nm or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")local ak=tostring(exAsset or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")local e=invByAsset[ak]or invByAsset[nk]or UI.dressUpInv[nk]if e then if nk~=""then invByAsset[nk]=e end if ak~=""then invByAsset[ak]=e end pcall(syncAllShopQty)end return r end task.spawn(function()task.wait(0.8)pcall(hookShopFast)
 local altSave="RH_Wardrobe_Save_"..tostring(lp.UserId)..".json"
-local candFiles={SAVE_FILE,altSave}
-pcall(function()local lf=rawget(getgenv and getgenv()or _G,"listfiles")if type(lf)=="function"then for _,fp in ipairs(lf(""))do local fl=tostring(fp or""):lower()if fl:find("rh_wardrobe_save")and fl:find("%.json$")and fp~=SAVE_FILE and fp~=altSave then table.insert(candFiles,fp)end end end end)
-local bestData,bestScore=nil,-1
+local bestData=nil
 local mergedOutfits,seenOutfit={},{}
 local function addOutfitsFrom(arr)if type(arr)~="table"then return end for _,of in ipairs(arr)do if type(of)=="table"and type(of.items)=="table"and#of.items>0 then local k=tostring(of.name or""):lower()if not seenOutfit[k]then seenOutfit[k]=true;table.insert(mergedOutfits,of)end end end end
 if isfile and readfile then
-for _,pPath in ipairs(candFiles)do
-if isfile(pPath)then pcall(function()local d=HS:JSONDecode(readfile(pPath))if type(d)=="table"then
-addOutfitsFrom(d.outfits)
-local sc=(type(d.outfits)=="table"and#d.outfits*10 or 0)+(type(d.worn)=="table"and#d.worn*5 or 0)+(type(d.stats)=="table"and next(d.stats)~=nil and 2 or 0)
-if sc>bestScore then bestScore=sc;bestData=d end end end)end end
-if isfile("RH_Wardrobe_Outfits_Backup.json")then pcall(function()addOutfitsFrom(HS:JSONDecode(readfile("RH_Wardrobe_Outfits_Backup.json")))end)end end
+for _,pPath in ipairs({SAVE_FILE,altSave})do
+if isfile(pPath)then local okR,d=pcall(function()return HS:JSONDecode(readfile(pPath))end)if okR and type(d)=="table"then bestData=d;addOutfitsFrom(d.outfits);break end end end
+if#mergedOutfits==0 and isfile("RH_Wardrobe_Outfits_Backup.json")then pcall(function()addOutfitsFrom(HS:JSONDecode(readfile("RH_Wardrobe_Outfits_Backup.json")))end)end end
 local loadedWorn=nil
 if type(bestData)=="table"then
 pcall(function()local d=bestData
@@ -2870,14 +2864,14 @@ local pw=math.clamp(#nm*5+38,62,132)local pill=mk("Frame",{Size=UDim2.new(0,pw,0
 local wearB=mk("TextButton",{Size=UDim2.new(1,-16,1,0),Position=UDim2.new(0,2,0,0),BackgroundTransparency=1,Text=nm.." ("..cnt..")",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=16},pill)
 wearB.Activated:Connect(function()if UI.applyOutfitList and type(of.items)=="table"and#of.items>0 then wearB.Text="...";UI.applyOutfitList(of.items,true)task.delay(0.8,function()if wearB and wearB.Parent then wearB.Text=nm.." ("..cnt..")"end end)end end)
 local delB=mk("TextButton",{Size=UDim2.new(0,14,0,15),Position=UDim2.new(1,-15,0,2),BackgroundColor3=C.btn,Text="X",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,ZIndex=17,AutoButtonColor=false},pill)corner(2,delB)
-delB.Activated:Connect(function()table.remove(UI.savedOutfits,idx)if writefile then pcall(function()writefile("RH_Wardrobe_Outfits_Backup.json",game:GetService("HttpService"):JSONEncode(UI.savedOutfits or{}))end)end if UI.saveWardrobeData then UI.saveWardrobeData(false)end refreshOutfitsBar()end)
+delB.Activated:Connect(function()table.remove(UI.savedOutfits,idx)if writefile then pcall(function()writefile("RH_Wardrobe_Outfits_Backup.json",game:GetService("HttpService"):JSONEncode(UI.savedOutfits or{}))end)end if UI.saveWardrobeData then UI.saveWardrobeData(false,true)end refreshOutfitsBar()end)
 totalW=totalW+pw+4 end OutfitsScroll.CanvasSize=UDim2.new(0,totalW,0,0)end
 UI.refreshOutfitsBar=refreshOutfitsBar
 SaveOutfitBtn.Activated:Connect(function()local wl=UI.getWornList and UI.getWornList()or{}if#wl==0 then SaveOutfitBtn.Text="EMPTY";task.delay(0.7,function()if SaveOutfitBtn and SaveOutfitBtn.Parent then SaveOutfitBtn.Text="SAVE"end end)return end
 local rawNm=(OutfitNameBox.Text or""):gsub("^%s+",""):gsub("%s+$","")if rawNm==""then rawNm="Outfit "..tostring(#(UI.savedOutfits or{})+1)end
 UI.savedOutfits=UI.savedOutfits or{}local found=false for _,of in ipairs(UI.savedOutfits)do if tostring(of.name):lower()==rawNm:lower()then of.items=wl;of.name=rawNm;found=true break end end
 if not found then table.insert(UI.savedOutfits,{name=rawNm,items=wl})end
-OutfitNameBox.Text=""if UI.saveWardrobeData then UI.saveWardrobeData()end refreshOutfitsBar()
+OutfitNameBox.Text=""if UI.saveWardrobeData then UI.saveWardrobeData(false,true)end refreshOutfitsBar()
 SaveOutfitBtn.Text="SAVED"task.delay(0.8,function()if SaveOutfitBtn and SaveOutfitBtn.Parent then SaveOutfitBtn.Text="SAVE"end end)end)
 local function setActiveCategory(cat)currentCat=cat;UI.currentCat=cat
 if cat=="Worn"and SearchBox.Text~=""then
