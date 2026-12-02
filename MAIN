@@ -1235,16 +1235,15 @@ local cands={assetName,item.name}if cMeta and cMeta.model then table.insert(cand
 if cKey=="tidal26"or assetName=="Tidalglow Halo 2026"then table.insert(cands,"Royale Jelly Tidalglow Halo 2026")end
 for _,cn in ipairs(cands)do if type(cn)=="string"and cn~=""and mod:HasToggles(cn)then togName=cn break end end end
 local isCustomToggleFlow=(cMeta~=nil and(#customTogs>0 or(packTogs and#packTogs>1)))
+if not isCustomToggleFlow then UI.activePtfPaintCb=nil end
 if isCustomToggleFlow and ptf and togglesMod then
 local cgHide=pg:FindFirstChild("ColorsGui")if cgHide then local coHide=cgHide:FindFirstChild("ColorOptions")if coHide then coHide.Visible=false end end
-local curAnc=ptf.Parent while curAnc and curAnc~=pg do
-if curAnc:IsA("ScreenGui")then curAnc.Enabled=true;curAnc.DisplayOrder=math.max(curAnc.DisplayOrder or 0,1006)
-elseif curAnc:IsA("GuiObject")then curAnc.Visible=true end
-curAnc=curAnc.Parent end
+local sg=ptf:FindFirstAncestorWhichIsA("ScreenGui")if sg then sg.Enabled=true end
+if ptf.Parent and ptf.Parent:IsA("GuiObject")and ptf.Parent.Name~="CharacterCreation"then ptf.Parent.Visible=true end
 keepTogglesOpenUntil=tick()+60 if not ptf:GetAttribute("RH_PtfGuarded")then
 ptf:SetAttribute("RH_PtfGuarded",true)ptf:GetPropertyChangedSignal("Visible"):Connect(function()if not ptf.Visible and tick()<keepTogglesOpenUntil then
 task.defer(function()if tick()<keepTogglesOpenUntil then ptf.Visible=true end end)end end)local closePtfBtn=ptf:FindFirstChild("Close",true)or ptf:FindFirstChild("X",true)or ptf:FindFirstChild("Exit",true)if closePtfBtn and closePtfBtn:IsA("GuiButton")then
-closePtfBtn.Activated:Connect(function()keepTogglesOpenUntil=0 end)end end
+closePtfBtn.Activated:Connect(function()keepTogglesOpenUntil=0;UI.activePtfPaintCb=nil end)end end
 for _,c in ipairs(ptf:GetChildren())do if c.Name=="ItemName"and c:IsA("GuiObject")then c.Text=tostring(cCanon or item.name or assetName)end end
 if ptf:FindFirstChild("Masculine")then ptf.Masculine.Visible=false end
 if ptf:FindFirstChild("Feminine")then ptf.Feminine.Visible=false end
@@ -1305,7 +1304,7 @@ local newM=findActiveCustomMdl()if newM then
 local sk=newM:GetAttribute("RH_SlotKey")or newM.Name
 local sc=savedColorsBySlot and savedColorsBySlot[sk]if sc and lp.Character then
 for gIdx,cEntry in pairs(sc)do pcall(RHRigColor.applyColorToModel,newM,lp.Character,cEntry.c3,gIdx,cEntry.tex)end end
-if newM:GetAttribute("RH_BakedLayer")then bakedLayersBackup[newM.Name]=deepClone(newM)end
+if newM:GetAttribute("RH_BakedLayer")then bakedLayersBackup[newM.Name]=deepClone(newM)if UI.saveWardrobeData then task.defer(function()UI.saveWardrobeData(false)end)end end
 pcall(populateNativeDyn,newM)end end
 local innerP=ptf:FindFirstChild("Inner")
 local cardTmpl=togglesMod:FindFirstChild("Template")
@@ -1317,6 +1316,9 @@ local nums=(packTogs and#packTogs>1)and packTogs or{1}
 local curM=findActiveCustomMdl()local curTn=(curM and tonumber(curM:GetAttribute("RH_ToggleNum")))or 1
 local packRoot=(cMeta.pack and UI["pack_"..cMeta.pack])or nil
 local packSub=(packRoot and cMeta.model)and packRoot:FindFirstChild(cMeta.model)or nil
+UI.ptfVpfGen=(UI.ptfVpfGen or 0)+1
+local myVpfGen=UI.ptfVpfGen
+local vpfJobs={}
 for _,tn in ipairs(nums)do
 local card=cardTmpl:Clone()
 card:SetAttribute("ToggleNumber",tn);card.LayoutOrder=tn
@@ -1325,34 +1327,34 @@ if card:FindFirstChild("UIStrokeSelected")then card.UIStrokeSelected.Enabled=(tn
 local vpf=card:FindFirstChild("VPF")
 local vSub=card:FindFirstChild("VPFSubstitute")
 local srcMod=(packSub and packSub:IsA("Folder"))and packSub:FindFirstChild(tostring(tn))or packSub
-if vpf and srcMod then
-if vSub then vSub.Visible=false end
-vpf.Visible=true
-pcall(function()
-local vClone=srcMod:Clone()
-if UI.applyDefaultCycles then UI.applyDefaultCycles(vClone)end
-local vCamPart=vClone:FindFirstChild("VPFCam",true)
-local camCF=vCamPart and vCamPart:IsA("BasePart")and vCamPart.CFrame or nil
-if vCamPart then vCamPart:Destroy()end
-for _,d in ipairs(vClone:GetDescendants())do if d:IsA("BasePart")and HELPER_TRANSPARENT_PARTS[d.Name]then d.Transparency=1 end end
-local cam=Instance.new("Camera");cam.Parent=vpf;vpf.CurrentCamera=cam
-vClone.Parent=vpf
-if camCF then cam.CFrame=camCF;cam.Focus=camCF+camCF.LookVector
-else local okB,cfB,szB=pcall(function()return vClone:GetBoundingBox()end)if okB and cfB and szB then local r=math.max(szB.X,szB.Y,szB.Z)*1.15;cam.CFrame=CFrame.new(cfB.Position+Vector3.new(0,r*0.15,r),cfB.Position)end end end)
-elseif vSub and item.img and item.img~=""then
-if vpf then vpf.Visible=false end
-vSub.Visible=true;vSub.Image=item.img end
+if vSub and item.img and item.img~=""then vSub.Visible=true;vSub.Image=item.img end
+if vpf and srcMod then table.insert(vpfJobs,{vpf=vpf,vSub=vSub,srcMod=srcMod,card=card})end
 local cBtn=card:FindFirstChild("Button")
 if cBtn and cBtn:IsA("GuiButton")then cBtn.MouseButton1Click:Connect(function()
 keepTogglesOpenUntil=tick()+60
 pcall(function()local ds=ptf:FindFirstChild("DefaultToggleSound")if ds and ds:IsA("Sound")then ds:Play()end end)
 for _,sib in ipairs(innerP:GetChildren())do if sib:IsA("GuiObject")and sib:FindFirstChild("UIStrokeSelected")then sib.UIStrokeSelected.Enabled=(sib==card)end end
 swapCustomPackToggle(tn)end)end
-card.Parent=innerP end end
+card.Parent=innerP end
+if#vpfJobs>0 then task.spawn(function()for _,jb in ipairs(vpfJobs)do
+if UI.ptfVpfGen~=myVpfGen or not jb.card.Parent then break end
+pcall(function()
+local vClone=jb.srcMod:Clone()
+if UI.applyDefaultCycles then UI.applyDefaultCycles(vClone)end
+local vCamPart=vClone:FindFirstChild("VPFCam",true)
+local camCF=vCamPart and vCamPart:IsA("BasePart")and vCamPart.CFrame or nil
+if vCamPart then vCamPart:Destroy()end
+for _,d in ipairs(vClone:GetDescendants())do if d:IsA("BasePart")and HELPER_TRANSPARENT_PARTS[d.Name]then d.Transparency=1 end end
+local cam=Instance.new("Camera");cam.Parent=jb.vpf;jb.vpf.CurrentCamera=cam
+vClone.Parent=jb.vpf
+if camCF then cam.CFrame=camCF;cam.Focus=camCF+camCF.LookVector
+else local okB,cfB,szB=pcall(function()return vClone:GetBoundingBox()end)if okB and cfB and szB then local r=math.max(szB.X,szB.Y,szB.Z)*1.15;cam.CFrame=CFrame.new(cfB.Position+Vector3.new(0,r*0.15,r),cfB.Position)end end
+jb.vpf.Visible=true;if jb.vSub then jb.vSub.Visible=false end end)
+task.wait()end end)end end
 pcall(populateNativeDyn,activeMdl)
 ptf.Visible=true;opened=true;openedTogglesOnly=true
 elseif ptf and togName and not cMeta then
-local sg=ptf:FindFirstAncestorWhichIsA("ScreenGui")if sg then sg.Enabled=true;sg.DisplayOrder=math.max(sg.DisplayOrder or 0,1006)end
+local sg=ptf:FindFirstAncestorWhichIsA("ScreenGui")if sg then sg.Enabled=true end
 keepTogglesOpenUntil=tick()+60 if not ptf:GetAttribute("RH_PtfGuarded")then
 ptf:SetAttribute("RH_PtfGuarded",true)ptf:GetPropertyChangedSignal("Visible"):Connect(function()if not ptf.Visible and tick()<keepTogglesOpenUntil then
 task.defer(function()if tick()<keepTogglesOpenUntil then ptf.Visible=true end end)end end)local closePtfBtn=ptf:FindFirstChild("Close",true)or ptf:FindFirstChild("X",true)or ptf:FindFirstChild("Exit",true)if closePtfBtn and closePtfBtn:IsA("GuiButton")then
@@ -1441,7 +1443,7 @@ local imMap={{"ogbatmoimg","RH_OGBatMo_v2.png",{"ogbatmoheels","og bat-mo-heels"
 for _,e in ipairs(imMap)do local b=CUSTOM_RBXM_B64[e[1]]if b then pcall(function()writefile(e[2],b64decode(b))local u=af(e[2])if u and u~=""then for _,k in ipairs(e[3])do rhImageLookup[k]=u;local it=catalogItemByKey[k]if it then it.img=u end end end end)end end end)
 local HARMONY_SUB_PATH={scepter={"EquippedStorage","Accessories","callmehbob","Queen of the Ocean Sparkling Scepter"},bodice={"EquippedStorage","Accessories","callmehbob","Queen of the Ocean Opulent Bodice"},crown={"EquippedStorage","Accessories","callmehbob","Queen of the Ocean's Coastal Crown"},hair={"EquippedStorage","Hair","callmehbob","Hair"},sleeves={"EquippedStorage","Accessories","callmehbob","Queen of the Ocean Silken Sleeves"},tail={"EquippedStorage","Heels","callmehbob","Heels"},hpearls={"EquippedStorage","Accessories","callmehbob","Mermaid Pearls"},hnails={"EquippedStorage","Accessories","callmehbob","Nails"},harms={"EquippedStorage","Accessories","callmehbob","Human Arms"},hwave={"WaveforMermaidQueen"}}local function loadRawRbxmObj(keyName)local b64=CUSTOM_RBXM_B64[keyName]
 if not b64 then return nil end local assetFn=getcustomasset or getsynasset
-if not writefile or not assetFn or not game.GetObjects then return nil end local ok,model=pcall(function()local fname="RH_Exact_"..keyName..".rbxm"writefile(fname,b64decode(b64))local objs=game:GetObjects(assetFn(fname))if objs and objs[1]then return objs[1]:Clone()end return nil end)if ok and model then return model end return nil end local HARMONY_DEFAULT_LIMB={hair="Head",crown="Head",scepter="RightHand",bodice="UpperTorso",sleeves="UpperTorso",harms="UpperTorso",hnails="RightHand",hpearls="LowerTorso",tail="LowerTorso",hwave="HumanoidRootPart"}local HARMONY_LIMB_NAMES={"Head","UpperTorso","LowerTorso","HumanoidRootPart","LeftUpperArm","LeftLowerArm","LeftHand","RightUpperArm","RightLowerArm","RightHand","LeftUpperLeg","LeftLowerLeg","LeftFoot","RightUpperLeg","RightLowerLeg","RightFoot"}local function loadExactRbxmModel(b64Key,toggleIdx)local hPath=HARMONY_SUB_PATH[b64Key]if hPath then
+if not writefile or not assetFn or not game.GetObjects then return nil end local ok,model=pcall(function()local fname="RH_Exact_"..keyName..".rbxm"if not(isfile and isfile(fname))or keyName~="allhalos"then writefile(fname,b64decode(b64))end local objs=game:GetObjects(assetFn(fname))if objs and objs[1]then return objs[1]end return nil end)if ok and model then return model end return nil end local HARMONY_DEFAULT_LIMB={hair="Head",crown="Head",scepter="RightHand",bodice="UpperTorso",sleeves="UpperTorso",harms="UpperTorso",hnails="RightHand",hpearls="LowerTorso",tail="LowerTorso",hwave="HumanoidRootPart"}local HARMONY_LIMB_NAMES={"Head","UpperTorso","LowerTorso","HumanoidRootPart","LeftUpperArm","LeftLowerArm","LeftHand","RightUpperArm","RightLowerArm","RightHand","LeftUpperLeg","LeftLowerLeg","LeftFoot","RightUpperLeg","RightLowerLeg","RightFoot"}local function loadExactRbxmModel(b64Key,toggleIdx)local hPath=HARMONY_SUB_PATH[b64Key]if hPath then
 if not UI.harmonyRootCache then
 UI.harmonyRootCache=loadRawRbxmObj("harmony")end local root=UI.harmonyRootCache
 if not root then return nil end local cur=root
@@ -2206,11 +2208,11 @@ startPreviewRef=function(item)local char=lp.Character
 if not char or not item then return"No character"end local itemName=item.assetName or item.name
 local itemCat=item.realCat or item.cat
 local customMeta,canonName,b64Key=findCustomRbxmSpec(item)if customMeta then
-equipCustomRbxmItem(item,customMeta,canonName,b64Key,true)task.defer(function()openItemColorAndToggles(item)end)return"OK"end if itemCat=="Wings"then
+task.spawn(function()if equipCustomRbxmItem(item,customMeta,canonName,b64Key,false)then if UI.saveWardrobeData then task.defer(function()UI.saveWardrobeData(false)end)end task.defer(function()openItemColorAndToggles(item)end)end end)return"OK"end if itemCat=="Wings"then
 if hideCustomToggleBarRef then hideCustomToggleBarRef()end return equipWings(item,true)end if itemCat~="Halos"then
 clearPreviewStage()end if UI.hookColorsDoneBtn then pcall(UI.hookColorsDoneBtn)end
 RHRigColor.snapshotOrigHipHeight(char)snapshotOrigLegMotors(char)if hideCustomToggleBarRef then hideCustomToggleBarRef()end
-activePreviewItem=item;UI.cancelledPreview=false;UI.liveSnap=nil;UI.liveSnapItem=item;UI.liveSnapHH=nil;UI.liveHeelHH=nil;UI.serverHeelHH=nil;UI.liveHeelMotors=nil;UI.livePreExitHidden=nil if updateInspBtnRef then updateInspBtnRef()end task.spawn(function()if exitPreviewRemote and serverPreviewActive then
+UI.activePtfPaintCb=nil;activePreviewItem=item;UI.cancelledPreview=false;UI.liveSnap=nil;UI.liveSnapItem=item;UI.liveSnapHH=nil;UI.liveHeelHH=nil;UI.serverHeelHH=nil;UI.liveHeelMotors=nil;UI.livePreExitHidden=nil if updateInspBtnRef then updateInspBtnRef()end task.spawn(function()if exitPreviewRemote and serverPreviewActive then
 pcall(function()exitPreviewRemote:FireServer()end)local waitEx=tick()while serverPreviewActive and(tick()- waitEx)<0.75 do
 task.wait(0.05)end task.wait(0.10)end
 previewBeforeSet={}UI.lastTogglePick=nil local instantSpawned=nil local childConns={}local function watchFolder(folder)for _,child in ipairs(folder:GetChildren())do
@@ -2831,7 +2833,7 @@ local pw=math.clamp(#nm*5+38,62,132)local pill=mk("Frame",{Size=UDim2.new(0,pw,0
 local wearB=mk("TextButton",{Size=UDim2.new(1,-16,1,0),Position=UDim2.new(0,2,0,0),BackgroundTransparency=1,Text=nm.." ("..cnt..")",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=16},pill)
 wearB.Activated:Connect(function()if UI.applyOutfitList and type(of.items)=="table"and#of.items>0 then wearB.Text="...";UI.applyOutfitList(of.items,true)task.delay(0.8,function()if wearB and wearB.Parent then wearB.Text=nm.." ("..cnt..")"end end)end end)
 local delB=mk("TextButton",{Size=UDim2.new(0,14,0,15),Position=UDim2.new(1,-15,0,2),BackgroundColor3=C.btn,Text="X",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,ZIndex=17,AutoButtonColor=false},pill)corner(2,delB)
-delB.Activated:Connect(function()table.remove(UI.savedOutfits,idx)if UI.saveWardrobeData then UI.saveWardrobeData()end refreshOutfitsBar()end)
+delB.Activated:Connect(function()table.remove(UI.savedOutfits,idx)if writefile then pcall(function()writefile("RH_Wardrobe_Outfits_Backup.json",game:GetService("HttpService"):JSONEncode(UI.savedOutfits or{}))end)end if UI.saveWardrobeData then UI.saveWardrobeData(false)end refreshOutfitsBar()end)
 totalW=totalW+pw+4 end OutfitsScroll.CanvasSize=UDim2.new(0,totalW,0,0)end
 UI.refreshOutfitsBar=refreshOutfitsBar
 SaveOutfitBtn.Activated:Connect(function()local wl=UI.getWornList and UI.getWornList()or{}if#wl==0 then SaveOutfitBtn.Text="EMPTY";task.delay(0.7,function()if SaveOutfitBtn and SaveOutfitBtn.Parent then SaveOutfitBtn.Text="SAVE"end end)return end
