@@ -1210,7 +1210,7 @@ colorMod:Appear(onColorPicked,true,false,"Generic",numGroups,false)local names={
 local rn=realNames and realNames[idx]names[idx]=(type(rn)=="string"and rn~="")and rn or("Color "..tostring(idx))end pcall(function()colorMod:SetNames(unpack(names))end)if UI.hookColorsDoneBtn then task.defer(UI.hookColorsDoneBtn)end opened=true end end)end
 
 local openedTogglesOnly=false
-pcall(function()local hud=pg:FindFirstChild("HUD")local cc=pg:FindFirstChild("CharacterCreation")local shop=pg:FindFirstChild("Shop")local togglesMod=(cc and cc:FindFirstChild("TogglesLocalModule",true))or(hud and hud:FindFirstChild("TogglesLocalModule",true))or(shop and shop:FindFirstChild("TogglesLocalModule",true))local ptf=(hud and hud:FindFirstChild("PreviewTogglesFrame",true))or(shop and shop:FindFirstChild("PreviewTogglesFrame",true))or(cc and cc:FindFirstChild("PreviewTogglesFrame",true))
+pcall(function()local hud=pg:FindFirstChild("HUD")local cc=pg:FindFirstChild("CharacterCreation")local shop=pg:FindFirstChild("Shop")local ptGui=pg:FindFirstChild("PreviewToggles")local togglesMod=(cc and cc:FindFirstChild("TogglesLocalModule",true))or(hud and hud:FindFirstChild("TogglesLocalModule",true))or(shop and shop:FindFirstChild("TogglesLocalModule",true))local ptf=(ptGui and ptGui:FindFirstChild("PreviewTogglesFrame",true))or(hud and hud:FindFirstChild("PreviewTogglesFrame",true))or(shop and shop:FindFirstChild("PreviewTogglesFrame",true))or(cc and cc:FindFirstChild("PreviewTogglesFrame",true))or pg:FindFirstChild("PreviewTogglesFrame",true)
 local cMeta,cCanon,cKey=nil,nil,nil if findCustomRbxmSpecRef then cMeta,cCanon,cKey=findCustomRbxmSpecRef(item)end
 local function findActiveCustomMdl()if not cMeta then return nil end local cleanK=tostring(cCanon or item.name or assetName or""):gsub("%s*%b()%s*",""):gsub("[^%w]","")local sk=((item.cat=="Halos")and"Halo_"or"Acc_")..cleanK
 for _,fl in ipairs({getPreviewFolder(false),getBakedFolder(false)})do if fl then local m=fl:FindFirstChild(sk)if m then return m end if cKey then for _,ch in ipairs(fl:GetChildren())do if ch:GetAttribute("RH_CustomB64Key")==cKey then return ch end end end end end return nil end
@@ -1235,15 +1235,18 @@ local cands={assetName,item.name}if cMeta and cMeta.model then table.insert(cand
 if cKey=="tidal26"or assetName=="Tidalglow Halo 2026"then table.insert(cands,"Royale Jelly Tidalglow Halo 2026")end
 for _,cn in ipairs(cands)do if type(cn)=="string"and cn~=""and mod:HasToggles(cn)then togName=cn break end end end
 local isCustomToggleFlow=(cMeta~=nil and(#customTogs>0 or(packTogs and#packTogs>1)))
-if not isCustomToggleFlow then UI.activePtfPaintCb=nil end
+if not isCustomToggleFlow then UI.activePtfPaintCb=nil;UI.activePtfTakeOffCb=nil end
 if isCustomToggleFlow and ptf and togglesMod then
 local cgHide=pg:FindFirstChild("ColorsGui")if cgHide then local coHide=cgHide:FindFirstChild("ColorOptions")if coHide then coHide.Visible=false end end
-local sg=ptf:FindFirstAncestorWhichIsA("ScreenGui")if sg then sg.Enabled=true end
+local sg=ptf:FindFirstAncestorWhichIsA("ScreenGui")if sg then sg.Enabled=true;if sg.Name=="PreviewToggles"then sg.DisplayOrder=1006 end end
 if ptf.Parent and ptf.Parent:IsA("GuiObject")and ptf.Parent.Name~="CharacterCreation"then ptf.Parent.Visible=true end
 keepTogglesOpenUntil=tick()+60 if not ptf:GetAttribute("RH_PtfGuarded")then
 ptf:SetAttribute("RH_PtfGuarded",true)ptf:GetPropertyChangedSignal("Visible"):Connect(function()if not ptf.Visible and tick()<keepTogglesOpenUntil then
 task.defer(function()if tick()<keepTogglesOpenUntil then ptf.Visible=true end end)end end)local closePtfBtn=ptf:FindFirstChild("Close",true)or ptf:FindFirstChild("X",true)or ptf:FindFirstChild("Exit",true)if closePtfBtn and closePtfBtn:IsA("GuiButton")then
-closePtfBtn.Activated:Connect(function()keepTogglesOpenUntil=0;UI.activePtfPaintCb=nil end)end end
+closePtfBtn.Activated:Connect(function()keepTogglesOpenUntil=0;UI.activePtfPaintCb=nil;UI.activePtfTakeOffCb=nil;ptf.Visible=false end)end
+local toBtn=ptf:FindFirstChild("TakeOffButton")if toBtn and toBtn:IsA("GuiButton")then
+toBtn.MouseButton1Click:Connect(function()if UI.activePtfTakeOffCb then local cb=UI.activePtfTakeOffCb;UI.activePtfTakeOffCb=nil;UI.activePtfPaintCb=nil;keepTogglesOpenUntil=0;ptf.Visible=false;cb()end end)end end
+UI.activePtfTakeOffCb=function()local m=findActiveCustomMdl()if m then unequipWornItem({name=cCanon or item.name,cat=item.cat,slotKey=m.Name,bakedInst=m})updateTabCounts()if refreshGridRef then refreshGridRef()end end end
 for _,c in ipairs(ptf:GetChildren())do if c.Name=="ItemName"and c:IsA("GuiObject")then c.Text=tostring(cCanon or item.name or assetName)end end
 if ptf:FindFirstChild("Masculine")then ptf.Masculine.Visible=false end
 if ptf:FindFirstChild("Feminine")then ptf.Feminine.Visible=false end
@@ -2221,7 +2224,7 @@ instantSpawned=ch
 end end)table.insert(childConns,c)end for _,info in ipairs(getEquippedFolders())do watchFolder(info.folder)end
 for _,ln in ipairs(ALL_R15_LIMBS)do local lb=char:FindFirstChild(ln)if lb then for _,kc in ipairs(lb:GetChildren())do previewBeforeSet[kc]=true end end end
 watchFolder(char)disableFreezeOnlyConnections()hideTryOnOverlays()local coOpenedByGame=false local coVisConn,ptfVisConn=nil,nil
-local function findPtf()local h=pg:FindFirstChild("HUD")local s=pg:FindFirstChild("Shop")local c=pg:FindFirstChild("CharacterCreation")return(h and h:FindFirstChild("PreviewTogglesFrame",true))or(s and s:FindFirstChild("PreviewTogglesFrame",true))or(c and c:FindFirstChild("PreviewTogglesFrame",true))end
+local function findPtf()local pt=pg:FindFirstChild("PreviewToggles")local h=pg:FindFirstChild("HUD")local s=pg:FindFirstChild("Shop")local c=pg:FindFirstChild("CharacterCreation")return(pt and pt:FindFirstChild("PreviewTogglesFrame",true))or(h and h:FindFirstChild("PreviewTogglesFrame",true))or(s and s:FindFirstChild("PreviewTogglesFrame",true))or(c and c:FindFirstChild("PreviewTogglesFrame",true))end
 pcall(function()local cg=pg:FindFirstChild("ColorsGui")local co=cg and cg:FindFirstChild("ColorOptions")if co then co.Visible=false;coVisConn=co:GetPropertyChangedSignal("Visible"):Connect(function()if co.Visible then coOpenedByGame=true end end)end
 local ptf=findPtf()if ptf then ptf.Visible=false;ptfVisConn=ptf:GetPropertyChangedSignal("Visible"):Connect(function()if ptf.Visible then coOpenedByGame=true end end)end end)local fireTick=tick()local primaryFire=(itemCat=="Halos"and customMeta and customMeta.model)and customMeta.model or itemName if previewItemRemote then
 pcall(function()previewItemRemote:FireServer(primaryFire)end)end local targetInst=nil local retry1=false local tStart=tick()local maxW=(itemCat=="Halos"and customMeta)and 2.4 or 3.2 while(tick()- tStart)<maxW do
