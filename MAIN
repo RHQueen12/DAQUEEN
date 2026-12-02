@@ -1075,7 +1075,7 @@ elseif item.cat=="Halos"then
 slotKey="Halo_"..cleanKeyName
 else
 slotKey="Acc_"..cleanKeyName
-end end local customMeta,_,customB64Key=nil,nil,nil if findCustomRbxmSpecRef then customMeta,_,customB64Key=findCustomRbxmSpecRef(item)end local didColor=false for _,folder in ipairs({getPreviewFolder(false),getBakedFolder(false)})do
+end end local customMeta,_,customB64Key=nil,nil,nil if findCustomRbxmSpecRef then customMeta,_,customB64Key=findCustomRbxmSpecRef(item)end local didColor=false for _,folder in pairs({getPreviewFolder(false),getBakedFolder(false)})do
 if folder then
 local bakedModel=nil if customB64Key then
 for _,ch in ipairs(folder:GetChildren())do
@@ -1132,7 +1132,7 @@ local c3,tx=resolveColorArg(chosenColor)if not c3 then return end local gNum=(ty
 table.insert(updates,{g=gNum,c3=c3,tex=tx})end local function applyAllUpdates(m)for _,u in ipairs(updates)do
 if not RHRigColor.applyColorToModel(m,char,u.c3,u.g,u.tex)then
 m:SetAttribute("RH_ColorFormatted",nil)
-RHRigColor.applyColorToModel(m,char,u.c3,u.g,u.tex)end end end for _,folder in ipairs({getPreviewFolder(false),getBakedFolder(false)})do
+RHRigColor.applyColorToModel(m,char,u.c3,u.g,u.tex)end end end for _,folder in pairs({getPreviewFolder(false),getBakedFolder(false)})do
 if folder then
 local bakedModel=nil if cB64Pick then
 for _,ch in ipairs(folder:GetChildren())do
@@ -1160,7 +1160,7 @@ for _,fi in ipairs(findRoyaleHighItemsOnAvatar())do
 local isHairObj=(not targetIsHair)and(fi.Name:lower():find("hair")or fi.Name:lower():find("bang")or fi:FindFirstChild("HairAttachment",true))if not isHairObj and not previewBeforeSet[fi]then
 applyAllUpdates(fi)end end
 if UI.liveSnap and UI.liveSnapItem==item then applyAllUpdates(UI.liveSnap)end
-if item.cat=="Heels"then for _,ln in ipairs(HEEL_LIMB_LIST)do local lb=char:FindFirstChild(ln)if lb then for _,kc in ipairs(lb:GetChildren())do if(kc:IsA("Model")or kc:IsA("Folder"))then applyAllUpdates(kc)end end end end end end end end local pf=getPreviewFolder(false)local bf=getBakedFolder(false)local customMeta,canonCustom,customB64Key=nil,nil,nil if findCustomRbxmSpecRef then customMeta,canonCustom,customB64Key=findCustomRbxmSpecRef(item)end local function findTargetColorModel()local cleanA=tostring(item.name or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")local cleanB=tostring(assetName or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")for _,folder in ipairs({pf,bf})do
+if item.cat=="Heels"then for _,ln in ipairs(HEEL_LIMB_LIST)do local lb=char:FindFirstChild(ln)if lb then for _,kc in ipairs(lb:GetChildren())do if(kc:IsA("Model")or kc:IsA("Folder"))then applyAllUpdates(kc)end end end end end end end end local pf=getPreviewFolder(false)local bf=getBakedFolder(false)local customMeta,canonCustom,customB64Key=nil,nil,nil if findCustomRbxmSpecRef then customMeta,canonCustom,customB64Key=findCustomRbxmSpecRef(item)end local function findTargetColorModel()local cleanA=tostring(item.name or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")local cleanB=tostring(assetName or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")for _,folder in pairs({getPreviewFolder(false),getBakedFolder(false)})do
 if folder then
 if customB64Key then
 for _,ch in ipairs(folder:GetChildren())do
@@ -1219,7 +1219,7 @@ local openedTogglesOnly=false
 pcall(function()local hud=pg:FindFirstChild("HUD")local cc=pg:FindFirstChild("CharacterCreation")local shop=pg:FindFirstChild("Shop")local ptGui=pg:FindFirstChild("PreviewToggles")local togglesMod=(cc and cc:FindFirstChild("TogglesLocalModule",true))or(hud and hud:FindFirstChild("TogglesLocalModule",true))or(shop and shop:FindFirstChild("TogglesLocalModule",true))local ptf=(ptGui and ptGui:FindFirstChild("PreviewTogglesFrame",true))or(hud and hud:FindFirstChild("PreviewTogglesFrame",true))or(shop and shop:FindFirstChild("PreviewTogglesFrame",true))or(cc and cc:FindFirstChild("PreviewTogglesFrame",true))or pg:FindFirstChild("PreviewTogglesFrame",true)
 local cMeta,cCanon,cKey=nil,nil,nil if findCustomRbxmSpecRef then cMeta,cCanon,cKey=findCustomRbxmSpecRef(item)end
 local function findActiveCustomMdl()if not cMeta then return nil end local cleanK=tostring(cCanon or item.name or assetName or""):gsub("%s*%b()%s*",""):gsub("[^%w]","")local sk=((item.cat=="Halos")and"Halo_"or"Acc_")..cleanK
-for _,fl in ipairs({getPreviewFolder(false),getBakedFolder(false)})do if fl then local m=fl:FindFirstChild(sk)if m then return m end if cKey then for _,ch in ipairs(fl:GetChildren())do if ch:GetAttribute("RH_CustomB64Key")==cKey then return ch end end end end end return nil end
+for _,fl in pairs({getPreviewFolder(false),getBakedFolder(false)})do if fl then local m=fl:FindFirstChild(sk)if m then return m end if cKey then for _,ch in ipairs(fl:GetChildren())do if ch:GetAttribute("RH_CustomB64Key")==cKey then return ch end end end end end return nil end
 local function setFolderVis(f,show)for _,p in ipairs(f:GetDescendants())do if p:IsA("BasePart")then p.Transparency=show and(p:GetAttribute("RH_OrigTransparency")or 0)or 1 elseif p:IsA("ParticleEmitter")or p:IsA("Light")or p:IsA("Beam")or p:IsA("Trail")then p.Enabled=show end end end
 local function isFolderVis(f)for _,p in ipairs(f:GetDescendants())do if p:IsA("BasePart")and(p:GetAttribute("RH_OrigTransparency")or 0)<0.95 and p.Transparency<0.95 then return true elseif(p:IsA("ParticleEmitter")or p:IsA("Light")or p:IsA("Beam")or p:IsA("Trail"))and p.Enabled then return true end end return false end
 local function collectCustomToggles(mdl)local togs={}if not mdl then return togs end local skip={Configuration=true,Colors=true,InteractSettings=true,WeldRoots=true,["side 1"]=true,["side 2"]=true,["Jelly Motion"]=true}local seen={}local function hasVisStuff(f)for _,p in ipairs(f:GetDescendants())do if(p:IsA("BasePart")and(p:GetAttribute("RH_OrigTransparency")or 0)<0.98)or p:IsA("ParticleEmitter")or p:IsA("Light")or p:IsA("Beam")or p:IsA("Trail")then return true end end return false end
@@ -2014,16 +2014,16 @@ local fadeParts,rainParts={},{}for _,p in ipairs(exactModel:GetDescendants())do
 if p:IsA("BasePart")and(p.Material==Enum.Material.Neon or p.Name:lower()=="neon"or p.Name:lower():find("glow"))and(p:GetAttribute("RH_OrigTransparency")or p.Transparency)<0.92 and(p:GetAttribute("RH_OrigTransparency")or p.Transparency)>0.02 then
 table.insert(fadeParts,{part=p,baseTr=p:GetAttribute("RH_OrigTransparency")or p.Transparency,ph=#fadeParts*0.7})end end
 if meta and meta.rainbowRing then local rr=exactModel:FindFirstChild("Color changing ring",true)if rr then for _,p in ipairs(rr:GetDescendants())do if p:IsA("BasePart")then table.insert(rainParts,p)end end end end
-local spinHaloKeys={glimmering=true,alien=true,corrupt=true,winter18=true,winter19=true,winter20=true,winter21=true,winter22=true,mermaid19=true,mermaid20=true,mermaid21=true,mermaid22=true,lucky19=true,lucky20=true,lucky21=true,val19=true,val20=true,val21=true,hal18=true,hal19=true,hal20=true,hal21=true,spring20=true,spring21=true,spring22=true,easter19=true,autumn19=true,diamondhalo=true,failedhal=true}
+local spinHaloKeys={glimmering=true,alien=true,corrupt=true,diamondhalo=true}
 local doHaloSpin=(spinHaloKeys[b64Key]==true)and(#whClockHands==0)
-local bobWelds=(not efFloat)and headAnchorWelds or{}local bobAmp=doHaloSpin and 0.24 or 0.22 local bobSpd=doHaloSpin and 2.0 or 1.75 local t0=tick()local lastTickSec=-1 local connRef=nil
+local bobWelds=(not efFloat)and headAnchorWelds or{}local bobAmp=0.18 local bobSpd=doHaloSpin and 1.9 or 1.75 local t0=tick()local lastTickSec=-1 local connRef=nil
 connRef=RunService.RenderStepped:Connect(function()if not exactModel.Parent or not lp.Character then
 if connRef then connRef:Disconnect()end if activeHaloBobConns[animKey]==connRef then activeHaloBobConns[animKey]=nil end if activeHaloBobConns[slotKey]==connRef then activeHaloBobConns[slotKey]=nil end return
 end local elapsed=tick()- t0 if efFloat and efFloat.m.Parent then
-efFloat.m.C0=efFloat.baseC0*CFrame.new(0,math.sin(elapsed*(efFloat.spd or 1.6))*(efFloat.amp or 0.22),0)elseif#bobWelds>0 then
+efFloat.m.C0=efFloat.baseC0*CFrame.new(0,math.sin(elapsed*(efFloat.spd or 1.6))*(efFloat.amp or 0.18),0)elseif#bobWelds>0 then
 local dy=math.sin(elapsed*bobSpd)*bobAmp
-local sway=doHaloSpin and(CFrame.Angles(math.sin(elapsed*1.2)*math.rad(2.5),elapsed*0.45,math.cos(elapsed*1.0)*math.rad(2.2)))or(CFrame.Angles(math.sin(elapsed*1.15)*math.rad(2.4),math.sin(elapsed*0.75)*math.rad(3.2),math.cos(elapsed*0.95)*math.rad(2.8)))
-for _,bw in ipairs(bobWelds)do if bw.w and bw.w.Parent then if bw.p0IsChar then bw.w.C0=CFrame.new(0,dy,0)*bw.baseC0*sway else bw.w.C0=bw.baseC0*CFrame.new(0,dy,0)*sway end end end end for _,ww in ipairs(wingWelds)do if ww.m.Parent then
+local rotCF=doHaloSpin and CFrame.Angles(0,elapsed*0.42,0)or CFrame.new()
+for _,bw in ipairs(bobWelds)do if bw.w and bw.w.Parent then if bw.p0IsChar then bw.w.C0=CFrame.new(0,dy,0)*bw.baseC0*rotCF else bw.w.C0=bw.baseC0*CFrame.new(0,dy,0)*rotCF end end end end for _,ww in ipairs(wingWelds)do if ww.m.Parent then
 if ww.axis=="Z"then ww.m.C0=ww.baseC0*CFrame.Angles(0,0,math.sin(elapsed*6.0+(ww.idx or 0)*0.7)*math.rad(22)*ww.side)else ww.m.C0=ww.baseC0*CFrame.Angles(0,math.sin(elapsed*2.4)*math.rad(16)*ww.side,0)end end end
 for _,om in ipairs(orbitMotors)do if om.m.Parent then
 local rot=CFrame.Angles(0,elapsed*om.spd*om.dir,0)if om.bob then om.m.C0=rot*om.baseC0*CFrame.new(0,math.sin(elapsed*2.2+om.idx*0.9)*0.06,0)else om.m.C0=rot*om.baseC0 end end end
@@ -2445,43 +2445,44 @@ if gui:FindFirstChild("Header")then table.insert(roots,gui.Header)end elseif gui
 table.insert(roots,gui)end end for _,root in ipairs(roots)do
 for _,d in ipairs(root:GetDescendants())do
 if d:IsA("TextLabel")then
-local nl=d.Name:lower()local pn=d.Parent and d.Parent.Name:lower()or""local fn=d:GetFullName():lower()local isNumTxt=(d.Text or""):gsub("[%s,%+%$]",""):match("^%d+$")~=nil
+local nl=d.Name:lower()local pn=d.Parent and d.Parent.Name:lower()or""local fn=d:GetFullName():lower()local tl=(d.Text or""):lower()local isNumTxt=(d.Text or""):gsub("[%s,%+%$]",""):match("^%d+$")~=nil local isLoadTxt=tl:find("loading")~=nil
 local isPrice=nl:find("price")or nl:find("cost")or fn:find("scrollingframe")or fn:find("itemtemplate")if not fn:find("rh_wardrobe")and not isPrice then
-if nl:find("diamondamount")or nl:find("diamondcount")or((nl:find("diamond")or pn:find("diamond"))and isNumTxt)then
-table.insert(cachedStatLabels.Diamonds,d)elseif nl:find("candyamount")or nl:find("candycount")or((nl:find("candy")or pn:find("candy"))and isNumTxt)then
-table.insert(cachedStatLabels.Candy,d)elseif nl:find("cashamount")or nl:find("cloudcash")or nl:find("dailyloginrewardscurrency")or((nl:find("cash")or pn:find("cloudcash")or pn:find("cloud cash")or pn:find("dailylogin"))and isNumTxt)then
-table.insert(cachedStatLabels.Cash,d)elseif(nl:find("level")or fn:find("level"))and not fn:find("quality")and not fn:find("volume")and not fn:find("unlock")then
-table.insert(cachedStatLabels.Level,d)end end end end end end task.spawn(function()task.wait(0.5)pcall(rebuildStatLabelCache,true)end)local function updateDiamonds(val)if not val or val==""then return end
-rebuildStatLabelCache(false)local num=tonumber((val:gsub("[^%d]","")))pcall(function()pg.Shop.Header.diamondamount.Text=val end)pcall(function()pg.HUD.Frame.Middle.DiamondsFrame.DiamondAmount.Text=val end)pcall(function()pg.MermaidShopDiamondCount.Frame.DiamondAmount.Text=val end)for _,d in ipairs(cachedStatLabels.Diamonds)do
+if nl:find("diamondamount")or nl:find("diamondcount")or((nl:find("diamond")or pn:find("diamond"))and(isNumTxt or isLoadTxt))then
+table.insert(cachedStatLabels.Diamonds,d)elseif nl:find("candyamount")or nl:find("candycount")or((nl:find("candy")or pn:find("candy"))and(isNumTxt or isLoadTxt))then
+table.insert(cachedStatLabels.Candy,d)elseif nl:find("cashamount")or nl:find("cloudcash")or nl:find("dailyloginrewardscurrency")or((nl:find("cash")or pn:find("cloudcash")or pn:find("cloud cash")or pn:find("dailylogin"))and(isNumTxt or isLoadTxt)and tl~="cloud cash")then
+table.insert(cachedStatLabels.Cash,d)elseif(nl:find("level")or pn:find("level")or fn:find("level")or tl:match("^level%s*%d"))and not fn:find("quality")and not fn:find("volume")and not fn:find("unlock")and not fn:find("lighting")and not fn:find("graphics")and tl~="level"then
+table.insert(cachedStatLabels.Level,d)end end end end end end task.spawn(function()task.wait(0.8)pcall(rebuildStatLabelCache,true)task.wait(2.5)pcall(rebuildStatLabelCache,true)task.wait(5.0)pcall(rebuildStatLabelCache,true)end)local function updateDiamonds(val)if not val or val==""then return end
+rebuildStatLabelCache(#cachedStatLabels.Diamonds==0)local num=tonumber((val:gsub("[^%d]","")))pcall(function()pg.Shop.Header.diamondamount.Text=val end)pcall(function()pg.HUD.Frame.Middle.DiamondsFrame.DiamondAmount.Text=val end)pcall(function()pg.MermaidShopDiamondCount.Frame.DiamondAmount.Text=val end)for _,d in ipairs(cachedStatLabels.Diamonds)do
 if d and d.Parent then pcall(function()d.Text=val end)end end if num then
 pcall(function()local ls=lp:FindFirstChild("leaderstats")if ls and ls:FindFirstChild("Diamonds")then ls.Diamonds.Value=num end end)end end local lastCharLvlTick=0
 local function updateLevel(val)if not val or val==""then return end
-rebuildStatLabelCache(false)local rawNumStr=val:gsub("[^%d]","")local num=tonumber(rawNumStr)if num then
+rebuildStatLabelCache(#cachedStatLabels.Level==0)local rawNumStr=val:gsub("[^%d]","")local num=tonumber(rawNumStr)if num then
 pcall(function()local ls=lp:FindFirstChild("leaderstats")if ls and ls:FindFirstChild("Level")then ls.Level.Value=num end end)end for _,d in ipairs(cachedStatLabels.Level)do
 if d and d.Parent then
-local txt=d.Text or""if txt:match("^Grade Level:%s*%d+")then
-pcall(function()d.Text="Grade Level: "..rawNumStr end)elseif txt:match("^Level:%s*%d+")then
-pcall(function()d.Text="Level: "..rawNumStr end)elseif txt:match("^Level%s+[%d,]+")then
-pcall(function()d.Text="Level "..val end)elseif txt:match("^[Ll][Vv][Ll]?%.?%s*[%d,]+")then
-pcall(function()d.Text="Lv. "..val end)elseif tonumber(txt:gsub("[^%d]",""))then
+local txt=d.Text or""local tl=txt:lower()if txt:match("^Grade Level:%s*[%d,]+")then
+pcall(function()d.Text="Grade Level: "..rawNumStr end)elseif txt:match("^Level:%s*[%d,]+")then
+pcall(function()d.Text="Level: "..rawNumStr end)elseif tl:find("level")and txt:find("%d")then
+pcall(function()d.Text=txt:gsub("[%d,]+",val,1)end)elseif txt:match("^[Ll][Vv][Ll]?%.?%s*[%d,]+")then
+pcall(function()d.Text="Lv. "..val end)elseif tl:find("loading")then
+pcall(function()d.Text="Level "..val end)elseif tonumber(txt:gsub("[^%d]",""))then
 pcall(function()d.Text=val end)end end end if lp.Character and(tick()-lastCharLvlTick)>=10 then lastCharLvlTick=tick()
 for _,d in ipairs(lp.Character:GetDescendants())do
 if d:IsA("TextLabel")then
 local nl=d.Name:lower()local txt=d.Text or""if(nl:find("level")or(d.Parent and d.Parent.Name:lower():find("level")))and tonumber(txt:gsub("[^%d]",""))then
-if txt:match("^Level%s+")then
-pcall(function()d.Text="Level "..val end)else
+if txt:lower():find("level")then
+pcall(function()d.Text=txt:gsub("[%d,]+",val,1)end)else
 pcall(function()d.Text=val end)end end end end end end local function updateCandy(val)if not val or val==""then return end
-rebuildStatLabelCache(false)pcall(function()pg.Shop.Header.candyamount.Text=val end)pcall(function()pg.HUD.Frame.HalloweenCandy.CandyAmount.Text=val end)for _,d in ipairs(cachedStatLabels.Candy)do
+rebuildStatLabelCache(#cachedStatLabels.Candy==0)pcall(function()pg.Shop.Header.candyamount.Text=val end)pcall(function()pg.HUD.Frame.HalloweenCandy.CandyAmount.Text=val end)for _,d in ipairs(cachedStatLabels.Candy)do
 if d and d.Parent then pcall(function()d.Text=val end)end end end local function updateCash(val)if not val or val==""then return end
-rebuildStatLabelCache(false)for _,d in ipairs(cachedStatLabels.Cash)do
+rebuildStatLabelCache(#cachedStatLabels.Cash==0)for _,d in ipairs(cachedStatLabels.Cash)do
 if d and d.Parent then pcall(function()d.Text=val end)end end end
 createStatRow("Diamonds","1,000,000",updateDiamonds)createStatRow("Level","500",updateLevel)createStatRow("Candy","50,000",updateCandy)createStatRow("Cloud Cash","10,000",updateCash)UI.savedStats=activeSpoofs
 UI.applySavedStats=function(st)if type(st)~="table"then return end
-local function applyNow()for k,v in pairs(st)do
+local function applyNow(forceScan)if forceScan then pcall(rebuildStatLabelCache,true)end for k,v in pairs(st)do
 if type(v)=="string"and v~=""then
 activeSpoofs[k]=v;if statBoxes[k]and statBoxes[k].Text~=v then statBoxes[k].Text=v end
 if k=="Diamonds"then updateDiamonds(v)elseif k=="Level"then updateLevel(v)elseif k=="Candy"then updateCandy(v)elseif k=="Cloud Cash"then updateCash(v)end end end end
-applyNow();task.delay(1.5,applyNow);task.delay(4.0,applyNow)end
+applyNow(true);task.delay(2.0,function()applyNow(true)end);task.delay(5.0,function()applyNow(true)end);task.delay(9.0,function()applyNow(true)end)end
 task.spawn(function()while ScreenGui and ScreenGui.Parent do
 task.wait(2.0)if activeSpoofs["Diamonds"]then updateDiamonds(activeSpoofs["Diamonds"])end if activeSpoofs["Level"]then updateLevel(activeSpoofs["Level"])end if activeSpoofs["Candy"]then updateCandy(activeSpoofs["Candy"])end if activeSpoofs["Cloud Cash"]then updateCash(activeSpoofs["Cloud Cash"])end end end)task.spawn(function()local hookedPurchaseGui=false while not hookedPurchaseGui do
 local pGuiRoot=pg:FindFirstChild("PurchaseGui")local pFailedDiag=pGuiRoot and pGuiRoot:FindFirstChild("PurchaseFailed",true)local pGui=pFailedDiag and pFailedDiag.Parent
@@ -2494,7 +2495,7 @@ lastTriggerTick=now
 local spoofStr=activeSpoofs[statKey]if not spoofStr or spoofStr==""then return end local spoofBal=tonumber((spoofStr:gsub("[^%d]","")))or 0 local priceLbl=pGui:FindFirstChild("Receipt")and pGui.Receipt:FindFirstChild("PriceSplit")and pGui.Receipt.PriceSplit:FindFirstChild("Price")local priceNum=priceLbl and tonumber((priceLbl.Text:gsub("[^%d]","")))or 0 if spoofBal<priceNum then return end
 animGen=animGen+1 local myGen=animGen
 failFrame.Visible=false task.spawn(function()local newBal=math.max(0,spoofBal - priceNum)local formattedNew=formatCommas(tostring(newBal))activeSpoofs[statKey]=formattedNew;if statBoxes[statKey]then statBoxes[statKey].Text=formattedNew end
-updateFn(formattedNew)pcall(function()local rc=pGui:FindFirstChild("Receipt")local ps=pGui:FindFirstChild("PurchaseScreen")local itemNameLbl=(rc and rc:FindFirstChild("ItemName"))or(ps and ps:FindFirstChild("ItemName"))if not(itemNameLbl and itemNameLbl:IsA("TextLabel"))then itemNameLbl=nil for _,d in ipairs(pGui:GetDescendants())do if d.Name=="ItemName"and d:IsA("TextLabel")and d.Text~=""then itemNameLbl=d break end end end
+updateFn(formattedNew);if UI.saveWardrobeData then UI.saveWardrobeData(false,true)end pcall(function()local rc=pGui:FindFirstChild("Receipt")local ps=pGui:FindFirstChild("PurchaseScreen")local itemNameLbl=(rc and rc:FindFirstChild("ItemName"))or(ps and ps:FindFirstChild("ItemName"))if not(itemNameLbl and itemNameLbl:IsA("TextLabel"))then itemNameLbl=nil for _,d in ipairs(pGui:GetDescendants())do if d.Name=="ItemName"and d:IsA("TextLabel")and d.Text~=""then itemNameLbl=d break end end end
 local boughtName=itemNameLbl and itemNameLbl.Text or""local boughtAsset=(UI.lastPurAsset~=""and UI.lastPurAsset:sub(1,1)~="[")and UI.lastPurAsset or""local boughtImg=""local shop=pg:FindFirstChild("Shop")if shop and(boughtName~=""or boughtAsset~="")then
 local bnL=boughtName:lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")local baL=boughtAsset:lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")for _,d in ipairs(shop:GetDescendants())do
 if d.Name=="AssetName"and d:IsA("StringValue")and d.Parent then
@@ -2547,7 +2548,7 @@ local btns={{"Left (-X)",function()nudge(-0.04,0,0,0)end},{"Right (+X)",function
 for idx,bd in ipairs(btns)do local b=mk("TextButton",{Size=UDim2.new(1,-4,0,18),BackgroundColor3=C.card,Text=bd[1],TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7,BorderSizePixel=0,LayoutOrder=idx,ZIndex=92,AutoButtonColor=false},CustomToggleScroll)corner(3,b)b.Activated:Connect(bd[2])end
 CustomToggleBar.Visible=true return end
 local cleanCanon=tostring(canonName or meta.name or item.name):gsub("%s*%b()%s*",""):gsub("[^%w]","")local expectedSlot=((cat=="Halos")and"Halo_"or"Acc_")..cleanCanon
-local mdl=nil for _,folder in ipairs({pf,bf})do
+local mdl=nil for _,folder in pairs({pf,bf})do
 if folder then
 mdl=(item.slotKey and folder:FindFirstChild(item.slotKey))or folder:FindFirstChild(expectedSlot)if not mdl and b64Key then
 for _,ch in ipairs(folder:GetChildren())do
