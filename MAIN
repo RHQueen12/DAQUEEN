@@ -1235,27 +1235,69 @@ local cands={assetName,item.name}if cMeta and cMeta.model then table.insert(cand
 if cKey=="tidal26"or assetName=="Tidalglow Halo 2026"then table.insert(cands,"Royale Jelly Tidalglow Halo 2026")end
 for _,cn in ipairs(cands)do if type(cn)=="string"and cn~=""and mod:HasToggles(cn)then togName=cn break end end end
 local isCustomToggleFlow=(cMeta~=nil and(#customTogs>0 or(packTogs and#packTogs>1)))
-if isCustomToggleFlow then
+if isCustomToggleFlow and ptf and togglesMod then
 local cgHide=pg:FindFirstChild("ColorsGui")if cgHide then local coHide=cgHide:FindFirstChild("ColorOptions")if coHide then coHide.Visible=false end end
-if ptf then keepTogglesOpenUntil=0;ptf.Visible=false end
-local sgRoot=pg:FindFirstChild("RH_Wardrobe_v55")
-if sgRoot then
-local oldWin=sgRoot:FindFirstChild("RH_HaloToggleWin")if oldWin then oldWin:Destroy()end
-local function mkT(cls,props,par)local o=Instance.new(cls)for k,v in pairs(props)do o[k]=v end if par then o.Parent=par end return o end
-local function crnT(r,par)return mkT("UICorner",{CornerRadius=UDim.new(0,r)},par)end
-local function strT(t,col,par)return mkT("UIStroke",{Thickness=t,Color=col,ApplyStrokeMode=Enum.ApplyStrokeMode.Border},par)end
-local win=mkT("Frame",{Name="RH_HaloToggleWin",Size=UDim2.new(0,250,0,300),Position=UDim2.new(0.5,-125,0.5,-150),BackgroundColor3=Color3.fromRGB(255,228,244),BorderSizePixel=0,ZIndex=60},sgRoot)crnT(10,win)strT(2,Color3.fromRGB(255,150,210),win)
-local hdr=mkT("Frame",{Size=UDim2.new(1,0,0,30),BackgroundColor3=Color3.fromRGB(255,165,215),BorderSizePixel=0,ZIndex=61},win)crnT(10,hdr)
-mkT("TextLabel",{Size=UDim2.new(1,-34,1,0),Position=UDim2.new(0,10,0,0),BackgroundTransparency=1,Text=tostring(cCanon or item.name or"Halo").." Toggles",TextColor3=Color3.fromRGB(255,255,255),Font=Enum.Font.GothamBold,TextSize=11,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=62},hdr)
-local xBtn=mkT("TextButton",{Size=UDim2.new(0,22,0,22),Position=UDim2.new(1,-26,0,4),BackgroundColor3=Color3.fromRGB(235,105,175),Text="X",TextColor3=Color3.fromRGB(255,255,255),Font=Enum.Font.GothamBold,TextSize=11,BorderSizePixel=0,ZIndex=62,AutoButtonColor=false},hdr)crnT(6,xBtn)
-xBtn.Activated:Connect(function()win:Destroy()end)
-local drg,dStart,wStart=false,nil,nil
-hdr.InputBegan:Connect(function(inp)if inp.UserInputType==Enum.UserInputType.MouseButton1 or inp.UserInputType==Enum.UserInputType.Touch then drg=true;dStart=inp.Position;wStart=win.Position end end)
-hdr.InputChanged:Connect(function(inp)if drg and(inp.UserInputType==Enum.UserInputType.MouseMovement or inp.UserInputType==Enum.UserInputType.Touch)then local d=inp.Position-dStart;win.Position=UDim2.new(wStart.X.Scale,wStart.X.Offset+d.X,wStart.Y.Scale,wStart.Y.Offset+d.Y)end end)
-hdr.InputEnded:Connect(function(inp)if inp.UserInputType==Enum.UserInputType.MouseButton1 or inp.UserInputType==Enum.UserInputType.Touch then drg=false end end)
-local scroll=mkT("ScrollingFrame",{Size=UDim2.new(1,-16,1,-78),Position=UDim2.new(0,8,0,36),BackgroundColor3=Color3.fromRGB(255,240,249),BorderSizePixel=0,ScrollBarThickness=4,CanvasSize=UDim2.new(0,0,0,0),AutomaticCanvasSize=Enum.AutomaticSize.Y,ZIndex=61},win)crnT(8,scroll)strT(1,Color3.fromRGB(255,180,222),scroll)
-mkT("UIPadding",{PaddingTop=UDim.new(0,6),PaddingBottom=UDim.new(0,6),PaddingLeft=UDim.new(0,6),PaddingRight=UDim.new(0,6)},scroll)
-mkT("UIListLayout",{SortOrder=Enum.SortOrder.LayoutOrder,Padding=UDim.new(0,5)},scroll)
+local curAnc=ptf.Parent while curAnc and curAnc~=pg do
+if curAnc:IsA("ScreenGui")then curAnc.Enabled=true;curAnc.DisplayOrder=math.max(curAnc.DisplayOrder or 0,1006)
+elseif curAnc:IsA("GuiObject")then curAnc.Visible=true end
+curAnc=curAnc.Parent end
+keepTogglesOpenUntil=tick()+60 if not ptf:GetAttribute("RH_PtfGuarded")then
+ptf:SetAttribute("RH_PtfGuarded",true)ptf:GetPropertyChangedSignal("Visible"):Connect(function()if not ptf.Visible and tick()<keepTogglesOpenUntil then
+task.defer(function()if tick()<keepTogglesOpenUntil then ptf.Visible=true end end)end end)local closePtfBtn=ptf:FindFirstChild("Close",true)or ptf:FindFirstChild("X",true)or ptf:FindFirstChild("Exit",true)if closePtfBtn and closePtfBtn:IsA("GuiButton")then
+closePtfBtn.Activated:Connect(function()keepTogglesOpenUntil=0 end)end end
+for _,c in ipairs(ptf:GetChildren())do if c.Name=="ItemName"and c:IsA("GuiObject")then c.Text=tostring(cCanon or item.name or assetName)end end
+if ptf:FindFirstChild("Masculine")then ptf.Masculine.Visible=false end
+if ptf:FindFirstChild("Feminine")then ptf.Feminine.Visible=false end
+local paintBtn=ptf:FindFirstChild("Paint")
+UI.activePtfPaintCb=function()keepTogglesOpenUntil=0;ptf.Visible=false;openColorGuiNow()end
+if paintBtn and paintBtn:IsA("GuiButton")and not paintBtn:GetAttribute("RH_PaintBound")then
+paintBtn:SetAttribute("RH_PaintBound",true)
+paintBtn.MouseButton1Click:Connect(function()if UI.activePtfPaintCb then local cb=UI.activePtfPaintCb;UI.activePtfPaintCb=nil;cb()end end)end
+local function playSoftClick()pcall(function()local cs=pg:FindFirstChild("CommonSounds")local sc=cs and cs:FindFirstChild("SoftUIClick")if sc and sc:IsA("Sound")then sc:Play()end end)end
+local function populateNativeDyn(mdl)
+local dtv=ptf:FindFirstChild("DynamicToggleVariants")if not dtv then return end
+local togs=mdl and collectCustomToggles(mdl)or{}
+local cbFrame=dtv:FindFirstChild("ToggleCheckboxFrame")
+local cyFrame=dtv:FindFirstChild("ToggleCycleFrame")
+if not cyFrame then for _,ch in ipairs(dtv:GetChildren())do if ch:IsA("ScrollingFrame")and ch~=cbFrame then cyFrame=ch break end end end
+for _,sf in ipairs(dtv:GetChildren())do if sf:IsA("ScrollingFrame")then for _,g in ipairs(sf:GetChildren())do if g:IsA("GuiObject")then g:Destroy()end end sf.CanvasPosition=Vector2.new()end end
+local cbTmpl=togglesMod:FindFirstChild("ToggleCheckboxTemplate")
+local cyTmpl=togglesMod:FindFirstChild("ToggleCycleTemplate")
+local addedAny=false
+for idx,tg in ipairs(togs)do
+if tg.kind=="check"and cbTmpl and cbFrame then
+local cb=cbTmpl:Clone();cb.Name=tg.name;cb.LayoutOrder=idx
+local onNow=isFolderVis(tg.folder)
+if cb:FindFirstChild("Checkmark")then cb.Checkmark.Visible=onNow end
+if cb:FindFirstChild("Checkmark2")then cb.Checkmark2.Visible=onNow end
+if cb:FindFirstChild("Text")then cb.Text.Text=tg.name end
+local tb=cb:FindFirstChild("TextButton")
+if tb and tb:IsA("GuiButton")then tb.MouseButton1Click:Connect(function()
+local m=findActiveCustomMdl()if not m or not tg.folder.Parent then return end
+playSoftClick()
+local nextOn=not isFolderVis(tg.folder);setFolderVis(tg.folder,nextOn)
+if cb:FindFirstChild("Checkmark")then cb.Checkmark.Visible=nextOn end
+if cb:FindFirstChild("Checkmark2")then cb.Checkmark2.Visible=nextOn end
+if m:GetAttribute("RH_BakedLayer")then bakedLayersBackup[m.Name]=deepClone(m)end end)end
+cb.Parent=cbFrame;addedAny=true
+elseif tg.kind=="cycle"and cyTmpl and cyFrame and#tg.opts>1 then
+local cy=cyTmpl:Clone();cy.Name=tg.name;cy.LayoutOrder=idx
+local curIdx=1 for oi,of in ipairs(tg.opts)do if isFolderVis(of)then curIdx=oi break end end
+local function updCyTxt()if cy:FindFirstChild("CurrentCycleItem")then cy.CurrentCycleItem.Text="("..tostring(curIdx).."/"..tostring(#tg.opts)..") "..tg.opts[curIdx].Name end end
+updCyTxt()
+local tb=cy:FindFirstChild("TextButton")
+if tb and tb:IsA("GuiButton")then tb.MouseButton1Click:Connect(function()
+local m=findActiveCustomMdl()if not m or not tg.folder.Parent then return end
+playSoftClick()
+curIdx=(curIdx%#tg.opts)+1
+for oi,of in ipairs(tg.opts)do setFolderVis(of,oi==curIdx)if oi==curIdx and UI.applyDefaultCycles then UI.applyDefaultCycles(of)end end
+updCyTxt()
+if m:GetAttribute("RH_BakedLayer")then bakedLayersBackup[m.Name]=deepClone(m)end end)end
+cy.Parent=cyFrame;addedAny=true
+end end
+dtv.Visible=addedAny
+local innerP=ptf:FindFirstChild("Inner")if innerP and innerP:IsA("GuiObject")then
+innerP.Size=addedAny and UDim2.new(1,0,0.443,0)or UDim2.new(1,0,0.872,0)end end
 local function swapCustomPackToggle(tNum)if not(cMeta and cKey and equipCustomRbxmItemRef)then return end
 local curM=findActiveCustomMdl()local isPrev=(curM and curM.Parent and curM.Parent:GetAttribute("RH_PreviewStage")==true)or false
 equipCustomRbxmItemRef(item,cMeta,cCanon,cKey,isPrev,tonumber(tNum)or 1)
@@ -1263,39 +1305,52 @@ local newM=findActiveCustomMdl()if newM then
 local sk=newM:GetAttribute("RH_SlotKey")or newM.Name
 local sc=savedColorsBySlot and savedColorsBySlot[sk]if sc and lp.Character then
 for gIdx,cEntry in pairs(sc)do pcall(RHRigColor.applyColorToModel,newM,lp.Character,cEntry.c3,gIdx,cEntry.tex)end end
-if newM:GetAttribute("RH_BakedLayer")then bakedLayersBackup[newM.Name]=deepClone(newM)end end end
-local rowOrd=0
-if packTogs and#packTogs>1 then
-rowOrd=rowOrd+1
-local gridWrap=mkT("Frame",{Size=UDim2.new(1,0,0,math.ceil(#packTogs/3)*30+4),BackgroundTransparency=1,LayoutOrder=rowOrd,ZIndex=62},scroll)
-mkT("UIGridLayout",{CellSize=UDim2.new(0.32,0,0,26),CellPadding=UDim2.new(0.02,0,0,4),SortOrder=Enum.SortOrder.LayoutOrder},gridWrap)
+if newM:GetAttribute("RH_BakedLayer")then bakedLayersBackup[newM.Name]=deepClone(newM)end
+pcall(populateNativeDyn,newM)end end
+local innerP=ptf:FindFirstChild("Inner")
+local cardTmpl=togglesMod:FindFirstChild("Template")
+if innerP and cardTmpl then
+innerP.Visible=true;innerP.CanvasPosition=Vector2.new(0,0)
+for _,g in ipairs(innerP:GetChildren())do if g:IsA("GuiObject")then g:Destroy()end end
+local gl=innerP:FindFirstChildOfClass("UIGridLayout")if gl then gl.CellSize=UDim2.new(1/3,-5,0.333,-5)end
+local nums=(packTogs and#packTogs>1)and packTogs or{1}
 local curM=findActiveCustomMdl()local curTn=(curM and tonumber(curM:GetAttribute("RH_ToggleNum")))or 1
-for idx,tn in ipairs(packTogs)do
-local tb=mkT("TextButton",{BackgroundColor3=(tn==curTn)and Color3.fromRGB(255,140,205)or Color3.fromRGB(255,215,238),Text="Toggle "..tostring(tn),TextColor3=(tn==curTn)and Color3.fromRGB(255,255,255)or Color3.fromRGB(115,35,85),Font=Enum.Font.GothamBold,TextSize=10,BorderSizePixel=0,LayoutOrder=idx,ZIndex=63,AutoButtonColor=false},gridWrap)crnT(6,tb)strT(1,Color3.fromRGB(240,145,198),tb)
-tb.Activated:Connect(function()swapCustomPackToggle(tn)
-for _,sib in ipairs(gridWrap:GetChildren())do if sib:IsA("TextButton")then local act=(sib==tb)sib.BackgroundColor3=act and Color3.fromRGB(255,140,205)or Color3.fromRGB(255,215,238);sib.TextColor3=act and Color3.fromRGB(255,255,255)or Color3.fromRGB(115,35,85)end end end)
-end end
-for _,tg in ipairs(customTogs)do rowOrd=rowOrd+1
-if tg.kind=="check"then
-local onNow=isFolderVis(tg.folder)
-local rowB=mkT("TextButton",{Size=UDim2.new(1,0,0,24),BackgroundColor3=onNow and Color3.fromRGB(255,195,230)or Color3.fromRGB(242,228,238),Text=(onNow and"✓  "or"☐  ")..tg.name,TextColor3=Color3.fromRGB(95,30,75),Font=Enum.Font.GothamBold,TextSize=10.5,TextXAlignment=Enum.TextXAlignment.Left,BorderSizePixel=0,LayoutOrder=rowOrd,ZIndex=63,AutoButtonColor=false},scroll)crnT(6,rowB)strT(1,Color3.fromRGB(235,145,195),rowB)mkT("UIPadding",{PaddingLeft=UDim.new(0,8)},rowB)
-rowB.Activated:Connect(function()local m=findActiveCustomMdl()if not m or not tg.folder.Parent then return end
-local nextOn=not isFolderVis(tg.folder)setFolderVis(tg.folder,nextOn)
-rowB.Text=(nextOn and"✓  "or"☐  ")..tg.name;rowB.BackgroundColor3=nextOn and Color3.fromRGB(255,195,230)or Color3.fromRGB(242,228,238)
-if m:GetAttribute("RH_BakedLayer")then bakedLayersBackup[m.Name]=deepClone(m)end end)
-else
-local curIdx=1 for oi,of in ipairs(tg.opts)do if isFolderVis(of)then curIdx=oi break end end
-local rowB=mkT("TextButton",{Size=UDim2.new(1,0,0,24),BackgroundColor3=Color3.fromRGB(255,210,238),Text="↻  "..tg.name..": "..tg.opts[curIdx].Name,TextColor3=Color3.fromRGB(95,30,75),Font=Enum.Font.GothamBold,TextSize=10.5,TextXAlignment=Enum.TextXAlignment.Left,BorderSizePixel=0,LayoutOrder=rowOrd,ZIndex=63,AutoButtonColor=false},scroll)crnT(6,rowB)strT(1,Color3.fromRGB(235,145,195),rowB)mkT("UIPadding",{PaddingLeft=UDim.new(0,8)},rowB)
-rowB.Activated:Connect(function()local m=findActiveCustomMdl()if not m or not tg.folder.Parent then return end
-curIdx=(curIdx%#tg.opts)+1
-for oi,of in ipairs(tg.opts)do setFolderVis(of,oi==curIdx)end
-rowB.Text="↻  "..tg.name..": "..tg.opts[curIdx].Name
-if m:GetAttribute("RH_BakedLayer")then bakedLayersBackup[m.Name]=deepClone(m)end end)
-end end
-local colBtn=mkT("TextButton",{Size=UDim2.new(1,-16,0,28),Position=UDim2.new(0,8,1,-34),BackgroundColor3=Color3.fromRGB(255,120,190),Text="COLOR ITEM",TextColor3=Color3.fromRGB(255,255,255),Font=Enum.Font.GothamBold,TextSize=12,BorderSizePixel=0,ZIndex=62,AutoButtonColor=false},win)crnT(7,colBtn)strT(1.5,Color3.fromRGB(255,215,240),colBtn)
-colBtn.Activated:Connect(function()win:Destroy();openColorGuiNow()end)
-opened=true;openedTogglesOnly=true
-end
+local packRoot=(cMeta.pack and UI["pack_"..cMeta.pack])or nil
+local packSub=(packRoot and cMeta.model)and packRoot:FindFirstChild(cMeta.model)or nil
+for _,tn in ipairs(nums)do
+local card=cardTmpl:Clone()
+card:SetAttribute("ToggleNumber",tn);card.LayoutOrder=tn
+if card:FindFirstChild("ToggleNumber")then card.ToggleNumber.Text=tostring(tn)end
+if card:FindFirstChild("UIStrokeSelected")then card.UIStrokeSelected.Enabled=(tn==curTn)end
+local vpf=card:FindFirstChild("VPF")
+local vSub=card:FindFirstChild("VPFSubstitute")
+local srcMod=(packSub and packSub:IsA("Folder"))and packSub:FindFirstChild(tostring(tn))or packSub
+if vpf and srcMod then
+if vSub then vSub.Visible=false end
+vpf.Visible=true
+pcall(function()
+local vClone=srcMod:Clone()
+if UI.applyDefaultCycles then UI.applyDefaultCycles(vClone)end
+local vCamPart=vClone:FindFirstChild("VPFCam",true)
+local camCF=vCamPart and vCamPart:IsA("BasePart")and vCamPart.CFrame or nil
+if vCamPart then vCamPart:Destroy()end
+for _,d in ipairs(vClone:GetDescendants())do if d:IsA("BasePart")and HELPER_TRANSPARENT_PARTS[d.Name]then d.Transparency=1 end end
+local cam=Instance.new("Camera");cam.Parent=vpf;vpf.CurrentCamera=cam
+vClone.Parent=vpf
+if camCF then cam.CFrame=camCF;cam.Focus=camCF+camCF.LookVector
+else local okB,cfB,szB=pcall(function()return vClone:GetBoundingBox()end)if okB and cfB and szB then local r=math.max(szB.X,szB.Y,szB.Z)*1.15;cam.CFrame=CFrame.new(cfB.Position+Vector3.new(0,r*0.15,r),cfB.Position)end end end)
+elseif vSub and item.img and item.img~=""then
+if vpf then vpf.Visible=false end
+vSub.Visible=true;vSub.Image=item.img end
+local cBtn=card:FindFirstChild("Button")
+if cBtn and cBtn:IsA("GuiButton")then cBtn.MouseButton1Click:Connect(function()
+keepTogglesOpenUntil=tick()+60
+pcall(function()local ds=ptf:FindFirstChild("DefaultToggleSound")if ds and ds:IsA("Sound")then ds:Play()end end)
+for _,sib in ipairs(innerP:GetChildren())do if sib:IsA("GuiObject")and sib:FindFirstChild("UIStrokeSelected")then sib.UIStrokeSelected.Enabled=(sib==card)end end
+swapCustomPackToggle(tn)end)end
+card.Parent=innerP end end
+pcall(populateNativeDyn,activeMdl)
+ptf.Visible=true;opened=true;openedTogglesOnly=true
 elseif ptf and togName and not cMeta then
 local sg=ptf:FindFirstAncestorWhichIsA("ScreenGui")if sg then sg.Enabled=true;sg.DisplayOrder=math.max(sg.DisplayOrder or 0,1006)end
 keepTogglesOpenUntil=tick()+60 if not ptf:GetAttribute("RH_PtfGuarded")then
@@ -1561,6 +1616,34 @@ if kNoParen==al or kFull==al then
 return meta,meta.name,bkey
 end end end end end return nil,nil,nil end
 findCustomRbxmSpecRef=findCustomRbxmSpec
+UI.applyDefaultCycles=function(mdl)if not mdl then return end
+local function setOptVis(opt,show)for _,p in ipairs(opt:GetDescendants())do
+if p:IsA("BasePart")then
+if not HELPER_TRANSPARENT_PARTS[p.Name]then
+if p:GetAttribute("RH_OrigTransparency")==nil then p:SetAttribute("RH_OrigTransparency",p.Transparency)end
+p.Transparency=show and(p:GetAttribute("RH_OrigTransparency")or 0)or 1
+p:SetAttribute("RH_CycleHidden",show and nil or true)
+end
+elseif p:IsA("ParticleEmitter")or p:IsA("Light")or p:IsA("Beam")or p:IsA("Trail")then
+if p:GetAttribute("RH_OrigEnabled")==nil then p:SetAttribute("RH_OrigEnabled",p.Enabled)end
+p.Enabled=show and(p:GetAttribute("RH_OrigEnabled")~=false)or false
+p:SetAttribute("RH_CycleHidden",show and nil or true)
+end end end
+local function walkCycles(parent)
+for _,ch in ipairs(parent:GetChildren())do
+if ch:IsA("Folder")and ch.Name:sub(1,6)=="Cycle "then
+local opts={}for _,o in ipairs(ch:GetChildren())do if o:IsA("Folder")or o:IsA("Model")then table.insert(opts,o)end end
+if#opts>1 then
+local defOpt=nil for _,o in ipairs(opts)do local dv=o:FindFirstChild("Default")if dv and dv:IsA("BoolValue")and dv.Value then defOpt=o break end end
+defOpt=defOpt or opts[1]
+for _,o in ipairs(opts)do
+if o==defOpt then setOptVis(o,true);walkCycles(o)else setOptVis(o,false)end
+end
+elseif#opts==1 then walkCycles(opts[1])end
+elseif ch:IsA("Folder")or ch:IsA("Model")then
+walkCycles(ch)
+end end end
+walkCycles(mdl)end
 local function equipCustomRbxmItem(item,meta,canonName,b64Key,isPreviewOnly,toggleIdx)local char=lp.Character
 if not char or not meta then return false end local cat=(meta.cat and meta.cat~="Sets")and meta.cat or((item.cat and item.cat~="Sets")and item.cat or"Accessories")local dispName=canonName or meta.name or item.name
 local cleanCanon=tostring(dispName):gsub("%s*%b()%s*",""):gsub("[^%w]","")local slotKey=((cat=="Halos")and"Halo_"or"Acc_")..cleanCanon
@@ -1616,7 +1699,9 @@ if gKneel and gKneel.IsPlaying then pcall(function()gKneel:Stop(0.2)end)end if n
 if isPreviewOnly then
 activePreviewItem=item
 if updateInspBtnRef then updateInspBtnRef()end else updateTabCounts()if refreshGridRef then refreshGridRef()end end return true end local exactModel=b64Key and loadExactRbxmModel(b64Key,toggleIdx)or nil if not exactModel then
-return false end local imgToSave=(item.img and item.img~="")and item.img or(findItemImage and findItemImage(dispName,cat)or"")exactModel.Name=slotKey
+return false end
+for _,d in ipairs(exactModel:GetDescendants())do if d.Name=="VPFCam"then pcall(function()d:Destroy()end)end end
+if cat=="Halos"and UI.applyDefaultCycles then pcall(UI.applyDefaultCycles,exactModel)end local imgToSave=(item.img and item.img~="")and item.img or(findItemImage and findItemImage(dispName,cat)or"")exactModel.Name=slotKey
 if isPreviewOnly then
 exactModel:SetAttribute("RH_PreviewItem",true)else
 exactModel:SetAttribute("RH_BakedLayer",true)end
@@ -1629,7 +1714,7 @@ d.CanTouch=false
 d.CanQuery=false
 d.Massless=true if HELPER_TRANSPARENT_PARTS[d.Name]then
 d.Transparency=1 end
-d:SetAttribute("RH_OrigTransparency",d.Transparency)table.insert(allParts,d)elseif(d:IsA("Weld")or d:IsA("WeldConstraint"))and d.Name=="AnchorWeld"then
+if d:GetAttribute("RH_OrigTransparency")==nil then d:SetAttribute("RH_OrigTransparency",d.Transparency)end table.insert(allParts,d)elseif(d:IsA("Weld")or d:IsA("WeldConstraint"))and d.Name=="AnchorWeld"then
 table.insert(anchorWelds,d)elseif(d:IsA("Weld")or d:IsA("WeldConstraint"))and d.Name=="MermaidBodyPartWeld"then
 table.insert(mermaidWelds,d)elseif d:IsA("WeldConstraint")and(not d.Part0 or not d.Part1)then
 pcall(function()d:Destroy()end)elseif b64Key=="witching22"and d:IsA("Light")then
@@ -1643,7 +1728,7 @@ if j:IsA("WeldConstraint")and j.Name~="AnchorWeld"and j.Name~="MermaidBodyPartWe
 local p0,p1=j.Part0,j.Part1 if p0 and p1 and p0~=p1 and p0:IsA("BasePart")and p1:IsA("BasePart")and(p0:IsDescendantOf(exactModel))and(p1:IsDescendantOf(exactModel))then
 if not(existingWeldPair[p0]and existingWeldPair[p0][p1])then
 makeWeld(p0,p1,j.Name)existingWeldPair[p0]=existingWeldPair[p0]or{}existingWeldPair[p0][p1]=true
-existingWeldPair[p1]=existingWeldPair[p1]or{}existingWeldPair[p1][p0]=true end end pcall(function()j:Destroy()end)end end end local origCF={}for _,p in ipairs(allParts)do origCF[p]=p.CFrame end local headAnchorWeld=nil local headAnchorPart=nil local hrp=char:FindFirstChild("HumanoidRootPart")or char:FindFirstChild("LowerTorso")if#mermaidWelds>0 or b64Key=="tail"or b64Key=="hpearls"then
+existingWeldPair[p1]=existingWeldPair[p1]or{}existingWeldPair[p1][p0]=true end end pcall(function()j:Destroy()end)end end end local origCF={}for _,p in ipairs(allParts)do origCF[p]=p.CFrame end local headAnchorWeld=nil local headAnchorPart=nil local headAnchorWelds={}local hrp=char:FindFirstChild("HumanoidRootPart")or char:FindFirstChild("LowerTorso")if#mermaidWelds>0 or b64Key=="tail"or b64Key=="hpearls"then
 local lowerTorsoCR=nil local lowerWeld=nil for _,mw in ipairs(mermaidWelds)do
 local crPart=(mw.Part1 and mw.Part1:IsA("BasePart")and mw.Part1)or(mw.Parent and mw.Parent:IsA("BasePart")and mw.Parent)if crPart and crPart.Name=="LowerTorsoCR"then
 lowerTorsoCR=crPart
@@ -1796,6 +1881,9 @@ pcall(syncRingHand)task.spawn(function()while task.wait(1.2)do local ok,keep=pca
 if cat=="Halos"and(mPart.Name=="Head"or mPart.Name=="HaloHead"or mPart.Name=="Middle"or not headAnchorWeld)then
 headAnchorWeld=aw
 headAnchorPart=mPart
+end
+if cat=="Halos"and mPart.Name~="LeftHand"and mPart.Name~="RightHand"and mPart.Name~="LeftLowerArm"and mPart.Name~="RightLowerArm"then
+table.insert(headAnchorWelds,{w=aw,baseC0=aw.C0,p0IsChar=(aw.Part0 and aw.Part0:IsDescendantOf(char))})
 end end end
 RHRigColor.formatModel(exactModel,b64Key)RHRigColor.applySkinToModel(exactModel,char)local hiddenMap={}if meta.hideHead then hiddenMap["Head"]=true;hiddenMap["FakeHead"]=true end if meta.hideLegs then
 for _,lName in ipairs(legPartNames)do hiddenMap[lName]=true end end if meta.hideUpperTorso then
@@ -1896,13 +1984,13 @@ for _,p in ipairs(exactModel:GetDescendants())do
 if p:IsA("BasePart")and(p.Name:lower()=="neon"or p.Name:lower():find("glow"))and(p:GetAttribute("RH_OrigTransparency")or 1)<0.95 then
 table.insert(fadeParts,{part=p,baseTr=p:GetAttribute("RH_OrigTransparency")or p.Transparency})end end end
 if meta and meta.rainbowRing then local rr=exactModel:FindFirstChild("Color changing ring",true)if rr then for _,p in ipairs(rr:GetDescendants())do if p:IsA("BasePart")then table.insert(rainParts,p)end end end end
-local bobWeld=(not efFloat)and headAnchorWeld or nil local bobAmp=(b64Key=="everfriend25"or b64Key=="tidal25"or b64Key=="glitter25"or b64Key=="enchantraverse")and 0.12 or(b64Key=="spring22"and 0.11)or 0.10 local bobSpd=(b64Key=="everfriend25"or b64Key=="tidal25"or b64Key=="glitter25"or b64Key=="enchantraverse")and 1.4 or(b64Key=="spring22"and 1.9)or 2.1 local baseC0=bobWeld and bobWeld.C0 or CFrame.new()local p0IsChar=bobWeld and bobWeld.Part0 and bobWeld.Part0:IsDescendantOf(char)local t0=tick()local lastTickSec=-1 local connRef=nil
-connRef=RunService.RenderStepped:Connect(function()if not exactModel.Parent or not lp.Character or(bobWeld and not bobWeld.Parent)then
+local bobWelds=(not efFloat)and headAnchorWelds or{}local bobAmp=(b64Key=="everfriend25"or b64Key=="tidal25"or b64Key=="glitter25"or b64Key=="enchantraverse")and 0.12 or(b64Key=="spring22"and 0.11)or 0.10 local bobSpd=(b64Key=="everfriend25"or b64Key=="tidal25"or b64Key=="glitter25"or b64Key=="enchantraverse")and 1.4 or(b64Key=="spring22"and 1.9)or 2.1 local t0=tick()local lastTickSec=-1 local connRef=nil
+connRef=RunService.RenderStepped:Connect(function()if not exactModel.Parent or not lp.Character then
 if connRef then connRef:Disconnect()end if activeHaloBobConns[animKey]==connRef then activeHaloBobConns[animKey]=nil end if activeHaloBobConns[slotKey]==connRef then activeHaloBobConns[slotKey]=nil end return
 end local elapsed=tick()- t0 if efFloat and efFloat.m.Parent then
-efFloat.m.C0=efFloat.baseC0*CFrame.new(0,math.sin(elapsed*(efFloat.spd or 1.6))*(efFloat.amp or 0.12),0)elseif bobWeld then
+efFloat.m.C0=efFloat.baseC0*CFrame.new(0,math.sin(elapsed*(efFloat.spd or 1.6))*(efFloat.amp or 0.12),0)elseif#bobWelds>0 then
 local dy=math.sin(elapsed*bobSpd)*bobAmp
-if p0IsChar then bobWeld.C0=CFrame.new(0,dy,0)*baseC0 else bobWeld.C0=baseC0*CFrame.new(0,dy,0)end end for _,ww in ipairs(wingWelds)do if ww.m.Parent then
+for _,bw in ipairs(bobWelds)do if bw.w and bw.w.Parent then if bw.p0IsChar then bw.w.C0=CFrame.new(0,dy,0)*bw.baseC0 else bw.w.C0=bw.baseC0*CFrame.new(0,dy,0)end end end end for _,ww in ipairs(wingWelds)do if ww.m.Parent then
 if ww.axis=="Z"then ww.m.C0=ww.baseC0*CFrame.Angles(0,0,math.sin(elapsed*6.0+(ww.idx or 0)*0.7)*math.rad(32)*ww.side)else ww.m.C0=ww.baseC0*CFrame.Angles(0,math.sin(elapsed*2.4)*math.rad(16)*ww.side,0)end end end
 for _,om in ipairs(orbitMotors)do if om.m.Parent then
 local rot=CFrame.Angles(0,elapsed*om.spd*om.dir,0)if om.bob then om.m.C0=rot*om.baseC0*CFrame.new(0,math.sin(elapsed*2.2+om.idx*0.9)*0.08,0)else om.m.C0=rot*om.baseC0 end end end
