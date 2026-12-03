@@ -209,7 +209,7 @@ if not inConfig[d]then
 if d:IsA("Folder")or d:IsA("Model")then
 local g=readExplicitGroup(d)if g then ownGroup[d]=g;bumpMax(g)end elseif d:IsA("BasePart")then
 if d.Name:lower()=="coloredleg"or d:GetAttribute("RH_IsSkinPart")then
-d:SetAttribute("RH_IsSkinPart",true)elseif not isHelperSet[d.Name]and not RHRigColor.isSkinPart(d)then
+d:SetAttribute("RH_IsSkinPart",true)elseif not(isHelperSet[d.Name]and d.Transparency>=0.95)and(d.Transparency<0.95 or not RHRigColor.isSkinPart(d))then
 local dl=d.Name:lower()local g=readExplicitGroup(d)if BK=="hair"then
 g=(dl:find("sphere",1,true)or hasAncName(d,"tie")or hasAncName(d,"band"))and 2 or 1 elseif BK=="glimmering"or BK=="alien"then
 if dl=="neon"or dl:find("glow",1,true)then g=2 elseif dl=="ring"or dl:find("bread",1,true)then g=1 end elseif BK=="val20"then
@@ -261,7 +261,7 @@ end end local function findAncestorGroup(inst)local cur=inst.Parent
 while cur and cur~=model do
 if ownGroup[cur]then return ownGroup[cur]end local pg=RHRigColor.parseGroupFromName(cur.Name)if pg then return pg end
 cur=cur.Parent end return nil end for _,d in ipairs(descs)do
-if d:IsA("BasePart")and not inConfig[d]and not isHelperSet[d.Name]and not RHRigColor.isSkinPart(d)then
+if d:IsA("BasePart")and not inConfig[d]and not(isHelperSet[d.Name]and d.Transparency>=0.95)and not d:GetAttribute("RH_IsSkinPart")then
 local g=ownGroup[d]or findAncestorGroup(d)if not g then
 for _,ch in ipairs(d:GetChildren())do
 if ch:IsA("SurfaceAppearance")and ownGroup[ch]then
@@ -319,7 +319,7 @@ par=par.Parent end return false end if maxGroups<=1 and group==1 then
 return true end if RHRigColor.isColorEffect(p)then
 return group==2 end local n=(p.Name.." "..(p.Parent and p.Parent.Name or"")):lower()local isGroup2=n:find("2")or n:find("trim")or n:find("lace")or n:find("accent")or n:find("ribbon")or n:find("bow")or n:find("secondary")or n:find("buckle")or n:find("detail")or n:find("gem")or n:find("jewel")or n:find("metal")or n:find("glow")or n:find("sparkle")if group==2 then
 return isGroup2 elseif group==1 then
-return not isGroup2 or n:find("1")or n:find("main")or n:find("base")end return false end local isHaloMdl=(m:GetAttribute("RH_Category")=="Halos")local function skipPart(p)return isHelperSet[p.Name]or p:GetAttribute("RH_IsSkinPart")==true or((not isHaloMdl)and RHRigColor.isSkinPart(p))end
+return not isGroup2 or n:find("1")or n:find("main")or n:find("base")end return false end local isHaloMdl=(m:GetAttribute("RH_Category")=="Halos")local function skipPart(p)if p:GetAttribute("RH_IsSkinPart")==true or p.Name:lower()=="coloredleg"then return true end if isHelperSet[p.Name]and p.Transparency>=0.95 then return true end return false end
 local function colorSinglePart(p)if p:IsA("UnionOperation")then
 pcall(function()p.UsePartColor=true end)end if p:IsA("MeshPart")then
 if texOverride then
@@ -329,7 +329,7 @@ if ch:IsA("SpecialMesh")and not ch:GetAttribute("RH_IsSkinPart")then
 local chMc=ch:GetAttribute("MultiColor")if not hasNumbers or chMc==nil or tonumber(chMc)==group then
 pcall(function()ch.TextureId=texOverride or""ch.VertexColor=Vector3.new(c3.R,c3.G,c3.B)end)end elseif ch:IsA("SurfaceAppearance")and not ch:GetAttribute("RH_IsSkinPart")then
 local saGroup=ch:GetAttribute("MultiColor")or RHRigColor.parseGroupFromName(ch.Name)if not hasNumbers or saGroup==nil or tonumber(saGroup)==group then
-if texOverride then pcall(function()ch.ColorMap=texOverride;ch.Color=c3 end)elseif ch.ColorMap~=""then pcall(function()ch:Destroy()end)else pcall(function()ch.Color=c3 end)end end elseif(ch:IsA("Decal")or ch:IsA("Texture"))and not ch:GetAttribute("RH_IsSkinPart")then
+if texOverride then pcall(function()ch.ColorMap=texOverride;ch.Color=c3 end)else pcall(function()ch:Destroy()end)end end elseif(ch:IsA("Decal")or ch:IsA("Texture"))and not ch:GetAttribute("RH_IsSkinPart")then
 pcall(function()ch.Color3=c3 if texOverride then ch.Texture=texOverride end end)end end
 p.Color=c3 end local allTargets=m:GetDescendants()if m:IsA("BasePart")then table.insert(allTargets,m)end local coloredCount=0 for _,d in ipairs(allTargets)do
 if d:IsA("BasePart")and not skipPart(d)then
@@ -337,7 +337,7 @@ if matchesGroup(d)then
 colorSinglePart(d)coloredCount=coloredCount+1 end elseif d:IsA("SurfaceAppearance")and not d:GetAttribute("RH_IsSkinPart")then
 local par=d.Parent
 local parIsSkin=par and(par:GetAttribute("RH_IsSkinPart")==true or((not isHaloMdl)and par:IsA("BasePart")and RHRigColor.isSkinPart(par)and not isHelperSet[par.Name]))if not parIsSkin and matchesGroup(d)then
-if texOverride then pcall(function()d.ColorMap=texOverride;d.Color=c3 end)elseif d.ColorMap~=""then pcall(function()d:Destroy()end)else pcall(function()d.Color=c3 end)end
+if texOverride then pcall(function()d.ColorMap=texOverride;d.Color=c3 end)else pcall(function()d:Destroy()end)end
 if par and par:IsA("BasePart")and not isHelperSet[par.Name]then if par:IsA("MeshPart")then pcall(function()par.TextureID=texOverride or""end)end par.Color=c3 end
 coloredCount=coloredCount+1 end elseif d:IsA("SpecialMesh")and not d:GetAttribute("RH_IsSkinPart")then
 local par=d.Parent
@@ -2008,15 +2008,33 @@ local p1=w.Part1 local role=nil
 if p1:FindFirstAncestor("Front")then role="front"elseif p1:FindFirstAncestor("Moons")then role="moons"elseif p1:FindFirstAncestor("Back")then role="back"elseif p1:FindFirstAncestor("spinning diamonds")then role="diamonds"end
 if role then table.insert(whClockHands,{m=w,baseC0=w.C0,role=role,piv=pivotCF,rel=pivotCF:ToObjectSpace(w.C0)})end end end end
 if#wingWelds==0 and headAnchorPart then
+local rotOrigP=(b64Key=="lucky21")and exactModel:FindFirstChild("RotationalOrigin",true)or nil
+local rotOrigPiv=(rotOrigP and rotOrigP:IsA("BasePart"))and headAnchorPart.CFrame:ToObjectSpace(rotOrigP.CFrame)or nil
+local sp22Body=nil if b64Key=="spring22"then for _,bp in ipairs(exactModel:GetChildren())do if bp:IsA("MeshPart")and bp.Name=="2"and bp.Size.X<0.3 then sp22Body=bp break end end end
+local sp22Piv=(sp22Body and headAnchorPart.CFrame:ToObjectSpace(sp22Body.CFrame))or nil
 for _,w in ipairs(exactModel:GetDescendants())do
 if w:IsA("Weld")and w.Name~="AnchorWeld"and w.Part0 and w.Part1 then
 local p1=w.Part1 local p1l=p1.Name:lower()
 if(p1l=="leftwing"or p1l=="rightwing")and p1.Parent then
 local hg=p1.Parent:FindFirstChild("Hinge")
 local piv=(hg and hg:IsA("BasePart")and w.Part0==headAnchorPart)and headAnchorPart.CFrame:ToObjectSpace(hg.CFrame)or nil
-table.insert(wingWelds,{m=w,baseC0=w.C0,side=(p1l=="leftwing"and 1 or -1),axis="Z",idx=#wingWelds+1,piv=piv,rel=(piv and piv:ToObjectSpace(w.C0)or nil)})
+table.insert(wingWelds,{m=w,baseC0=w.C0,side=(p1l=="leftwing"and 1 or -1),axis="Y",idx=#wingWelds+1,piv=piv,rel=(piv and piv:ToObjectSpace(w.C0)or nil)})
+elseif b64Key=="spring22"and p1.Parent and p1.Parent.Name=="NoWeld"and w.Part0==headAnchorPart then
+local relX=(sp22Piv and sp22Piv:ToObjectSpace(w.C0).Position.X)or w.C0.Position.X
+table.insert(wingWelds,{m=w,baseC0=w.C0,side=(relX<0 and 1 or -1),axis="Y",idx=#wingWelds+1,piv=sp22Piv,rel=(sp22Piv and sp22Piv:ToObjectSpace(w.C0)or nil)})
+elseif b64Key=="spring21"and p1.Name=="2"and p1.Size.Y<0.15 and w.Part0==headAnchorPart then
+table.insert(orbitMotors,{m=w,baseC0=w.C0,dir=(#orbitMotors%2==0 and 1 or -1),spd=0.65,bob=false,idx=#orbitMotors+1,localSpin=true})
+elseif b64Key=="lucky21"and w.Part0==headAnchorPart then
+if p1:FindFirstAncestor("rotateclouds")then
+table.insert(orbitMotors,{m=w,baseC0=w.C0,dir=1,spd=0.75,bob=true,idx=#orbitMotors+1,piv=rotOrigPiv,rel=(rotOrigPiv and rotOrigPiv:ToObjectSpace(w.C0)or nil)})
+elseif p1:FindFirstAncestor("beams")then
+table.insert(orbitMotors,{m=w,baseC0=w.C0,dir=-1,spd=0.45,bob=false,idx=#orbitMotors+1,piv=rotOrigPiv,rel=(rotOrigPiv and rotOrigPiv:ToObjectSpace(w.C0)or nil)})
+elseif p1l:find("rainbow swirl")then
+table.insert(orbitMotors,{m=w,baseC0=w.C0,dir=1,spd=0.9,bob=false,idx=#orbitMotors+1,piv=rotOrigPiv,rel=(rotOrigPiv and rotOrigPiv:ToObjectSpace(w.C0)or nil)})
+elseif p1:FindFirstAncestor("hoverclouds")then
+table.insert(orbitMotors,{m=w,baseC0=w.C0,dir=0,spd=0,bob=true,idx=#orbitMotors+1})end
 elseif p1:FindFirstAncestor("Butterflies")and not p1l:find("hinge")and b64Key~="spring20"then
-table.insert(wingWelds,{m=w,baseC0=w.C0,side=(#wingWelds%2==0 and 1 or -1),axis="Z",idx=#wingWelds+1})
+table.insert(wingWelds,{m=w,baseC0=w.C0,side=(#wingWelds%2==0 and 1 or -1),axis="Y",idx=#wingWelds+1})
 elseif b64Key=="hal19"and p1l=="ghost"and w.Part0==headAnchorPart then
 table.insert(orbitMotors,{m=w,baseC0=w.C0,dir=1,spd=0.75,bob=true,idx=#orbitMotors+1})
 elseif(b64Key=="starlight23"and p1:FindFirstAncestor("Charms"))or(b64Key=="everfriend24"and p1:FindFirstAncestor("Floating Hearts"))then
@@ -2035,12 +2053,17 @@ efFloat.m.C0=efFloat.baseC0*CFrame.new(0,math.sin(elapsed*(efFloat.spd or 1.6))*
 local dy=math.sin(elapsed*bobSpd)*bobAmp
 local rotCF=doHaloSpin and CFrame.Angles(0,elapsed*0.42,0)or CFrame.new()
 for _,bw in ipairs(bobWelds)do if bw.w and bw.w.Parent then if bw.p0IsChar then bw.w.C0=CFrame.new(0,dy,0)*bw.baseC0*rotCF else bw.w.C0=bw.baseC0*CFrame.new(0,dy,0)*rotCF end end end end for _,ww in ipairs(wingWelds)do if ww.m.Parent then
-local ang=(ww.axis=="Z")and(math.sin(elapsed*6.0+(ww.idx or 0)*0.7)*math.rad(28)*ww.side)or(math.sin(elapsed*2.4)*math.rad(16)*ww.side)
+local spdW=(ww.piv~=nil)and 5.5 or 2.8
+local ampW=(ww.piv~=nil)and 26 or 18
+local ang=math.sin(elapsed*spdW+(ww.idx or 0)*0.7)*math.rad(ampW)*ww.side
 local rCF=(ww.axis=="Z")and CFrame.Angles(0,0,ang)or CFrame.Angles(0,ang,0)
 if ww.piv and ww.rel then ww.m.C0=ww.piv*rCF*ww.rel else ww.m.C0=ww.baseC0*rCF end end end
 for _,om in ipairs(orbitMotors)do if om.m.Parent then
 local rot=(om.spd~=0 and om.dir~=0)and CFrame.Angles(0,elapsed*om.spd*om.dir,0)or CFrame.new()
-if om.bob then om.m.C0=rot*om.baseC0*CFrame.new(0,math.sin(elapsed*2.2+om.idx*0.9)*0.06,0)else om.m.C0=rot*om.baseC0 end end end
+local bobCF=om.bob and CFrame.new(0,math.sin(elapsed*2.2+om.idx*0.9)*0.07,0)or CFrame.new()
+if om.piv and om.rel then om.m.C0=om.piv*rot*bobCF*om.rel
+elseif om.localSpin then om.m.C0=om.baseC0*rot*bobCF
+else om.m.C0=rot*om.baseC0*bobCF end end end
 for _,jb in ipairs(jellyBones)do if jb.b and jb.b.Parent then
 if jb.kind=="jelly"then
 local ph=elapsed*2.4-(jb.tier*0.55)+(jb.idx*0.18)
@@ -2696,7 +2719,7 @@ local tx=""local to=d:FindFirstChildOfClass("Texture")if to and to.Texture~=""th
 local sa=d:FindFirstChildOfClass("SurfaceAppearance")if sa and sa.Color~=Color3.new(1,1,1)then dc=sa.Color end local sm=d:FindFirstChildOfClass("SpecialMesh")if sm and sm.VertexColor~=Vector3.new(1,1,1)then dc=Color3.new(math.clamp(sm.VertexColor.X,0,1),math.clamp(sm.VertexColor.Y,0,1),math.clamp(sm.VertexColor.Z,0,1))end local g=d:GetAttribute("MultiColor")or d:GetAttribute("RH_ColorGroup")or RHRigColor.parseGroupFromName(d.Name)local cArr={math.floor(dc.R*1000+0.5)/1000,math.floor(dc.G*1000+0.5)/1000,math.floor(dc.B*1000+0.5)/1000,tx}if g and g>=1 and g<=12 and not cols[tostring(g)]then cols[tostring(g)]=cArr elseif not pcols[d.Name]and pCnt<24 then pcols[d.Name]=cArr;pCnt=pCnt+1 end end end end
 if b64~=""then
 for _,f in ipairs(ch:GetChildren())do if f:IsA("Folder")or f:IsA("Model")then
-local anyVis=false;local anyP=false for _,p in ipairs(f:GetDescendants())do if p:IsA("BasePart")and(p:GetAttribute("RH_OrigTransparency")or 0)<0.99 then anyP=true;if p.Transparency<0.99 then anyVis=true;break end end end if anyP and not anyVis then togs[f.Name]=false end end end end local hmSer=nil if cat=="Heels"and UI.activeHeelMotors then hmSer={}for mn,me in pairs(UI.activeHeelMotors)do hmSer[mn]={c0=packCF(me.c0),c1=packCF(me.c1)}end end local hhVal=ch:GetAttribute("RH_TargetHipHeight")table.insert(out,{name=tostring(nm),an=tostring(ch:GetAttribute("RH_AssetName")or nm),cat=cat,b64=b64,sk=sk,tn=ch:GetAttribute("RH_ToggleNum"),ta=ch:GetAttribute("RH_ToggleAsset"),hh=type(hhVal)=="number"and math.floor(hhVal*1000+0.5)/1000 or nil,hm=hmSer,cols=cols,pcols=next(pcols)~=nil and pcols or nil,hid=next(hid)~=nil and hid or nil,togs=next(togs)~=nil and togs or nil})end end end return out end UI.savedOutfits=UI.savedOutfits or{}UI.saveReady=false UI.lastKnownWorn=nil local function saveWardrobeData(allowEmptyWorn,forceSave)if not writefile then return end if not forceSave and(UI.restoringOutfit or not UI.saveReady)then return end local okS,errS=pcall(function()local inv={}for k,e in pairs(UI.dressUpInv)do
+local anyVis=false;local anyP=false for _,p in ipairs(f:GetDescendants())do if p:IsA("BasePart")and(p:GetAttribute("RH_OrigTransparency")or 0)<0.99 then anyP=true;if p.Transparency<0.99 then anyVis=true;break end end end if anyP and not anyVis then togs[f.Name]=false end end end end local hmSer=nil if cat=="Heels"and UI.activeHeelMotors then hmSer={}for mn,me in pairs(UI.activeHeelMotors)do hmSer[mn]={c0=packCF(me.c0),c1=packCF(me.c1)}end end local hhVal=ch:GetAttribute("RH_TargetHipHeight")table.insert(out,{name=tostring(nm),an=tostring(ch:GetAttribute("RH_AssetName")or nm),cat=cat,b64=b64,sk=sk,tn=ch:GetAttribute("RH_ToggleNum"),ta=ch:GetAttribute("RH_ToggleAsset"),hh=type(hhVal)=="number"and math.floor(hhVal*1000+0.5)/1000 or nil,hm=hmSer,cols=cols,pcols=next(pcols)~=nil and pcols or nil,hid=next(hid)~=nil and hid or nil,togs=next(togs)~=nil and togs or nil})end end end return out end UI.savedOutfits=UI.savedOutfits or{}UI.saveReady=false UI.lastKnownWorn=nil local function saveWardrobeData(allowEmptyWorn,forceSave)if not writefile or not UI.saveReady then return end if not forceSave and UI.restoringOutfit then return end local okS,errS=pcall(function()local inv={}for k,e in pairs(UI.dressUpInv)do
 inv[k]={name=e.item.name,assetName=e.item.assetName or e.item.name,cat=e.item.cat or"Accessories",img=e.item.img or"",qty=e.qty or 1}end
 local wl=getWornList()if#wl>0 then UI.lastKnownWorn=wl elseif not allowEmptyWorn and type(UI.lastKnownWorn)=="table"and#UI.lastKnownWorn>0 then wl=UI.lastKnownWorn end
 local ofList=UI.savedOutfits or{}
@@ -2771,31 +2794,39 @@ bakedLayersBackup[sk]=deepClone(mdl)end task.wait(0.2)end end end)
 UI.restoringOutfit=false pcall(enforceHiddenBodyParts);if lp.Character then pcall(RHRigColor.syncHipHeight,lp.Character)end pcall(updateTabCounts);if refreshGridRef then pcall(refreshGridRef)end if clearFirst then saveWardrobeData(false,true)end end)end
 UI.applyOutfitList=applyOutfitList
 UI.getWornList=getWornList
-UI.addToDressUpInvByName=function(nm,addQty,exAsset,exImg)local it=findCatalogItemByName(exAsset~=""and exAsset or nm)if exAsset and exAsset~=""then it.assetName=exAsset end if exImg and exImg~=""and(not it.img or it.img=="")then it.img=exImg end local r=UI.addToDressUpInv(it,addQty or 1)local nk=tostring(nm or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")local ak=tostring(exAsset or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")local e=invByAsset[ak]or invByAsset[nk]or UI.dressUpInv[nk]if e then if nk~=""then invByAsset[nk]=e end if ak~=""then invByAsset[ak]=e end pcall(syncAllShopQty)end return r end task.spawn(function()task.wait(0.8)pcall(hookShopFast)
+UI.addToDressUpInvByName=function(nm,addQty,exAsset,exImg)local it=findCatalogItemByName(exAsset~=""and exAsset or nm)if exAsset and exAsset~=""then it.assetName=exAsset end if exImg and exImg~=""and(not it.img or it.img=="")then it.img=exImg end local r=UI.addToDressUpInv(it,addQty or 1)local nk=tostring(nm or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")local ak=tostring(exAsset or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")local e=invByAsset[ak]or invByAsset[nk]or UI.dressUpInv[nk]if e then if nk~=""then invByAsset[nk]=e end if ak~=""then invByAsset[ak]=e end pcall(syncAllShopQty)end return r end
+(function()
 local altSave="RH_Wardrobe_Save_"..tostring(lp.UserId)..".json"
 local bestData=nil
 local mergedOutfits,seenOutfit={},{}
+local mergedPins,mergedStats={},{}
 local function addOutfitsFrom(arr)if type(arr)~="table"then return end for _,of in ipairs(arr)do if type(of)=="table"and type(of.items)=="table"and#of.items>0 then local k=tostring(of.name or""):lower()if not seenOutfit[k]then seenOutfit[k]=true;table.insert(mergedOutfits,of)end end end end
 if isfile and readfile then
 for _,pPath in ipairs({SAVE_FILE,altSave})do
-if isfile(pPath)then local okR,d=pcall(function()return HS:JSONDecode(readfile(pPath))end)if okR and type(d)=="table"then bestData=d;addOutfitsFrom(d.outfits);break end end end
+if isfile(pPath)then local okR,d=pcall(function()return HS:JSONDecode(readfile(pPath))end)if okR and type(d)=="table"then
+if not bestData then bestData=d end
+addOutfitsFrom(d.outfits)
+if type(d.pins)=="table"then for pk,pv in pairs(d.pins)do if pv and mergedPins[pk]==nil then mergedPins[pk]=true end end end
+if type(d.stats)=="table"then for sk,sv in pairs(d.stats)do if type(sv)=="string"and sv~=""and not mergedStats[sk]then mergedStats[sk]=sv end end end
+end end end
 if#mergedOutfits==0 and isfile("RH_Wardrobe_Outfits_Backup.json")then pcall(function()addOutfitsFrom(HS:JSONDecode(readfile("RH_Wardrobe_Outfits_Backup.json")))end)end end
 local loadedWorn=nil
+if next(mergedPins)~=nil then UI.pinnedItems=mergedPins end
+if#mergedOutfits>0 then UI.savedOutfits=mergedOutfits end
 if type(bestData)=="table"then
 pcall(function()local d=bestData
-if type(d.stats)=="table"and UI.applySavedStats then UI.applySavedStats(d.stats)end
-if type(d.pins)=="table"then UI.pinnedItems=d.pins end
 if type(d.inv)=="table"then
 for _,it in pairs(d.inv)do
 if type(it)=="table"and it.name then
 local cIt=findCatalogItemByName(it.name)if it.cat and cIt.price=="Shop"then cIt.cat=it.cat end if it.img and it.img~=""and(not cIt.img or cIt.img=="")then cIt.img=it.img end
 UI.addToDressUpInv(cIt,tonumber(it.qty)or 1,true)end end end
 if type(d.worn)=="table"and#d.worn>0 then loadedWorn=d.worn;UI.lastKnownWorn=d.worn end end)end
-if#mergedOutfits>0 then UI.savedOutfits=mergedOutfits end
+UI.saveReady=true
+task.spawn(function()task.wait(0.5)pcall(hookShopFast)
+if next(mergedStats)~=nil and UI.applySavedStats then UI.applySavedStats(mergedStats)end
 if UI.refreshOutfitsBar then pcall(UI.refreshOutfitsBar);task.delay(0.5,function()pcall(UI.refreshOutfitsBar)end)end
 if loadedWorn and#loadedWorn>0 then applyOutfitList(loadedWorn,false)end
-UI.saveReady=true
-if refreshGridRef then pcall(refreshGridRef)end end)local lastSavedSnap=""task.spawn(function()while ScreenGui and ScreenGui.Parent do
+if refreshGridRef then pcall(refreshGridRef)end end)end)() local lastSavedSnap=""task.spawn(function()while ScreenGui and ScreenGui.Parent do
 task.wait(2.5)pcall(hookShopFast)pcall(syncDressUpGui)pcall(hideTryOnOverlays)if UI.saveReady and not UI.restoringOutfit then pcall(function()local wl=getWornList()if#wl==0 and next(UI.savedStats or{})==nil then return end local snap=HS:JSONEncode({s=UI.savedStats or{},w=wl})if snap~=lastSavedSnap then lastSavedSnap=snap;saveWardrobeData(false)end end)end end end)end local currentCat="Heels"local currentSearch=""local cardInstances={}local function makeCard(item,order)local card=mk("Frame",{Name="Card_"..tostring(item.name or"Item"):sub(1,10),Size=UDim2.new(0,58,0,68),BackgroundColor3=C.card,BorderSizePixel=0,LayoutOrder=order,ZIndex=13},GridScroll)corner(4,card)stroke(1,C.border,card)local img=mk("ImageLabel",{Size=UDim2.new(1,-6,0,38),Position=UDim2.new(0,3,0,3),BackgroundColor3=C.btn,BorderSizePixel=0,ScaleType=Enum.ScaleType.Fit,Image=item.img or"",ZIndex=14},card)corner(3,img)if item.cat=="Wings"then
 img.Image=""_G.RH_WingModelCache=_G.RH_WingModelCache or{}local phLbl=mk("TextLabel",{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Text="...",TextColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=7,ZIndex=15},img)task.spawn(function()local wingKey=item.assetName or item.name
 local tmpl=_G.RH_WingModelCache[wingKey]if tmpl==nil then
@@ -2820,7 +2851,7 @@ UI.pinnedItems=UI.pinnedItems or{}
 local isPinned=(pinKey~=""and UI.pinnedItems[pinKey]==true)
 if isPinned and not isEq then stroke(1,C.borderHi,card)end
 local pinB=mk("TextButton",{Size=UDim2.new(0,14,0,14),Position=UDim2.new(0,2,0,2),BackgroundColor3=C.bg,BackgroundTransparency=isPinned and 0.1 or 0.35,Text=isPinned and"★"or"☆",TextColor3=isPinned and C.accent or C.muted,Font=Enum.Font.GothamBold,TextSize=9,BorderSizePixel=0,ZIndex=18,AutoButtonColor=false},card)corner(3,pinB)
-pinB.Activated:Connect(function()if pinKey==""then return end UI.pinnedItems=UI.pinnedItems or{}if UI.pinnedItems[pinKey]then UI.pinnedItems[pinKey]=nil else UI.pinnedItems[pinKey]=true end if UI.saveWardrobeData then UI.saveWardrobeData()end if refreshGridRef then refreshGridRef()end end)
+pinB.Activated:Connect(function()if pinKey==""then return end UI.pinnedItems=UI.pinnedItems or{}if UI.pinnedItems[pinKey]then UI.pinnedItems[pinKey]=nil else UI.pinnedItems[pinKey]=true end if UI.saveWardrobeData then UI.saveWardrobeData(false,true)end if refreshGridRef then refreshGridRef()end end)
 local duB=mk("TextButton",{Size=UDim2.new(0,14,0,14),Position=UDim2.new(1,-16,0,2),BackgroundColor3=C.bg,Text="+",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=8,BorderSizePixel=0,ZIndex=18,AutoButtonColor=false},card)corner(3,duB)duB.Activated:Connect(function()if UI.addToDressUpInv then UI.addToDressUpInv(item,1)duB.Text="v";duB.TextColor3=C.text;task.delay(0.8,function()if duB and duB.Parent then duB.Text="+";duB.TextColor3=C.sub end end)end end)end
 cardInstances[item]=card
 return card end
