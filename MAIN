@@ -2498,7 +2498,7 @@ if plain:match("^Grade Level:%s*[%d,]+")then nextTxt=txt:gsub("(Grade Level:%s*)
 elseif plain:match("^Level:%s*[%d,]+")then nextTxt=txt:gsub("(Level:%s*)[%d,]+","%1"..rawNumStr,1)
 elseif pl:find("level")and plain:find("%d")then nextTxt=txt:gsub("([Ll][Ee][Vv][Ee][Ll][^%d<>]*)[%d,]+","%1"..val,1)
 elseif pl:find("lvl")and plain:find("%d")then nextTxt=txt:gsub("([Ll][Vv][Ll][^%d<>]*)[%d,]+","%1"..val,1)
-elseif pl:find("loading")then nextTxt="Level "..val
+elseif pl:find("loading")then nextTxt=txt:gsub("[Ll]oading%.?%.?%.?","Level "..val,1)
 elseif plain:gsub("[%s,]",""):match("^%d+$")then nextTxt=txt:gsub("[%d,]+",val,1)end
 if nextTxt and nextTxt~=txt then d:SetAttribute("RH_SettingLvl",true);pcall(function()d.Text=nextTxt end);d:SetAttribute("RH_SettingLvl",nil)end
 if not d:GetAttribute("RH_LvlWatch")then d:SetAttribute("RH_LvlWatch",true);d:GetPropertyChangedSignal("Text"):Connect(function()if d:GetAttribute("RH_SettingLvl")then return end local sv=activeSpoofs["Level"]if sv and sv~=""then task.defer(function()applyLvlToObj(d,sv,(sv:gsub("[^%d]","")))end)end end)end end
@@ -2524,7 +2524,73 @@ local qt=ReplicatedStorage:FindFirstChild("QuickTeleportByName")
 local okTp=false
 if qt and qt:IsA("RemoteEvent")then okTp=pcall(function()qt:FireServer("TradingHub")end)pcall(function()local cs=pg:FindFirstChild("CommonSounds")local s=cs and cs:FindFirstChild("Teleport")if s and s:IsA("Sound")then s:Play()end end)end
 if not okTp then okTp=pcall(function()game:GetService("TeleportService"):Teleport(4728134592,lp)end)end
-task.delay(4,function()if tpBtn and tpBtn.Parent then tpBtn.Text="TRADING HUB TELEPORT"end end)end)end
+task.delay(4,function()if tpBtn and tpBtn.Parent then tpBtn.Text="TRADING HUB TELEPORT"end end)end)
+local winRow=mk("Frame",{Size=UDim2.new(1,0,0,58),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=14},StatsScroll)corner(4,winRow)stroke(1,C.border,winRow)
+mk("TextLabel",{Size=UDim2.new(1,-10,0,14),Position=UDim2.new(0,6,0,3),BackgroundTransparency=1,Text="VISUAL FOUNTAIN HALO WIN",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=7.5,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=15},winRow)
+local winPickIdx=1
+local winPickBtn=mk("TextButton",{Size=UDim2.new(1,-12,0,16),Position=UDim2.new(0,6,0,17),BackgroundColor3=C.card,Text="Halo: Harmonic Hearts Everfriend Halo & Wand 2025",TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=7,TextTruncate=Enum.TextTruncate.AtEnd,BorderSizePixel=0,AutoButtonColor=false,ZIndex=15},winRow)corner(3,winPickBtn)
+local winGoBtn=mk("TextButton",{Size=UDim2.new(1,-12,0,18),Position=UDim2.new(0,6,0,36),BackgroundColor3=C.tabActive,Text="PLAY HALO WIN CUTSCENE",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=7.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=15},winRow)corner(3,winGoBtn)
+local function getWinHaloList()return categories and categories.Halos or{}end
+local function getPickedWinHalo()local hl=getWinHaloList()if#hl==0 then return nil end if winPickIdx>#hl then winPickIdx=1 end return hl[winPickIdx]end
+for hi,hit in ipairs(getWinHaloList())do if tostring(hit.name):lower():find("harmonic")then winPickIdx=hi break end end
+winPickBtn.Activated:Connect(function()local hl=getWinHaloList()if#hl==0 then return end winPickIdx=(winPickIdx%#hl)+1;local it=hl[winPickIdx]winPickBtn.Text="Halo: "..tostring(it.name or"Halo")end)
+winGoBtn.Activated:Connect(function()if UI.playingHaloWin then return end
+local it=getPickedWinHalo()if not it then return end
+local meta,canon,bkey=nil,nil,nil if findCustomRbxmSpecRef then meta,canon,bkey=findCustomRbxmSpecRef(it)end
+if not(meta and bkey)then return end
+UI.playingHaloWin=true;Main.Visible=false;updateToggleBtnState()
+task.spawn(function()pcall(function()
+local char=lp.Character local hrp=char and char:FindFirstChild("HumanoidRootPart")local hd=char and char:FindFirstChild("Head")if not(char and hrp and hd)then return end
+local cam=workspace.CurrentCamera local origType,origFOV=cam.CameraType,cam.FieldOfView
+local ts=game:GetService("TweenService")
+local flashGui=Instance.new("ScreenGui");flashGui.Name="RH_WinCutsceneFX";flashGui.IgnoreGuiInset=true;flashGui.DisplayOrder=1200;flashGui.Parent=pg
+local flashF=Instance.new("Frame");flashF.Size=UDim2.new(1,0,1,0);flashF.BackgroundColor3=Color3.fromRGB(255,248,225);flashF.BackgroundTransparency=1;flashF.BorderSizePixel=0;flashF.Parent=flashGui
+local fnt=workspace:FindFirstChild("Fountain")
+local fnNet=ReplicatedStorage:FindFirstChild("FountainNetworkV4")
+local cAssets=fnNet and fnNet:FindFirstChild("CutsceneAssets")
+local spawnedFX={}
+if cAssets then
+local cl=cAssets:FindFirstChild("CutsceneClouds")if cl then local c2=cl:Clone();c2.Parent=workspace;pcall(function()c2.Position=hd.Position+Vector3.new(0,4,0)end)table.insert(spawnedFX,c2)end
+local gl=cAssets:FindFirstChild("FountainGirlGlow")if gl and fnt then local g2=gl:Clone();g2.Parent=fnt;table.insert(spawnedFX,g2)end end
+local musicSnd=nil pcall(function()for _,d in ipairs(pg:GetDescendants())do if d:IsA("Sound")and d.Parent and d.Parent.Name=="Music"and d:FindFirstAncestor("FountainHaloCutscene")then musicSnd=d:Clone();musicSnd.Volume=0.55;musicSnd.Parent=flashGui;musicSnd:Play()break end end end)
+if not musicSnd then pcall(function()local cs=pg:FindFirstChild("CommonSounds")local s=cs and(cs:FindFirstChild("Success")or cs:FindFirstChild("Complete")or cs:FindFirstChild("Teleport"))if s and s:IsA("Sound")then local s2=s:Clone();s2.Parent=flashGui;s2:Play()end end)end
+ts:Create(flashF,TweenInfo.new(0.7,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=0.05}):Play()
+task.wait(0.75)
+local propMdl=loadExactRbxmModel(bkey,1)
+if propMdl then
+if UI.applyDefaultCycles then pcall(UI.applyDefaultCycles,propMdl)end
+for _,d in ipairs(propMdl:GetDescendants())do if d:IsA("BasePart")then d.Anchored=true;d.CanCollide=false;if HELPER_TRANSPARENT_PARTS[d.Name]or d.Name=="VPFCam"then d.Transparency=1 end elseif d:IsA("Script")or d:IsA("LocalScript")then d:Destroy()end end
+propMdl.Parent=workspace;table.insert(spawnedFX,propMdl)end
+local startPos=(fnt and fnt:GetPivot().Position+Vector3.new(0,11,0))or(hd.Position+Vector3.new(0,12,0))
+local midPos=startPos:Lerp(hd.Position+Vector3.new(0,3.5,0),0.5)+Vector3.new(0,3.5,0)
+local endPos=hd.Position+Vector3.new(0,1.2,0)
+local propParts={}if propMdl then local piv=propMdl:GetPivot()for _,d in ipairs(propMdl:GetDescendants())do if d:IsA("BasePart")then table.insert(propParts,{p=d,rel=piv:ToObjectSpace(d.CFrame)})end end end
+cam.CameraType=Enum.CameraType.Scriptable;cam.FieldOfView=48
+ts:Create(flashF,TweenInfo.new(0.8,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=1}):Play()
+local dur=4.2 local stT=tick()
+while tick()-stT<dur do
+local a=math.clamp((tick()-stT)/dur,0,1)
+local e=1-(1-a)^3
+local pA=startPos:Lerp(midPos,e)local pB=midPos:Lerp(hd.Position+Vector3.new(0,1.2,0),e)local curP=pA:Lerp(pB,e)
+local hCF=CFrame.new(curP)*CFrame.Angles(0,a*math.pi*4,0)
+for _,pp in ipairs(propParts)do if pp.p.Parent then pp.p.CFrame=hCF*pp.rel end end
+local camPos=(hrp.CFrame*CFrame.new(math.sin(a*1.8)*3.5,2.4+(1-e)*3.5,-9.5+e*2.5)).Position
+cam.CFrame=CFrame.lookAt(camPos,curP:Lerp(hd.Position,0.35))
+RunService.RenderStepped:Wait()end
+ts:Create(flashF,TweenInfo.new(0.25,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=0.1}):Play()
+task.wait(0.28)
+if propMdl then pcall(function()propMdl:Destroy()end)end
+if equipCustomRbxmItemRef then pcall(equipCustomRbxmItemRef,it,meta,canon or it.name,bkey,false,1)end
+pcall(function()game:GetService("StarterGui"):SetCore("SendNotification",{Title="Badge Awarded!",Text=lp.Name.." won "..tostring(canon or it.name).."!",Icon=(it.img and it.img~="")and it.img or"rbxassetid://133508609815618",Duration=7})end)
+ts:Create(flashF,TweenInfo.new(0.9,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=1}):Play()
+local holdT=tick()while tick()-holdT<2.2 do
+local a=(tick()-holdT)/2.2
+local camPos=(hrp.CFrame*CFrame.new(math.sin(a*1.2)*2.0,1.8,-7.0)).Position
+cam.CFrame=CFrame.lookAt(camPos,hd.Position+Vector3.new(0,0.6,0))
+RunService.RenderStepped:Wait()end
+cam.CameraType=origType;cam.FieldOfView=origFOV
+task.delay(2.0,function()for _,fx in ipairs(spawnedFX)do pcall(function()fx:Destroy()end)end pcall(function()flashGui:Destroy()end)end)
+end)UI.playingHaloWin=false end)end)end
 UI.applySavedStats=function(st)if type(st)~="table"then return end
 local function applyNow(forceScan)if forceScan then pcall(rebuildStatLabelCache,true)end for k,v in pairs(st)do
 if type(v)=="string"and v~=""then
