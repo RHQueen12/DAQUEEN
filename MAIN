@@ -2498,7 +2498,7 @@ if plain:match("^Grade Level:%s*[%d,]+")then nextTxt=txt:gsub("(Grade Level:%s*)
 elseif plain:match("^Level:%s*[%d,]+")then nextTxt=txt:gsub("(Level:%s*)[%d,]+","%1"..rawNumStr,1)
 elseif pl:find("level")and plain:find("%d")then nextTxt=txt:gsub("([Ll][Ee][Vv][Ee][Ll][^%d<>]*)[%d,]+","%1"..val,1)
 elseif pl:find("lvl")and plain:find("%d")then nextTxt=txt:gsub("([Ll][Vv][Ll][^%d<>]*)[%d,]+","%1"..val,1)
-elseif pl:find("loading")then nextTxt=txt:gsub("[Ll]oading%.?%.?%.?","Level "..val,1)
+elseif pl:find("loading")then nextTxt="Level "..val
 elseif plain:gsub("[%s,]",""):match("^%d+$")then nextTxt=txt:gsub("[%d,]+",val,1)end
 if nextTxt and nextTxt~=txt then d:SetAttribute("RH_SettingLvl",true);pcall(function()d.Text=nextTxt end);d:SetAttribute("RH_SettingLvl",nil)end
 if not d:GetAttribute("RH_LvlWatch")then d:SetAttribute("RH_LvlWatch",true);d:GetPropertyChangedSignal("Text"):Connect(function()if d:GetAttribute("RH_SettingLvl")then return end local sv=activeSpoofs["Level"]if sv and sv~=""then task.defer(function()applyLvlToObj(d,sv,(sv:gsub("[^%d]","")))end)end end)end end
@@ -2517,15 +2517,7 @@ if d and d.Parent then pcall(function()d.Text=val end)end end end local function
 rebuildStatLabelCache(#cachedStatLabels.Cash==0)for _,d in ipairs(cachedStatLabels.Cash)do
 if d and d.Parent then pcall(function()d.Text=val end)end end end
 createStatRow("Diamonds","1,000,000",updateDiamonds)createStatRow("Level","500",updateLevel)createStatRow("Candy","50,000",updateCandy)createStatRow("Cloud Cash","10,000",updateCash)UI.savedStats=activeSpoofs
-do local tpRow=mk("Frame",{Size=UDim2.new(1,0,0,34),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=14},StatsScroll)corner(4,tpRow)stroke(1,C.border,tpRow)
-local tpBtn=mk("TextButton",{Size=UDim2.new(1,-12,0,22),Position=UDim2.new(0,6,0,6),BackgroundColor3=C.card,Text="TRADING HUB TELEPORT",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=15},tpRow)corner(3,tpBtn)stroke(1,C.borderHi,tpBtn)
-tpBtn.Activated:Connect(function()tpBtn.Text="TELEPORTING..."if UI.saveWardrobeData then pcall(UI.saveWardrobeData,false,true)end
-local qt=ReplicatedStorage:FindFirstChild("QuickTeleportByName")
-local okTp=false
-if qt and qt:IsA("RemoteEvent")then okTp=pcall(function()qt:FireServer("TradingHub")end)pcall(function()local cs=pg:FindFirstChild("CommonSounds")local s=cs and cs:FindFirstChild("Teleport")if s and s:IsA("Sound")then s:Play()end end)end
-if not okTp then okTp=pcall(function()game:GetService("TeleportService"):Teleport(4728134592,lp)end)end
-task.delay(4,function()if tpBtn and tpBtn.Parent then tpBtn.Text="TRADING HUB TELEPORT"end end)end)
-local winRow=mk("Frame",{Size=UDim2.new(1,0,0,58),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=14},StatsScroll)corner(4,winRow)stroke(1,C.border,winRow)
+do local winRow=mk("Frame",{Size=UDim2.new(1,0,0,58),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=14},StatsScroll)corner(4,winRow)stroke(1,C.border,winRow)
 mk("TextLabel",{Size=UDim2.new(1,-10,0,14),Position=UDim2.new(0,6,0,3),BackgroundTransparency=1,Text="VISUAL FOUNTAIN HALO WIN",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=7.5,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=15},winRow)
 local winPickIdx=1
 local winPickBtn=mk("TextButton",{Size=UDim2.new(1,-12,0,16),Position=UDim2.new(0,6,0,17),BackgroundColor3=C.card,Text="Halo: Harmonic Hearts Everfriend Halo & Wand 2025",TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=7,TextTruncate=Enum.TextTruncate.AtEnd,BorderSizePixel=0,AutoButtonColor=false,ZIndex=15},winRow)corner(3,winPickBtn)
@@ -2539,58 +2531,117 @@ local it=getPickedWinHalo()if not it then return end
 local meta,canon,bkey=nil,nil,nil if findCustomRbxmSpecRef then meta,canon,bkey=findCustomRbxmSpecRef(it)end
 if not(meta and bkey)then return end
 UI.playingHaloWin=true;Main.Visible=false;updateToggleBtnState()
-task.spawn(function()pcall(function()
-local char=lp.Character local hrp=char and char:FindFirstChild("HumanoidRootPart")local hd=char and char:FindFirstChild("Head")if not(char and hrp and hd)then return end
+task.spawn(function()
 local cam=workspace.CurrentCamera local origType,origFOV=cam.CameraType,cam.FieldOfView
-local ts=game:GetService("TweenService")
+local spawnedFX={} local activeSounds={} local activeTracks={}
 local flashGui=Instance.new("ScreenGui");flashGui.Name="RH_WinCutsceneFX";flashGui.IgnoreGuiInset=true;flashGui.DisplayOrder=1200;flashGui.Parent=pg
-local flashF=Instance.new("Frame");flashF.Size=UDim2.new(1,0,1,0);flashF.BackgroundColor3=Color3.fromRGB(255,248,225);flashF.BackgroundTransparency=1;flashF.BorderSizePixel=0;flashF.Parent=flashGui
+local flashF=Instance.new("Frame");flashF.Size=UDim2.new(1,0,1,0);flashF.BackgroundColor3=Color3.new(1,1,1);flashF.BackgroundTransparency=1;flashF.BorderSizePixel=0;flashF.Parent=flashGui
+pcall(function()
+local char=lp.Character local hrp=char and char:FindFirstChild("HumanoidRootPart")local hd=char and char:FindFirstChild("Head")if not(char and hrp and hd)then return end
+local ts=game:GetService("TweenService")
 local fnt=workspace:FindFirstChild("Fountain")
+local fg=fnt and fnt:FindFirstChild("FountainGirl")
+local fgAnim=fg and(fg:FindFirstChildWhichIsA("AnimationController",true)or fg:FindFirstChildOfClass("Humanoid"))
 local fnNet=ReplicatedStorage:FindFirstChild("FountainNetworkV4")
 local cAssets=fnNet and fnNet:FindFirstChild("CutsceneAssets")
-local spawnedFX={}
-if cAssets then
-local cl=cAssets:FindFirstChild("CutsceneClouds")if cl then local c2=cl:Clone();c2.Parent=workspace;pcall(function()c2.Position=hd.Position+Vector3.new(0,4,0)end)table.insert(spawnedFX,c2)end
-local gl=cAssets:FindFirstChild("FountainGirlGlow")if gl and fnt then local g2=gl:Clone();g2.Parent=fnt;table.insert(spawnedFX,g2)end end
-local musicSnd=nil pcall(function()for _,d in ipairs(pg:GetDescendants())do if d:IsA("Sound")and d.Parent and d.Parent.Name=="Music"and d:FindFirstAncestor("FountainHaloCutscene")then musicSnd=d:Clone();musicSnd.Volume=0.55;musicSnd.Parent=flashGui;musicSnd:Play()break end end end)
-if not musicSnd then pcall(function()local cs=pg:FindFirstChild("CommonSounds")local s=cs and(cs:FindFirstChild("Success")or cs:FindFirstChild("Complete")or cs:FindFirstChild("Teleport"))if s and s:IsA("Sound")then local s2=s:Clone();s2.Parent=flashGui;s2:Play()end end)end
-ts:Create(flashF,TweenInfo.new(0.7,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=0.05}):Play()
-task.wait(0.75)
+local animsF=cAssets and cAssets:FindFirstChild("Animations")
+local fCutMod=pg:FindFirstChild("FountainHaloCutscene",true)
+local musicMod=fCutMod and fCutMod:FindFirstChild("Music")
+local dlgF=fCutMod and fCutMod:FindFirstChild("Dialog",true)
+local fFacesMod=fCutMod and fCutMod.Parent and fCutMod.Parent:FindFirstChild("FountainFaces")
+local fFaces=fFacesMod and(select(2,pcall(require,fFacesMod)))or nil
+local npcDlgGui=pg:FindFirstChild("NPCDialog")
+local npcModObj=npcDlgGui and npcDlgGui:FindFirstChild("NPCDialogModule")
+local npcMod=npcModObj and(select(2,pcall(require,npcModObj)))or nil
+local convEnded=npcDlgGui and npcDlgGui:FindFirstChild("ConversationEnded")
+local shakerModObj=ReplicatedStorage:FindFirstChild("RHCutscenes")and ReplicatedStorage.RHCutscenes:FindFirstChild("CameraShaker")
+local shakerMod=shakerModObj and(select(2,pcall(require,shakerModObj)))or nil
+local function playMus(nm,on)if not musicMod then return end local okM,mFn=pcall(require,musicMod)if okM and type(mFn)=="function"then pcall(mFn,nm,on)return end for _,s in ipairs(musicMod:GetChildren())do if s:IsA("Sound")and s.Name==nm then if on then local c=s:Clone();c.Parent=flashGui;c:Play();table.insert(activeSounds,c)end end end end
+local function playFGAnim(nm,fadeT)if not(fgAnim and animsF)then return nil end local an=animsF:FindFirstChild(nm)if not(an and an:IsA("Animation"))then return nil end local okT,tr=pcall(function()local t=fgAnim:LoadAnimation(an);t:Play(fadeT or 0.5);return t end)if okT and tr then table.insert(activeTracks,tr);return tr end return nil end
+local function setFGFace(k)if fg and type(fFaces)=="table"and fFaces[k]and fg:FindFirstChild("Head")and fg.Head:FindFirstChild("face")then pcall(function()fg.Head.face.Transparency=0;fg.Head.face.Texture=fFaces[k]end)end end
+local function camPt(nm)local o=fnt and fnt:FindFirstChild(nm,true)return(o and o:IsA("BasePart"))and o.CFrame or nil end
+local function moveCam(c1,c2,dur,fov)cam.CameraType=Enum.CameraType.Scriptable;if fov then cam.FieldOfView=fov end if c1 then cam.CFrame=c1 end if c2 and dur and dur>0 then ts:Create(cam,TweenInfo.new(dur,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{CFrame=c2}):Play()end end
+local function shakeCam(sec)local baseC=cam.CFrame if shakerMod and shakerMod.new then local sh=shakerMod.new(Enum.RenderPriority.Camera.Value,function(cf)cam.CFrame=baseC*cf end);sh:Start();sh:Shake(shakerMod.Presets.Earthquake);task.wait(sec);sh:Stop()else local tS=tick()while tick()-tS<sec do cam.CFrame=baseC*CFrame.new((math.random()-0.5)*0.35,(math.random()-0.5)*0.35,0);RunService.RenderStepped:Wait()end cam.CFrame=baseC end end
+ts:Create(flashF,TweenInfo.new(0.8,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=0}):Play()
+task.wait(0.85)
+playMus("Cutscene1",true)
+local far1,far2,sBeamC,handsC,hFloatC,cv1,cv2,haloPosC=camPt("FountainGirl_Far_1"),camPt("FountainGirl_Far_2"),camPt("FountainGirl_ScepterBeam"),camPt("FountainGirl_Hands"),camPt("FountainGirl_HaloFloat1"),camPt("CharacterView_1"),camPt("CharacterView_2"),camPt("HaloPosition")
+if fg and fg.PrimaryPart and cAssets and far1 and far2 then
+ts:Create(flashF,TweenInfo.new(0.9,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=1}):Play()
+moveCam(far1,far2,3,60)
+task.wait(1.6)
+playFGAnim("ScepterShoot",2.4)
+task.wait(1.0)
+local fgGlow=cAssets:FindFirstChild("FountainGirlGlow")local gInst=nil
+if fgGlow then gInst=fgGlow:Clone();gInst.Parent=fg;pcall(function()gInst.Position=fg.PrimaryPart.Position end)table.insert(spawnedFX,gInst)local gi=gInst:FindFirstChild("Glow",true)if gi then ts:Create(gi,TweenInfo.new(2.5,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{ImageTransparency=0}):Play()end end
+shakeCam(2.4)
+local sBeam=cAssets:FindFirstChild("ScepterBeam")local sbInst=nil
+if sBeam then sbInst=sBeam:Clone();sbInst.Parent=fg;table.insert(spawnedFX,sbInst)pcall(function()sbInst.CFrame=CFrame.new(fg.PrimaryPart.Position.X,fg.Head.Position.Y+0.3,fg.PrimaryPart.Position.Z);sbInst.LightBeam.End.Position=Vector3.new(0,0,0);ts:Create(sbInst.LightBeam.End,TweenInfo.new(1,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Position=Vector3.new(0,250,0)}):Play();ts:Create(sbInst.LightBeam.Beam,TweenInfo.new(1,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Width1=10}):Play()end)end
+task.wait(0.2)
+if sBeamC then moveCam(nil,sBeamC,0.8,60)end
+task.wait(0.5)
+ts:Create(flashF,TweenInfo.new(0.5,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=0}):Play()
+task.wait(0.85)
+for _,t in ipairs(activeTracks)do pcall(function()t:Stop(0)end)end
+playFGAnim("Hold",0)
+setFGFace("Closed")
+if gInst then pcall(function()gInst:Destroy()end)end
+local crys=cAssets:FindFirstChild("Crystal")local cInst=nil
+if crys and haloPosC then cInst=crys:Clone();cInst.Parent=fg;table.insert(spawnedFX,cInst)pcall(function()cInst.Position=fg.PrimaryPart.Position+Vector3.new(0,80,0);ts:Create(cInst,TweenInfo.new(4.5,Enum.EasingStyle.Cubic,Enum.EasingDirection.Out),{CFrame=haloPosC}):Play()end)end
+if sbInst then pcall(function()sbInst:Destroy()end)end
+playMus("Cutscene1",false);playMus("WinningHalo",true)
+ts:Create(flashF,TweenInfo.new(3.5,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=1}):Play()
+moveCam(nil,far2,2.5,60)
+task.wait(2.8)
+setFGFace("HalfOpen");task.wait(0.5);setFGFace("Closed");task.wait(0.15);setFGFace("HalfOpen");task.wait(0.15);setFGFace("Open")
+local d1=dlgF and dlgF:FindFirstChild("1")
+if npcMod and d1 and d1:FindFirstChild("Before")then
+local okB,befData=pcall(require,d1.Before)if okB and befData then pcall(function()npcMod:BeginConversation(befData,"FadeIn")end)if convEnded and convEnded:IsA("BindableEvent")then convEnded.Event:Wait()else task.wait(4)end end end
+playMus("WinningHalo",false)
+if handsC then moveCam(nil,handsC,1,60);task.wait(1)end
+setFGFace("Closed");shakeCam(1.5)
+ts:Create(flashF,TweenInfo.new(0.5,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=0}):Play()
+task.wait(0.7)
+if cInst then pcall(function()cInst:Destroy()end)end
+playFGAnim("Give",1.5)end
 local propMdl=loadExactRbxmModel(bkey,1)
 if propMdl then
 if UI.applyDefaultCycles then pcall(UI.applyDefaultCycles,propMdl)end
 for _,d in ipairs(propMdl:GetDescendants())do if d:IsA("BasePart")then d.Anchored=true;d.CanCollide=false;if HELPER_TRANSPARENT_PARTS[d.Name]or d.Name=="VPFCam"then d.Transparency=1 end elseif d:IsA("Script")or d:IsA("LocalScript")then d:Destroy()end end
 propMdl.Parent=workspace;table.insert(spawnedFX,propMdl)end
-local startPos=(fnt and fnt:GetPivot().Position+Vector3.new(0,11,0))or(hd.Position+Vector3.new(0,12,0))
+local startPos=(haloPosC and haloPosC.Position)or(fnt and fnt:GetPivot().Position+Vector3.new(0,10,0))or(hd.Position+Vector3.new(0,11,0))
 local midPos=startPos:Lerp(hd.Position+Vector3.new(0,3.5,0),0.5)+Vector3.new(0,3.5,0)
-local endPos=hd.Position+Vector3.new(0,1.2,0)
 local propParts={}if propMdl then local piv=propMdl:GetPivot()for _,d in ipairs(propMdl:GetDescendants())do if d:IsA("BasePart")then table.insert(propParts,{p=d,rel=piv:ToObjectSpace(d.CFrame)})end end end
-cam.CameraType=Enum.CameraType.Scriptable;cam.FieldOfView=48
-ts:Create(flashF,TweenInfo.new(0.8,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=1}):Play()
-local dur=4.2 local stT=tick()
+cam.CameraType=Enum.CameraType.Scriptable;cam.FieldOfView=52
+ts:Create(flashF,TweenInfo.new(0.7,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=1}):Play()
+local dur=3.8 local stT=tick()
 while tick()-stT<dur do
-local a=math.clamp((tick()-stT)/dur,0,1)
-local e=1-(1-a)^3
+local a=math.clamp((tick()-stT)/dur,0,1)local e=1-(1-a)^3
 local pA=startPos:Lerp(midPos,e)local pB=midPos:Lerp(hd.Position+Vector3.new(0,1.2,0),e)local curP=pA:Lerp(pB,e)
 local hCF=CFrame.new(curP)*CFrame.Angles(0,a*math.pi*4,0)
 for _,pp in ipairs(propParts)do if pp.p.Parent then pp.p.CFrame=hCF*pp.rel end end
-local camPos=(hrp.CFrame*CFrame.new(math.sin(a*1.8)*3.5,2.4+(1-e)*3.5,-9.5+e*2.5)).Position
-cam.CFrame=CFrame.lookAt(camPos,curP:Lerp(hd.Position,0.35))
+local camPos=hFloatC and hFloatC.Position or((hrp.CFrame*CFrame.new(math.sin(a*1.6)*3.2,2.4+(1-e)*3,-9+e*2.5)).Position)
+cam.CFrame=CFrame.lookAt(camPos,curP:Lerp(hd.Position,0.3))
 RunService.RenderStepped:Wait()end
-ts:Create(flashF,TweenInfo.new(0.25,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=0.1}):Play()
+ts:Create(flashF,TweenInfo.new(0.25,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=0.05}):Play()
 task.wait(0.28)
 if propMdl then pcall(function()propMdl:Destroy()end)end
 if equipCustomRbxmItemRef then pcall(equipCustomRbxmItemRef,it,meta,canon or it.name,bkey,false,1)end
-pcall(function()game:GetService("StarterGui"):SetCore("SendNotification",{Title="Badge Awarded!",Text=lp.Name.." won "..tostring(canon or it.name).."!",Icon=(it.img and it.img~="")and it.img or"rbxassetid://133508609815618",Duration=7})end)
-ts:Create(flashF,TweenInfo.new(0.9,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=1}):Play()
-local holdT=tick()while tick()-holdT<2.2 do
-local a=(tick()-holdT)/2.2
-local camPos=(hrp.CFrame*CFrame.new(math.sin(a*1.2)*2.0,1.8,-7.0)).Position
-cam.CFrame=CFrame.lookAt(camPos,hd.Position+Vector3.new(0,0.6,0))
-RunService.RenderStepped:Wait()end
+pcall(function()game:GetService("StarterGui"):SetCore("SendNotification",{Title="Badge Awarded!",Text=lp.Name..' won Royale High\'s "'..tostring(canon or it.name)..'" award!',Icon=(it.img and it.img~="")and it.img or"rbxassetid://133508609815618",Duration=7})end)
+ts:Create(flashF,TweenInfo.new(0.8,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=1}):Play()
+if cv1 and cv2 then moveCam(cv1,cv2,2.5,60);task.wait(2.5)else
+local holdT=tick()while tick()-holdT<2.2 do local a=(tick()-holdT)/2.2;cam.CFrame=CFrame.lookAt((hrp.CFrame*CFrame.new(math.sin(a*1.2)*2,1.8,-7)).Position,hd.Position+Vector3.new(0,0.6,0));RunService.RenderStepped:Wait()end end
+local d1=dlgF and dlgF:FindFirstChild("1")
+if fg and npcMod and d1 and d1:FindFirstChild("After")then
+if far2 then moveCam(far2,nil,0,60)end setFGFace("Open")
+local okA,aftData=pcall(require,d1.After)if okA and aftData then pcall(function()npcMod:BeginConversation(aftData,"FadeIn")end)if convEnded and convEnded:IsA("BindableEvent")then convEnded.Event:Wait()else task.wait(3)end end end
+end)
 cam.CameraType=origType;cam.FieldOfView=origFOV
-task.delay(2.0,function()for _,fx in ipairs(spawnedFX)do pcall(function()fx:Destroy()end)end pcall(function()flashGui:Destroy()end)end)
-end)UI.playingHaloWin=false end)end)end
+for _,t in ipairs(activeTracks)do pcall(function()t:Stop(0.3)end)end
+for _,s in ipairs(activeSounds)do pcall(function()s:Stop();s:Destroy()end)end
+for _,fx in ipairs(spawnedFX)do pcall(function()fx:Destroy()end)end
+pcall(function()flashGui:Destroy()end)
+UI.playingHaloWin=false end)end)end
 UI.applySavedStats=function(st)if type(st)~="table"then return end
 local function applyNow(forceScan)if forceScan then pcall(rebuildStatLabelCache,true)end for k,v in pairs(st)do
 if type(v)=="string"and v~=""then
