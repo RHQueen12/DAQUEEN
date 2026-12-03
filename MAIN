@@ -2606,26 +2606,21 @@ local function shakeCam(sec)local baseC=cam.CFrame if shakerMod and shakerMod.ne
 ts:Create(flashF,TweenInfo.new(0.8,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=0}):Play()
 task.wait(0.85)
 local pan1,pan2,far1,far2,sBeamC,handsC,hFloatC,cv1,cv2,haloPosC=camPt("CastlePan_1"),camPt("CastlePan_2"),camPt("FountainGirl_Far_1"),camPt("FountainGirl_Far_2"),camPt("FountainGirl_ScepterBeam"),camPt("FountainGirl_Hands"),camPt("FountainGirl_HaloFloat1"),camPt("CharacterView_1"),camPt("CharacterView_2"),camPt("HaloPosition")
-local charStandPos=nil
+local charStandCF=nil
 if csChar then
 local cp=(csChar:IsA("BasePart")and csChar)or csChar:FindFirstChild("PlayerPosition")or csChar:FindFirstChild("CharacterPosition")or csChar:FindFirstChild("Stand")or csChar:FindFirstChild("HumanoidRootPart")
 if not cp then for _,ch in ipairs(csChar:GetChildren())do if ch:IsA("BasePart")and ch.Name~="HaloPosition"then cp=ch break end end end
-if cp and cp:IsA("BasePart")then charStandPos=cp.Position end end
-if not charStandPos and fnt then
-local fCtr=fnt:GetPivot().Position
-local fgP=(fg and fg.PrimaryPart)and fg.PrimaryPart.Position or fCtr
-local fwd=(cv1 and Vector3.new(cv1.LookVector.X,0,cv1.LookVector.Z).Magnitude>0.01)and Vector3.new(cv1.LookVector.X,0,cv1.LookVector.Z).Unit or Vector3.new(0,0,1)
-charStandPos=Vector3.new(fCtr.X,fgP.Y,fCtr.Z)+fwd*4.5 end
+if cp and cp:IsA("BasePart")then charStandCF=cp.CFrame end end
+if not charStandCF and cv1 then
+local lookP=cv1.Position+cv1.LookVector*6.5
+local faceP=(fg and fg.PrimaryPart and fg.PrimaryPart.Position)or cv1.Position
+charStandCF=CFrame.lookAt(Vector3.new(lookP.X,cv1.Position.Y-0.4,lookP.Z),Vector3.new(faceP.X,cv1.Position.Y-0.4,faceP.Z))end
 local wasAnchored=hrp.Anchored
-local floatBaseCF=nil
-if charStandPos then
-local faceTarget=(fg and fg.PrimaryPart and fg.PrimaryPart.Position)or(cv1 and cv1.Position)or(charStandPos+hrp.CFrame.LookVector*5)
-local floatY=charStandPos.Y+3.2
-local lookAtP=Vector3.new(faceTarget.X,floatY,faceTarget.Z)
-floatBaseCF=CFrame.lookAt(Vector3.new(charStandPos.X,floatY,charStandPos.Z),lookAtP)
+local floatBaseCF=charStandCF
+if floatBaseCF then
 pcall(function()hrp.Anchored=true;hrp.AssemblyLinearVelocity=Vector3.zero;hrp.CFrame=floatBaseCF end)
 local ft0=tick()
-floatConn=RunService.RenderStepped:Connect(function()if hrp and hrp.Parent and floatBaseCF then hrp.CFrame=floatBaseCF*CFrame.new(0,math.sin((tick()-ft0)*2.0)*0.32,0)end end)end
+floatConn=RunService.RenderStepped:Connect(function()if hrp and hrp.Parent and floatBaseCF then hrp.CFrame=floatBaseCF*CFrame.new(0,math.sin((tick()-ft0)*1.8)*0.18,0)end end)end
 local bInfo=lookupOfficialHaloBadge(canon or it.name)
 if fg and fg.PrimaryPart and cAssets and far1 and far2 then
 playMus("FountainSong",false)
@@ -2718,15 +2713,21 @@ setFGFace("Open");task.wait(0.1);setFGFace("HalfWink");task.wait(0.1);setFGFace(
 if fgFaceObj and origFaceTex then pcall(function()fgFaceObj.Texture=origFaceTex;fgFaceObj.Transparency=origFaceTr or 0 end)end
 if floatConn then pcall(function()floatConn:Disconnect()end)floatConn=nil end
 if hrp and hrp.Parent then hrp.Anchored=wasAnchored end
-local mbGui=Instance.new("ScreenGui");mbGui.Name="RH_MusicBoxWin";mbGui.IgnoreGuiInset=true;mbGui.DisplayOrder=1205;mbGui.Parent=pg
-local mbCard=mk("TextButton",{Size=UDim2.new(0,220,0,175),Position=UDim2.new(0.5,-110,0.5,-88),BackgroundColor3=Color3.fromRGB(190,226,255),Text="",BorderSizePixel=0,AutoButtonColor=false,ZIndex=10},mbGui)corner(22,mbCard)stroke(4,Color3.fromRGB(245,250,255),mbCard)
-mk("UIGradient",{Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(220,238,255)),ColorSequenceKeypoint.new(1,Color3.fromRGB(165,215,255))}),Rotation=90},mbCard)
-local mbTitle=mk("TextLabel",{Size=UDim2.new(1,-16,0,34),Position=UDim2.new(0,8,0,10),BackgroundTransparency=1,Text="Music Box",TextColor3=Color3.fromRGB(255,255,255),Font=Enum.Font.Fondamento,TextSize=28,ZIndex=11},mbCard)
-mk("UIStroke",{Thickness=2.2,Color=Color3.fromRGB(255,155,215)},mbTitle)
-local mbBody=mk("TextLabel",{Size=UDim2.new(1,-24,0,115),Position=UDim2.new(0,12,0,46),BackgroundTransparency=1,Text="You have been blessed with "..tostring(canon or it.name).."!",TextColor3=Color3.fromRGB(255,255,255),Font=Enum.Font.FredokaOne,TextSize=19,TextWrapped=true,ZIndex=11},mbCard)
-mk("UIStroke",{Thickness=2.2,Color=Color3.fromRGB(255,155,215)},mbBody)
-mbCard.Activated:Connect(function()pcall(function()mbGui:Destroy()end)end)
-task.delay(8,function()if mbGui and mbGui.Parent then pcall(function()mbGui:Destroy()end)end end)
+pcall(function()
+local fRoot=(fCutMod and fCutMod:FindFirstAncestorWhichIsA("ScreenGui"))or pg:FindFirstChild("FountainGui")or pg:FindFirstChild("FountainV4")
+if not fRoot then for _,g in ipairs(pg:GetChildren())do if g:IsA("ScreenGui")and g.Name:lower():find("fountain")then fRoot=g break end end end
+if fRoot then
+local resFrame=nil
+for _,d in ipairs(fRoot:GetDescendants())do
+if d:IsA("TextLabel")and(d.Text:lower():find("music box")or d.Name:lower():find("musicbox"))then resFrame=d:FindFirstAncestorWhichIsA("Frame")or d:FindFirstAncestorWhichIsA("ImageLabel")or d.Parent break end end
+if not resFrame then for _,d in ipairs(fRoot:GetDescendants())do if(d:IsA("Frame")or d:IsA("ImageLabel"))and(d.Name:lower():find("musicbox")or d.Name:lower():find("result")or d.Name:lower():find("outcome")or d.Name:lower():find("reward"))and d.Name~="HaloResults"then resFrame=d break end end end
+if resFrame then
+local msgLbl=nil
+for _,lbl in ipairs(resFrame:GetDescendants())do if lbl:IsA("TextLabel")and not lbl.Text:lower():find("music box")and not lbl.Name:lower():find("title")then msgLbl=lbl break end end
+if msgLbl then msgLbl.Text="You have been blessed with "..tostring(canon or it.name).."!" end
+fRoot.Enabled=true;resFrame.Visible=true
+local par=resFrame.Parent while par and par:IsA("GuiObject")do par.Visible=true;par=par.Parent end
+task.delay(7,function()if resFrame and resFrame.Parent then resFrame.Visible=false end end)end end end)
 end)
 if floatConn then pcall(function()floatConn:Disconnect()end)end
 pcall(function()if plrCtrl then plrCtrl:Enable()end end)
