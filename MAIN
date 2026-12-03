@@ -2520,8 +2520,11 @@ createStatRow("Diamonds","1,000,000",updateDiamonds)createStatRow("Level","500",
 do local tpRow=mk("Frame",{Size=UDim2.new(1,0,0,34),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=14},StatsScroll)corner(4,tpRow)stroke(1,C.border,tpRow)
 local tpBtn=mk("TextButton",{Size=UDim2.new(1,-12,0,22),Position=UDim2.new(0,6,0,6),BackgroundColor3=C.card,Text="TRADING HUB TELEPORT",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=15},tpRow)corner(3,tpBtn)stroke(1,C.borderHi,tpBtn)
 tpBtn.Activated:Connect(function()tpBtn.Text="TELEPORTING..."if UI.saveWardrobeData then pcall(UI.saveWardrobeData,false,true)end
-local okTp=pcall(function()game:GetService("TeleportService"):Teleport(4728134592,lp)end)
-if not okTp then tpBtn.Text="TELEPORT FAILED"task.delay(2,function()if tpBtn and tpBtn.Parent then tpBtn.Text="TRADING HUB TELEPORT"end end)end end)end
+local qt=ReplicatedStorage:FindFirstChild("QuickTeleportByName")
+local okTp=false
+if qt and qt:IsA("RemoteEvent")then okTp=pcall(function()qt:FireServer("TradingHub")end)pcall(function()local cs=pg:FindFirstChild("CommonSounds")local s=cs and cs:FindFirstChild("Teleport")if s and s:IsA("Sound")then s:Play()end end)end
+if not okTp then okTp=pcall(function()game:GetService("TeleportService"):Teleport(4728134592,lp)end)end
+task.delay(4,function()if tpBtn and tpBtn.Parent then tpBtn.Text="TRADING HUB TELEPORT"end end)end)end
 UI.applySavedStats=function(st)if type(st)~="table"then return end
 local function applyNow(forceScan)if forceScan then pcall(rebuildStatLabelCache,true)end for k,v in pairs(st)do
 if type(v)=="string"and v~=""then
