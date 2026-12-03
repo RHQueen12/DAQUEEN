@@ -2984,6 +2984,157 @@ for _,s in ipairs(cs.snds)do pcall(function()s:Stop();s:Destroy()end)end
 for _,fx in ipairs(cs.fx)do pcall(function()fx:Destroy()end)end
 pcall(function()flashGui:Destroy()end)
 UI.playingHaloWin=false end)end)end
+do local hpRow=mk("Frame",{Size=UDim2.new(1,0,0,54),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=14},StatsScroll)corner(4,hpRow)stroke(1,C.border,hpRow)
+mk("TextLabel",{Size=UDim2.new(1,-108,0,14),Position=UDim2.new(0,6,0,4),BackgroundTransparency=1,Text="UGC HAIR PHYSICS",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=7.5,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=15},hpRow)
+local hpPresets={{name="SOFT",amp=0.65,stiff=26,damp=0.16,wind=1.4,yawS=22},{name="ROYALE",amp=1.0,stiff=18,damp=0.10,wind=2.4,yawS=16},{name="BOUNCY",amp=1.38,stiff=13,damp=0.07,wind=3.6,yawS=12}}
+UI.ugcHairPhysOn=false;UI.ugcHairPhysMode=2
+local hpModeBtn=mk("TextButton",{Size=UDim2.new(0,50,0,16),Position=UDim2.new(1,-98,0,3),BackgroundColor3=C.card,Text="ROYALE",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=15},hpRow)corner(3,hpModeBtn)stroke(1,C.border,hpModeBtn)
+local hpTogBtn=mk("TextButton",{Size=UDim2.new(0,40,0,16),Position=UDim2.new(1,-44,0,3),BackgroundColor3=C.card,Text="OFF",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=7,BorderSizePixel=0,AutoButtonColor=false,ZIndex=15},hpRow)corner(3,hpTogBtn)stroke(1,C.border,hpTogBtn)
+local hpStatLbl=mk("TextLabel",{Size=UDim2.new(1,-12,0,28),Position=UDim2.new(0,6,0,22),BackgroundTransparency=1,Text="SmartBone-style swing, wind & float for UGC hair (OFF)",TextColor3=C.muted,Font=Enum.Font.Gotham,TextSize=6.5,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,ZIndex=15},hpRow)
+local CS=game:GetService("CollectionService")
+local hpRigged={}local hpBoned={}local hpConn=nil local hpCharConn=nil local hpLastScan=0
+local function softClamp(v,lo,hi)if v>=0 then return hi*math.tanh(v/math.max(hi,0.001))else local a=math.abs(lo)return -a*math.tanh(-v/math.max(a,0.001))end end
+local function isUgcHairAcc(acc)if not(acc and acc:IsA("Accessory")and acc.Parent==lp.Character)then return false end
+local h=acc:FindFirstChild("Handle")if not(h and h:IsA("BasePart"))then return false end
+if acc.AccessoryType==Enum.AccessoryType.Hair or h:FindFirstChild("HairAttachment")then return true end
+if acc.AccessoryType==Enum.AccessoryType.Hat then local nl=acc.Name:lower()for _,kw in ipairs({"hair","bang","fringe","ponytail","pigtail","braid","bun","curl","ahoge","wolf","mullet","extension","twin","locks","locs","wisp","bob","updo"})do if nl:find(kw,1,true)then return true end end end return false end
+local function restoreAllUgcHair()
+for w,d in pairs(hpRigged)do pcall(function()if w and w.Parent then w.C0=d.o0;w.C1=d.o1 end end)end
+hpRigged={}
+for mp,_ in pairs(hpBoned)do pcall(function()if mp and mp.Parent then CS:RemoveTag(mp,"SmartBone")for _,b in ipairs(mp:GetDescendants())do if b:IsA("Bone")then b.Transform=CFrame.identity end end end end)end
+hpBoned={}end
+local function updateHpLabels()
+local p=hpPresets[UI.ugcHairPhysMode]or hpPresets[2]
+hpModeBtn.Text=p.name
+hpTogBtn.Text=UI.ugcHairPhysOn and"ON"or"OFF"
+hpTogBtn.BackgroundColor3=UI.ugcHairPhysOn and C.tabActive or C.card
+hpTogBtn.TextColor3=UI.ugcHairPhysOn and C.tabActTxt or C.sub
+if not UI.ugcHairPhysOn then hpStatLbl.Text="SmartBone-style swing, wind & float for UGC hair (OFF)";hpStatLbl.TextColor3=C.muted return end
+local rCnt,bCnt=0,0 for w,_ in pairs(hpRigged)do if w and w.Parent then rCnt=rCnt+1 end end for m,_ in pairs(hpBoned)do if m and m.Parent then bCnt=bCnt+1 end end
+local tot=rCnt+bCnt
+if tot==0 then hpStatLbl.Text="ON ("..p.name..") - No UGC hair found on avatar";hpStatLbl.TextColor3=C.sub
+elseif bCnt>0 then hpStatLbl.Text="ON ("..p.name..") - "..tot.." UGC hair"..(tot==1 and""or"s").." ("..bCnt.." native SmartBone)";hpStatLbl.TextColor3=C.text
+else hpStatLbl.Text="ON ("..p.name..") - Active on "..tot.." UGC hair"..(tot==1 and""or"s");hpStatLbl.TextColor3=C.text end end
+local function scanUgcHairs()local char=lp.Character;local head=char and char:FindFirstChild("Head")if not(char and head)then return end
+local aliveW,aliveB={},{}local seedIdx=0
+for _,acc in ipairs(char:GetChildren())do
+if isUgcHairAcc(acc)then
+seedIdx=seedIdx+1
+local h=acc:FindFirstChild("Handle")
+local bones={}for _,d in ipairs(acc:GetDescendants())do if d:IsA("Bone")then table.insert(bones,d)end end
+if#bones>0 and h:IsA("MeshPart")then
+aliveB[h]=true
+if not hpBoned[h]and not CS:HasTag(h,"SmartBone")then
+local roots={}for _,b in ipairs(bones)do if b.Parent==h then table.insert(roots,b.Name)end end
+if#roots==0 then table.insert(roots,bones[1].Name)end
+pcall(function()
+h:SetAttribute("Roots",table.concat(roots,","))
+h:SetAttribute("Damping",0.1);h:SetAttribute("Stiffness",0.2);h:SetAttribute("Elasticity",3);h:SetAttribute("Inertia",0.12)
+h:SetAttribute("Gravity",Vector3.new(0,-25,0));h:SetAttribute("Force",Vector3.new(0,0.2,0))
+h:SetAttribute("WindType","Hybrid");h:SetAttribute("MatchWorkspaceWind",true);h:SetAttribute("WindInfluence",1);h:SetAttribute("WindStrength",2);h:SetAttribute("WindSpeed",1)
+CS:AddTag(h,"SmartBone")end)
+hpBoned[h]=true end
+else
+local w=h:FindFirstChild("AccessoryWeld")or h:FindFirstChildWhichIsA("Weld")
+if not w then for _,d in ipairs(head:GetChildren())do if d:IsA("Weld")and(d.Part0==h or d.Part1==h)then w=d break end end end
+if w and(w.Part0==head or w.Part1==head)then
+aliveW[w]=true
+if not hpRigged[w]then
+local isP1=(w.Part1==head)
+local o0,o1=w.C0,w.C1
+local rel=isP1 and(o1*o0:Inverse())or(o0*o1:Inverse())
+local c,sz=rel.Position,h.Size
+local nl=acc.Name:lower()
+local kind="base"
+if nl:find("bang")or nl:find("fringe")or nl:find("front")or nl:find("sideburn")or(c.Z<-0.22 and sz.Z<1.35)then kind="bangs"
+elseif nl:find("ponytail")or nl:find("pigtail")or nl:find("twin")or nl:find("braid")or nl:find("back")or nl:find("extension")or nl:find("ahoge")or nl:find("wisp")or nl:find("tail")or nl:find("ribbon")or nl:find("curl")or c.Z>0.30 or math.abs(c.X)>0.42 then kind="strand" end
+local pivPos,rDir,loP,hiP,mR,mY,sMul,liftM
+if kind=="bangs"then
+pivPos=Vector3.new(math.clamp(c.X*0.45,-0.35,0.35),0.50,-0.32);loP=-0.24;hiP=0.05;mR=0.17;mY=0.13;sMul=1.35;liftM=0.04
+elseif kind=="strand"then
+pivPos=Vector3.new(math.clamp(c.X*0.58,-0.44,0.44),math.clamp(c.Y+sz.Y*0.36,0.05,0.62),math.clamp(c.Z*0.55,-0.25,0.50));loP=-0.48;hiP=0.14;mR=0.38;mY=0.28;sMul=0.80;liftM=0.10
+else
+pivPos=Vector3.new(0,0.58,0.08);loP=-0.24;hiP=0.06;mR=0.17;mY=0.15;sMul=1.18;liftM=0.03 end
+rDir=Vector3.new(0,-1,0)
+local pivCF=CFrame.new(pivPos)
+local L=math.clamp(sz.Y*0.65,1.0,2.4)
+local pw=(head.CFrame*pivCF).Position
+local tip0=pw+head.CFrame:VectorToWorldSpace(rDir)*L
+hpRigged[w]={w=w,head=head,isP1=isP1,o0=o0,o1=o1,rel=rel,pivCF=pivCF,pivInv=pivCF:Inverse(),rDir=rDir,L=L,tip=tip0,prev=tip0,lastPiv=pw,yaw=0,yawV=0,loP=loP,hiP=hiP,mR=mR,mY=mY,sMul=sMul,liftM=liftM,seed=seedIdx*1.73+c.X*3.1+c.Z*2.3}
+end end end end end
+for w,d in pairs(hpRigged)do if not aliveW[w]then if w and w.Parent then pcall(function()w.C0=d.o0;w.C1=d.o1 end)end hpRigged[w]=nil end end
+for mp,_ in pairs(hpBoned)do if not aliveB[mp]then hpBoned[mp]=nil end end
+updateHpLabels()end
+local function stepUgcHairPhys(dt)
+if not UI.ugcHairPhysOn then return end
+if not(ScreenGui and ScreenGui.Parent)then if hpConn then pcall(function()hpConn:Disconnect()end)hpConn=nil end restoreAllUgcHair()return end
+local now=tick()
+if now-hpLastScan>1.25 then hpLastScan=now;scanUgcHairs()end
+local char=lp.Character;local head=char and char:FindFirstChild("Head")if not(char and head)then return end
+dt=math.clamp(dt,0.001,0.05)
+local p=hpPresets[UI.ugcHairPhysMode]or hpPresets[2]
+local hum=char:FindFirstChildOfClass("Humanoid")
+local underwater=(lp:GetAttribute("Underwater")==true)or(hum and hum:GetState()==Enum.HumanoidStateType.Swimming)
+local hCF=head.CFrame
+local angY=0 pcall(function()angY=head.AssemblyAngularVelocity.Y end)
+local gWind=Vector3.new(0,0,0)pcall(function()gWind=workspace.GlobalWind end)
+local grav=underwater and Vector3.new(0,11,0)or Vector3.new(0,-25,0)
+local damp=underwater and 0.20 or p.damp
+local wSpeed=underwater and 0.55 or 1.35
+for w,d in pairs(hpRigged)do
+if not(w and w.Parent and d.head==head)then hpRigged[w]=nil else
+local pw=(hCF*d.pivCF).Position
+local restW=pw+hCF:VectorToWorldSpace(d.rDir)*d.L
+local pDelta=pw-d.lastPiv
+if pDelta.Magnitude>10 then d.tip=restW;d.prev=restW;d.yaw=0;d.yawV=0;pDelta=Vector3.new(0,0,0)end
+d.lastPiv=pw
+local hVel=pDelta/dt
+local vel=(d.tip-d.prev)*(1-math.clamp(damp*(dt*60),0.01,0.45))
+local nx=math.noise(now*wSpeed,d.seed,0.5)
+local nz=math.noise(d.seed,now*wSpeed,1.7)
+local ny=math.noise(now*wSpeed*0.7,0.3,d.seed)
+local gust=0.65+0.35*math.sin(now*1.1+d.seed)
+local fallBack=(hVel.Y<-2)and(-hCF.LookVector*math.min(math.abs(hVel.Y),45)*0.45)or Vector3.new(0,0,0)
+local dragF=(-hVel*0.85+fallBack)+(underwater and(-hCF.LookVector*4.5)or Vector3.new(0,0,0))
+local windF=(gWind*0.45+Vector3.new(nx,ny*0.28,nz)*p.wind*gust)*3.2
+local springF=(restW-d.tip)*(p.stiff*d.sMul)
+local acc=grav+windF+dragF+springF
+local nxt=d.tip+vel+acc*(dt*dt)
+local diff=nxt-pw
+local mag=diff.Magnitude
+if mag>0.0001 then nxt=pw+(diff/mag)*d.L else nxt=restW end
+d.prev=d.tip;d.tip=nxt
+local dirL=hCF:VectorToObjectSpace((nxt-pw).Unit)
+local dx=dirL.X-d.rDir.X
+local dy=dirL.Y-d.rDir.Y
+local dz=dirL.Z-d.rDir.Z
+local amp=p.amp
+local pitch=softClamp(-dz*amp,d.loP*amp,d.hiP*amp)
+local roll=softClamp(dx*amp,-d.mR*amp,d.mR*amp)
+local yawTarget=math.clamp(-angY*0.045*amp,-d.mY*amp,d.mY*amp)
+d.yawV=d.yawV+((yawTarget-d.yaw)*p.yawS - d.yawV*4.5)*dt
+d.yaw=softClamp(d.yaw+d.yawV*dt,-d.mY*amp,d.mY*amp)
+local lift=math.clamp(dy*d.liftM*amp,-0.03,d.liftM*amp)
+local newRel=d.pivCF*CFrame.Angles(pitch,d.yaw,roll)*CFrame.new(0,lift,0)*d.pivInv*d.rel
+if d.isP1 then w.C1=newRel*d.o0 else w.C0=newRel*d.o1 end
+end end end
+local function setUgcHairPhys(on,modeIdx,skipSave)
+if type(modeIdx)=="number"and hpPresets[modeIdx]then UI.ugcHairPhysMode=modeIdx end
+UI.ugcHairPhysOn=(on==true)
+if UI.ugcHairPhysOn then
+hpLastScan=0;scanUgcHairs()
+if not hpConn then hpConn=RunService.RenderStepped:Connect(stepUgcHairPhys)end
+if not hpCharConn then hpCharConn=lp.CharacterAdded:Connect(function()restoreAllUgcHair()if UI.ugcHairPhysOn then task.delay(0.8,function()if UI.ugcHairPhysOn then hpLastScan=0;scanUgcHairs()end end)end end)end
+else
+if hpConn then pcall(function()hpConn:Disconnect()end)hpConn=nil end
+restoreAllUgcHair()
+end
+updateHpLabels()
+if not skipSave and UI.saveWardrobeData then task.defer(function()UI.saveWardrobeData(false,true)end)end end
+UI.setUgcHairPhys=setUgcHairPhys
+hpTogBtn.Activated:Connect(function()setUgcHairPhys(not UI.ugcHairPhysOn,UI.ugcHairPhysMode,false)end)
+hpModeBtn.Activated:Connect(function()local nxt=(UI.ugcHairPhysMode%#hpPresets)+1;setUgcHairPhys(UI.ugcHairPhysOn,nxt,false)end)
+end
 UI.applySavedStats=function(st)if type(st)~="table"then return end
 local function applyNow(forceScan)if forceScan then pcall(rebuildStatLabelCache,true)end for k,v in pairs(st)do
 if type(v)=="string"and v~=""then
@@ -3192,7 +3343,7 @@ local anyVis=false;local anyP=false for _,p in ipairs(f:GetDescendants())do if p
 inv[k]={name=e.item.name,assetName=e.item.assetName or e.item.name,cat=e.item.cat or"Accessories",img=e.item.img or"",qty=e.qty or 1}end
 local wl=getWornList()if#wl>0 then UI.lastKnownWorn=wl elseif not allowEmptyWorn and type(UI.lastKnownWorn)=="table"and#UI.lastKnownWorn>0 then wl=UI.lastKnownWorn end
 local ofList=UI.savedOutfits or{}
-writefile(SAVE_FILE,HS:JSONEncode({inv=inv,stats=UI.savedStats or{},worn=wl,outfits=ofList,pins=UI.pinnedItems or{}}))
+writefile(SAVE_FILE,HS:JSONEncode({inv=inv,stats=UI.savedStats or{},worn=wl,outfits=ofList,pins=UI.pinnedItems or{},ugcHair={on=UI.ugcHairPhysOn==true,mode=UI.ugcHairPhysMode or 2}}))
 if#ofList>0 then pcall(function()writefile("RH_Wardrobe_Outfits_Backup.json",HS:JSONEncode(ofList))end)end end)if not okS then warn("[RH Wardrobe] Save error:",errS)end end
 UI.saveWardrobeData=saveWardrobeData
 local invByAsset={}local hookedShopObj=nil local hookedIqMod=false
@@ -3295,10 +3446,12 @@ for _,it in pairs(d.inv)do
 if type(it)=="table"and it.name then
 local cIt=findCatalogItemByName(it.name)if it.cat and cIt.price=="Shop"then cIt.cat=it.cat end if it.img and it.img~=""and(not cIt.img or cIt.img=="")then cIt.img=it.img end
 UI.addToDressUpInv(cIt,tonumber(it.qty)or 1,true)end end end
-if type(d.worn)=="table"and#d.worn>0 then loadedWorn=d.worn;UI.lastKnownWorn=d.worn end end)end
+if type(d.worn)=="table"and#d.worn>0 then loadedWorn=d.worn;UI.lastKnownWorn=d.worn end
+if type(d.ugcHair)=="table"and UI.setUgcHairPhys then UI.loadedUgcHair=d.ugcHair end end)end
 UI.saveReady=true
 task.spawn(function()task.wait(0.5)pcall(hookShopFast)
 if next(mergedStats)~=nil and UI.applySavedStats then UI.applySavedStats(mergedStats)end
+if type(UI.loadedUgcHair)=="table"and UI.setUgcHairPhys then pcall(UI.setUgcHairPhys,UI.loadedUgcHair.on==true,tonumber(UI.loadedUgcHair.mode)or 2,true)end
 if UI.refreshOutfitsBar then pcall(UI.refreshOutfitsBar);task.delay(0.5,function()pcall(UI.refreshOutfitsBar)end)end
 if loadedWorn and#loadedWorn>0 then applyOutfitList(loadedWorn,false)end
 if refreshGridRef then pcall(refreshGridRef)end end)end)() local lastSavedSnap=""task.spawn(function()while ScreenGui and ScreenGui.Parent do
@@ -3381,7 +3534,7 @@ if#pcs>0 then
 table.sort(pcs,function(a,b)local ra,rb=setPieceRank(a.name),setPieceRank(b.name)if ra~=rb then return ra<rb end return tostring(a.name):lower()<tostring(b.name):lower()end)
 local rows=math.ceil(#pcs/3)local gridH=rows*71-3 local secH=28+gridH
 local secF=mk("Frame",{Name="SetSec_"..sg[1],Size=UDim2.new(0,182,0,secH),BackgroundTransparency=1,BorderSizePixel=0,LayoutOrder=secOrd,ZIndex=12},GridScroll)
-local scard=mk("TextButton",{Size=UDim2.new(0,180,0,24),Position=UDim2.new(0,0,0,0),BackgroundColor3=Color3.fromRGB(0,0,0),Text=sg[1],TextColor3=Color3.fromRGB(255,255,255),Font=Enum.Font.GothamBold,TextSize=8.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=14},secF)corner(5,scard)stroke(1,Color3.fromRGB(90,90,90),scard)
+local scard=mk("TextButton",{Size=UDim2.new(0,180,0,24),Position=UDim2.new(0,0,0,0),BackgroundColor3=C.panel,Text=sg[1],TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=14},secF)corner(4,scard)stroke(1,C.border,scard)
 scard.Activated:Connect(function()scard.Text="Wearing..."
 task.spawn(function()for _,itS in ipairs(pcs)do
 local cM,cN2,cK=nil,nil,nil if findCustomRbxmSpecRef then cM,cN2,cK=findCustomRbxmSpecRef(itS)end
