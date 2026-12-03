@@ -197,10 +197,11 @@ function RHRigColor.isVisualColorChild(d)return d:IsA("SurfaceAppearance")or d:I
 function RHRigColor.formatModel(model,b64Key)if not model then return false end if model:GetAttribute("RH_ColorFormatted")and model:GetAttribute("RH_ColorFmtKey")==tostring(b64Key or"")then
 return model:GetAttribute("RH_HasNumberedGroups")==true end local BK=b64Key or model:GetAttribute("RH_CustomB64Key")local inConfig=setmetatable({},{__mode="k"})for _,f in ipairs(model:GetDescendants())do
 if f.Name=="Configuration"or f.Name=="Colors"or f.Name=="InteractSettings"then
-inConfig[f]=true for _,sub in ipairs(f:GetDescendants())do inConfig[sub]=true end end end local isHelperSet=(type(HELPER_TRANSPARENT_PARTS)=="table")and HELPER_TRANSPARENT_PARTS or{}local ownGroup=setmetatable({},{__mode="k"})local foundAnyNumber=false local maxG=0 local function bumpMax(g)if g and g>=1 and g<=12 then
-foundAnyNumber=true if g>maxG then maxG=g end end end local function readExplicitGroup(inst)local mc=inst:GetAttribute("MultiColor")if mc~=nil then
-local gn=tonumber(mc)if gn and gn>=1 and gn<=12 then return math.floor(gn)end end local mv=inst:FindFirstChild("MultiColor")if mv and(mv:IsA("IntValue")or mv:IsA("NumberValue"))then
-local gn=tonumber(mv.Value)if gn and gn>=1 and gn<=12 then return math.floor(gn)end end return RHRigColor.parseGroupFromName(inst.Name)end local function hasAncName(d,pat)local cur=d.Parent
+inConfig[f]=true for _,sub in ipairs(f:GetDescendants())do inConfig[sub]=true end end end local isHelperSet=(type(HELPER_TRANSPARENT_PARTS)=="table")and HELPER_TRANSPARENT_PARTS or{}local ownGroup=setmetatable({},{__mode="k"})local foundAnyNumber=false local maxG=0 local function bumpMax(g)if g and g>=1 then
+if g>10 then g=((g-1)%10)+1 end
+foundAnyNumber=true if g>maxG then maxG=g end end return g end local function readExplicitGroup(inst)local mc=inst:GetAttribute("MultiColor")if mc~=nil then
+local gn=tonumber(mc)if gn and gn>=1 and gn<=12 then gn=math.floor(gn)return gn>10 and(((gn-1)%10)+1)or gn end end local mv=inst:FindFirstChild("MultiColor")if mv and(mv:IsA("IntValue")or mv:IsA("NumberValue"))then
+local gn=tonumber(mv.Value)if gn and gn>=1 and gn<=12 then gn=math.floor(gn)return gn>10 and(((gn-1)%10)+1)or gn end end local pn=RHRigColor.parseGroupFromName(inst.Name)return pn and(pn>10 and(((pn-1)%10)+1)or pn)or nil end local function hasAncName(d,pat)local cur=d.Parent
 while cur and cur~=model do
 if tostring(cur.Name or""):lower():find(pat,1,true)then return true end
 cur=cur.Parent end return false end local descs=model:GetDescendants()if model:IsA("BasePart")then table.insert(descs,model)end for _,d in ipairs(descs)do
@@ -318,7 +319,8 @@ par=par.Parent end return false end if maxGroups<=1 and group==1 then
 return true end if RHRigColor.isColorEffect(p)then
 return group==2 end local n=(p.Name.." "..(p.Parent and p.Parent.Name or"")):lower()local isGroup2=n:find("2")or n:find("trim")or n:find("lace")or n:find("accent")or n:find("ribbon")or n:find("bow")or n:find("secondary")or n:find("buckle")or n:find("detail")or n:find("gem")or n:find("jewel")or n:find("metal")or n:find("glow")or n:find("sparkle")if group==2 then
 return isGroup2 elseif group==1 then
-return not isGroup2 or n:find("1")or n:find("main")or n:find("base")end return false end local function colorSinglePart(p)if p:IsA("UnionOperation")then
+return not isGroup2 or n:find("1")or n:find("main")or n:find("base")end return false end local isHaloMdl=(m:GetAttribute("RH_Category")=="Halos")local function skipPart(p)return isHelperSet[p.Name]or p:GetAttribute("RH_IsSkinPart")==true or((not isHaloMdl)and RHRigColor.isSkinPart(p))end
+local function colorSinglePart(p)if p:IsA("UnionOperation")then
 pcall(function()p.UsePartColor=true end)end if p:IsA("MeshPart")then
 if texOverride then
 pcall(function()p.TextureID=texOverride end)else
@@ -327,18 +329,19 @@ if ch:IsA("SpecialMesh")and not ch:GetAttribute("RH_IsSkinPart")then
 local chMc=ch:GetAttribute("MultiColor")if not hasNumbers or chMc==nil or tonumber(chMc)==group then
 pcall(function()ch.TextureId=texOverride or""ch.VertexColor=Vector3.new(c3.R,c3.G,c3.B)end)end elseif ch:IsA("SurfaceAppearance")and not ch:GetAttribute("RH_IsSkinPart")then
 local saGroup=ch:GetAttribute("MultiColor")or RHRigColor.parseGroupFromName(ch.Name)if not hasNumbers or saGroup==nil or tonumber(saGroup)==group then
-if texOverride then pcall(function()ch.ColorMap=texOverride;ch.Color=c3 end)elseif ch.ColorMap~=""then pcall(function()ch:Destroy()end)else pcall(function()ch.Color=c3 end)end end end end
+if texOverride then pcall(function()ch.ColorMap=texOverride;ch.Color=c3 end)elseif ch.ColorMap~=""then pcall(function()ch:Destroy()end)else pcall(function()ch.Color=c3 end)end end elseif(ch:IsA("Decal")or ch:IsA("Texture"))and not ch:GetAttribute("RH_IsSkinPart")then
+pcall(function()ch.Color3=c3 if texOverride then ch.Texture=texOverride end end)end end
 p.Color=c3 end local allTargets=m:GetDescendants()if m:IsA("BasePart")then table.insert(allTargets,m)end local coloredCount=0 for _,d in ipairs(allTargets)do
-if d:IsA("BasePart")and not isHelperSet[d.Name]and not RHRigColor.isSkinPart(d)then
+if d:IsA("BasePart")and not skipPart(d)then
 if matchesGroup(d)then
 colorSinglePart(d)coloredCount=coloredCount+1 end elseif d:IsA("SurfaceAppearance")and not d:GetAttribute("RH_IsSkinPart")then
 local par=d.Parent
-local parIsSkin=par and(par:GetAttribute("RH_IsSkinPart")==true or(par:IsA("BasePart")and RHRigColor.isSkinPart(par)and not isHelperSet[par.Name]))if not parIsSkin and matchesGroup(d)then
+local parIsSkin=par and(par:GetAttribute("RH_IsSkinPart")==true or((not isHaloMdl)and par:IsA("BasePart")and RHRigColor.isSkinPart(par)and not isHelperSet[par.Name]))if not parIsSkin and matchesGroup(d)then
 if texOverride then pcall(function()d.ColorMap=texOverride;d.Color=c3 end)elseif d.ColorMap~=""then pcall(function()d:Destroy()end)else pcall(function()d.Color=c3 end)end
 if par and par:IsA("BasePart")and not isHelperSet[par.Name]then if par:IsA("MeshPart")then pcall(function()par.TextureID=texOverride or""end)end par.Color=c3 end
 coloredCount=coloredCount+1 end elseif d:IsA("SpecialMesh")and not d:GetAttribute("RH_IsSkinPart")then
 local par=d.Parent
-local parIsSkin=par and(par:GetAttribute("RH_IsSkinPart")==true or(par:IsA("BasePart")and RHRigColor.isSkinPart(par)and not isHelperSet[par.Name]))if not parIsSkin and(matchesGroup(d)or(par and matchesGroup(par)))then
+local parIsSkin=par and(par:GetAttribute("RH_IsSkinPart")==true or((not isHaloMdl)and par:IsA("BasePart")and RHRigColor.isSkinPart(par)and not isHelperSet[par.Name]))if not parIsSkin and(matchesGroup(d)or(par and matchesGroup(par)))then
 pcall(function()d.TextureId=texOverride or""d.VertexColor=Vector3.new(c3.R,c3.G,c3.B)end)coloredCount=coloredCount+1 end
 elseif(d:IsA("Decal")or d:IsA("Texture"))and not d:GetAttribute("RH_IsSkinPart")then
 if matchesGroup(d)or(d.Parent and matchesGroup(d.Parent))then
@@ -353,7 +356,7 @@ if cVal:IsA("Color3Value")then
 pcall(function()cVal.Value=c3 end)elseif cVal:IsA("StringValue")then
 pcall(function()cVal:SetAttribute("Color3",string.format("%.3f,%.3f,%.3f",c3.R,c3.G,c3.B))end)end end end end if coloredCount==0 and group==1 then
 for _,p in ipairs(allTargets)do
-if p:IsA("BasePart")and not isHelperSet[p.Name]and not RHRigColor.isSkinPart(p)then
+if p:IsA("BasePart")and not skipPart(p)then
 colorSinglePart(p)coloredCount=coloredCount+1 end end end if coloredCount==0 and group==2 and not hasNumbers then
 local parts={}for _,p in ipairs(allTargets)do
 if p:IsA("BasePart")and not isHelperSet[p.Name]and not RHRigColor.isSkinPart(p)then
@@ -2004,12 +2007,20 @@ if w:IsA("Weld")and w.Name~="AnchorWeld"and w.Part0==headAnchorPart and w.Part1 
 local p1=w.Part1 local role=nil
 if p1:FindFirstAncestor("Front")then role="front"elseif p1:FindFirstAncestor("Moons")then role="moons"elseif p1:FindFirstAncestor("Back")then role="back"elseif p1:FindFirstAncestor("spinning diamonds")then role="diamonds"end
 if role then table.insert(whClockHands,{m=w,baseC0=w.C0,role=role,piv=pivotCF,rel=pivotCF:ToObjectSpace(w.C0)})end end end end
-if#wingWelds==0 then
+if#wingWelds==0 and headAnchorPart then
 for _,w in ipairs(exactModel:GetDescendants())do
 if w:IsA("Weld")and w.Name~="AnchorWeld"and w.Part0 and w.Part1 then
 local p1=w.Part1 local p1l=p1.Name:lower()
-if p1:FindFirstAncestor("Butterflies")or p1l:find("butterfly")then
-table.insert(wingWelds,{m=w,baseC0=w.C0,side=(#wingWelds%2==0 and 1 or -1),axis="Z",idx=#wingWelds+1})end end end end
+if(p1l=="leftwing"or p1l=="rightwing")and p1.Parent then
+local hg=p1.Parent:FindFirstChild("Hinge")
+local piv=(hg and hg:IsA("BasePart")and w.Part0==headAnchorPart)and headAnchorPart.CFrame:ToObjectSpace(hg.CFrame)or nil
+table.insert(wingWelds,{m=w,baseC0=w.C0,side=(p1l=="leftwing"and 1 or -1),axis="Z",idx=#wingWelds+1,piv=piv,rel=(piv and piv:ToObjectSpace(w.C0)or nil)})
+elseif p1:FindFirstAncestor("Butterflies")and not p1l:find("hinge")and b64Key~="spring20"then
+table.insert(wingWelds,{m=w,baseC0=w.C0,side=(#wingWelds%2==0 and 1 or -1),axis="Z",idx=#wingWelds+1})
+elseif b64Key=="hal19"and p1l=="ghost"and w.Part0==headAnchorPart then
+table.insert(orbitMotors,{m=w,baseC0=w.C0,dir=1,spd=0.75,bob=true,idx=#orbitMotors+1})
+elseif(b64Key=="starlight23"and p1:FindFirstAncestor("Charms"))or(b64Key=="everfriend24"and p1:FindFirstAncestor("Floating Hearts"))then
+table.insert(orbitMotors,{m=w,baseC0=w.C0,dir=0,spd=0,bob=true,idx=#orbitMotors+1})end end end end
 local fadeParts,rainParts={},{}for _,p in ipairs(exactModel:GetDescendants())do
 if p:IsA("BasePart")and(p.Material==Enum.Material.Neon or p.Name:lower()=="neon"or p.Name:lower():find("glow"))and(p:GetAttribute("RH_OrigTransparency")or p.Transparency)<0.92 and(p:GetAttribute("RH_OrigTransparency")or p.Transparency)>0.02 then
 table.insert(fadeParts,{part=p,baseTr=p:GetAttribute("RH_OrigTransparency")or p.Transparency,ph=#fadeParts*0.7})end end
@@ -2024,9 +2035,12 @@ efFloat.m.C0=efFloat.baseC0*CFrame.new(0,math.sin(elapsed*(efFloat.spd or 1.6))*
 local dy=math.sin(elapsed*bobSpd)*bobAmp
 local rotCF=doHaloSpin and CFrame.Angles(0,elapsed*0.42,0)or CFrame.new()
 for _,bw in ipairs(bobWelds)do if bw.w and bw.w.Parent then if bw.p0IsChar then bw.w.C0=CFrame.new(0,dy,0)*bw.baseC0*rotCF else bw.w.C0=bw.baseC0*CFrame.new(0,dy,0)*rotCF end end end end for _,ww in ipairs(wingWelds)do if ww.m.Parent then
-if ww.axis=="Z"then ww.m.C0=ww.baseC0*CFrame.Angles(0,0,math.sin(elapsed*6.0+(ww.idx or 0)*0.7)*math.rad(22)*ww.side)else ww.m.C0=ww.baseC0*CFrame.Angles(0,math.sin(elapsed*2.4)*math.rad(16)*ww.side,0)end end end
+local ang=(ww.axis=="Z")and(math.sin(elapsed*6.0+(ww.idx or 0)*0.7)*math.rad(28)*ww.side)or(math.sin(elapsed*2.4)*math.rad(16)*ww.side)
+local rCF=(ww.axis=="Z")and CFrame.Angles(0,0,ang)or CFrame.Angles(0,ang,0)
+if ww.piv and ww.rel then ww.m.C0=ww.piv*rCF*ww.rel else ww.m.C0=ww.baseC0*rCF end end end
 for _,om in ipairs(orbitMotors)do if om.m.Parent then
-local rot=CFrame.Angles(0,elapsed*om.spd*om.dir,0)if om.bob then om.m.C0=rot*om.baseC0*CFrame.new(0,math.sin(elapsed*2.2+om.idx*0.9)*0.06,0)else om.m.C0=rot*om.baseC0 end end end
+local rot=(om.spd~=0 and om.dir~=0)and CFrame.Angles(0,elapsed*om.spd*om.dir,0)or CFrame.new()
+if om.bob then om.m.C0=rot*om.baseC0*CFrame.new(0,math.sin(elapsed*2.2+om.idx*0.9)*0.06,0)else om.m.C0=rot*om.baseC0 end end end
 for _,jb in ipairs(jellyBones)do if jb.b and jb.b.Parent then
 if jb.kind=="jelly"then
 local ph=elapsed*2.4-(jb.tier*0.55)+(jb.idx*0.18)
@@ -2444,34 +2458,37 @@ if gui.Name=="Shop"then
 if gui:FindFirstChild("Header")then table.insert(roots,gui.Header)end elseif gui.Name~="RH_Wardrobe_v55"then
 table.insert(roots,gui)end end for _,root in ipairs(roots)do
 for _,d in ipairs(root:GetDescendants())do
-if d:IsA("TextLabel")then
-local nl=d.Name:lower()local pn=d.Parent and d.Parent.Name:lower()or""local fn=d:GetFullName():lower()local tl=(d.Text or""):lower()local isNumTxt=(d.Text or""):gsub("[%s,%+%$]",""):match("^%d+$")~=nil local isLoadTxt=tl:find("loading")~=nil
+if d:IsA("TextLabel")or d:IsA("TextButton")then
+local nl=d.Name:lower()local pn=d.Parent and d.Parent.Name:lower()or""local fn=d:GetFullName():lower()local plain=(d.Text or""):gsub("<[^>]+>","")local tl=plain:lower()local isNumTxt=plain:gsub("[%s,%+%$]",""):match("^%d+$")~=nil local isLoadTxt=tl:find("loading")~=nil
 local isPrice=nl:find("price")or nl:find("cost")or fn:find("scrollingframe")or fn:find("itemtemplate")if not fn:find("rh_wardrobe")and not isPrice then
 if nl:find("diamondamount")or nl:find("diamondcount")or((nl:find("diamond")or pn:find("diamond"))and(isNumTxt or isLoadTxt))then
 table.insert(cachedStatLabels.Diamonds,d)elseif nl:find("candyamount")or nl:find("candycount")or((nl:find("candy")or pn:find("candy"))and(isNumTxt or isLoadTxt))then
 table.insert(cachedStatLabels.Candy,d)elseif nl:find("cashamount")or nl:find("cloudcash")or nl:find("dailyloginrewardscurrency")or((nl:find("cash")or pn:find("cloudcash")or pn:find("cloud cash")or pn:find("dailylogin"))and(isNumTxt or isLoadTxt)and tl~="cloud cash")then
-table.insert(cachedStatLabels.Cash,d)elseif(nl:find("level")or pn:find("level")or fn:find("level")or tl:match("^level%s*%d"))and not fn:find("quality")and not fn:find("volume")and not fn:find("unlock")and not fn:find("lighting")and not fn:find("graphics")and tl~="level"then
+table.insert(cachedStatLabels.Cash,d)elseif(nl:find("level")or nl:find("lvl")or pn:find("level")or fn:find("level")or tl:find("level%s*:?%s*%d")or tl:find("lvl%.?%s*%d"))and not fn:find("quality")and not fn:find("volume")and not fn:find("unlock")and not fn:find("lighting")and not fn:find("graphics")and tl~="level"and(isNumTxt or isLoadTxt or tl:find("level")or tl:find("lvl"))then
 table.insert(cachedStatLabels.Level,d)end end end end end end task.spawn(function()task.wait(0.8)pcall(rebuildStatLabelCache,true)task.wait(2.5)pcall(rebuildStatLabelCache,true)task.wait(5.0)pcall(rebuildStatLabelCache,true)end)local function updateDiamonds(val)if not val or val==""then return end
 rebuildStatLabelCache(#cachedStatLabels.Diamonds==0)local num=tonumber((val:gsub("[^%d]","")))pcall(function()pg.Shop.Header.diamondamount.Text=val end)pcall(function()pg.HUD.Frame.Middle.DiamondsFrame.DiamondAmount.Text=val end)pcall(function()pg.MermaidShopDiamondCount.Frame.DiamondAmount.Text=val end)for _,d in ipairs(cachedStatLabels.Diamonds)do
 if d and d.Parent then pcall(function()d.Text=val end)end end if num then
 pcall(function()local ls=lp:FindFirstChild("leaderstats")if ls and ls:FindFirstChild("Diamonds")then ls.Diamonds.Value=num end end)end end local lastCharLvlTick=0
+local function applyLvlToObj(d,val,rawNumStr)if not d or not d.Parent then return end
+local txt=d.Text or""local plain=txt:gsub("<[^>]+>","")local pl=plain:lower()local nextTxt=nil
+if plain:match("^Grade Level:%s*[%d,]+")then nextTxt=txt:gsub("(Grade Level:%s*)[%d,]+","%1"..rawNumStr,1)
+elseif plain:match("^Level:%s*[%d,]+")then nextTxt=txt:gsub("(Level:%s*)[%d,]+","%1"..rawNumStr,1)
+elseif pl:find("level")and plain:find("%d")then nextTxt=txt:gsub("([Ll][Ee][Vv][Ee][Ll][^%d<>]*)[%d,]+","%1"..val,1)
+elseif pl:find("lvl")and plain:find("%d")then nextTxt=txt:gsub("([Ll][Vv][Ll][^%d<>]*)[%d,]+","%1"..val,1)
+elseif pl:find("loading")then nextTxt="Level "..val
+elseif plain:gsub("[%s,]",""):match("^%d+$")then nextTxt=txt:gsub("[%d,]+",val,1)end
+if nextTxt and nextTxt~=txt then d:SetAttribute("RH_SettingLvl",true);pcall(function()d.Text=nextTxt end);d:SetAttribute("RH_SettingLvl",nil)end
+if not d:GetAttribute("RH_LvlWatch")then d:SetAttribute("RH_LvlWatch",true);d:GetPropertyChangedSignal("Text"):Connect(function()if d:GetAttribute("RH_SettingLvl")then return end local sv=activeSpoofs["Level"]if sv and sv~=""then task.defer(function()applyLvlToObj(d,sv,(sv:gsub("[^%d]","")))end)end end)end end
 local function updateLevel(val)if not val or val==""then return end
 rebuildStatLabelCache(#cachedStatLabels.Level==0)local rawNumStr=val:gsub("[^%d]","")local num=tonumber(rawNumStr)if num then
 pcall(function()local ls=lp:FindFirstChild("leaderstats")if ls and ls:FindFirstChild("Level")then ls.Level.Value=num end end)end for _,d in ipairs(cachedStatLabels.Level)do
-if d and d.Parent then
-local txt=d.Text or""local tl=txt:lower()if txt:match("^Grade Level:%s*[%d,]+")then
-pcall(function()d.Text="Grade Level: "..rawNumStr end)elseif txt:match("^Level:%s*[%d,]+")then
-pcall(function()d.Text="Level: "..rawNumStr end)elseif tl:find("level")and txt:find("%d")then
-pcall(function()d.Text=txt:gsub("[%d,]+",val,1)end)elseif txt:match("^[Ll][Vv][Ll]?%.?%s*[%d,]+")then
-pcall(function()d.Text="Lv. "..val end)elseif tl:find("loading")then
-pcall(function()d.Text="Level "..val end)elseif tonumber(txt:gsub("[^%d]",""))then
-pcall(function()d.Text=val end)end end end if lp.Character and(tick()-lastCharLvlTick)>=10 then lastCharLvlTick=tick()
+applyLvlToObj(d,val,rawNumStr)end
+pcall(function()local hud=pg:FindFirstChild("HUD")if hud then for _,d in ipairs(hud:GetDescendants())do if(d:IsA("TextLabel")or d:IsA("TextButton"))then local pl=(d.Text or""):gsub("<[^>]+>",""):lower()if pl:find("level%s*:?%s*%d")or pl:find("lvl%.?%s*%d")then applyLvlToObj(d,val,rawNumStr)end end end end end)
+if lp.Character and(tick()-lastCharLvlTick)>=2.0 then lastCharLvlTick=tick()
 for _,d in ipairs(lp.Character:GetDescendants())do
 if d:IsA("TextLabel")then
-local nl=d.Name:lower()local txt=d.Text or""if(nl:find("level")or(d.Parent and d.Parent.Name:lower():find("level")))and tonumber(txt:gsub("[^%d]",""))then
-if txt:lower():find("level")then
-pcall(function()d.Text=txt:gsub("[%d,]+",val,1)end)else
-pcall(function()d.Text=val end)end end end end end end local function updateCandy(val)if not val or val==""then return end
+local nl=d.Name:lower()local txt=d.Text or""if(nl:find("level")or(d.Parent and d.Parent.Name:lower():find("level"))or txt:lower():find("level%s*:?%s*%d"))and tonumber(txt:gsub("[^%d]",""))then
+applyLvlToObj(d,val,rawNumStr)end end end end end local function updateCandy(val)if not val or val==""then return end
 rebuildStatLabelCache(#cachedStatLabels.Candy==0)pcall(function()pg.Shop.Header.candyamount.Text=val end)pcall(function()pg.HUD.Frame.HalloweenCandy.CandyAmount.Text=val end)for _,d in ipairs(cachedStatLabels.Candy)do
 if d and d.Parent then pcall(function()d.Text=val end)end end end local function updateCash(val)if not val or val==""then return end
 rebuildStatLabelCache(#cachedStatLabels.Cash==0)for _,d in ipairs(cachedStatLabels.Cash)do
