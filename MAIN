@@ -10,7 +10,7 @@ task.spawn(function()pcall(function()local chh=ReplicatedStorage:WaitForChild("N
 if serverPreviewActive and hh>1.0 then UI.serverHeelHH=hh
 elseif not serverPreviewActive and lp.Character and RHRigColor.hasActiveTargetHipHeight and RHRigColor.hasActiveTargetHipHeight()~=nil then
 task.delay(0.05,function()if lp.Character then RHRigColor.syncHipHeight(lp.Character)end end)end end end)end end)end)local function bindHrpAntiAnchor(char)if not char then return end task.spawn(function()local hrp=char:WaitForChild("HumanoidRootPart",10)if hrp then
-hrp:GetPropertyChangedSignal("Anchored"):Connect(function()if hrp.Anchored then hrp.Anchored=false end end)if hrp.Anchored then hrp.Anchored=false end end local hum=char:WaitForChild("Humanoid",10)if hum then
+hrp:GetPropertyChangedSignal("Anchored"):Connect(function()if hrp.Anchored and not UI.playingHaloWin then hrp.Anchored=false end end)if hrp.Anchored and not UI.playingHaloWin then hrp.Anchored=false end end local hum=char:WaitForChild("Humanoid",10)if hum then
 if RHRigColor.snapshotOrigHipHeight then
 RHRigColor.snapshotOrigHipHeight(char)end if UI.snapshotOrigLegMotors then pcall(UI.snapshotOrigLegMotors,char)end
 hum:GetPropertyChangedSignal("HipHeight"):Connect(function()if not RHRigColor.applyingHipHeight and RHRigColor.hasActiveTargetHipHeight and RHRigColor.hasActiveTargetHipHeight()~=nil then
@@ -56,7 +56,7 @@ if isOverheadTryOnBillboard(d)then suppressGuiObj(p)break end end end)end end
 char.ChildAdded:Connect(checkPart)for _,limbName in ipairs({"Head","UpperTorso","Torso","HumanoidRootPart"})do
 local limb=char:FindFirstChild(limbName)if limb then
 limb.ChildAdded:Connect(checkPart)for _,ch in ipairs(limb:GetChildren())do checkPart(ch)end end end end if lp.Character then pcall(hookCharOverheadTryOn,lp.Character)end
-lp.CharacterAdded:Connect(hookCharOverheadTryOn)local standardBodyParts={HumanoidRootPart=true,Head=true,Torso=true,UpperTorso=true,LowerTorso=true,["Left Arm"]=true,["Right Arm"]=true,["Left Leg"]=true,["Right Leg"]=true,LeftUpperArm=true,LeftLowerArm=true,LeftHand=true,RightUpperArm=true,RightLowerArm=true,RightHand=true,LeftUpperLeg=true,LeftLowerLeg=true,LeftFoot=true,RightUpperLeg=true,RightLowerLeg=true,RightFoot=true}local function releasePlayerMovement()local char=lp.Character
+lp.CharacterAdded:Connect(hookCharOverheadTryOn)local standardBodyParts={HumanoidRootPart=true,Head=true,Torso=true,UpperTorso=true,LowerTorso=true,["Left Arm"]=true,["Right Arm"]=true,["Left Leg"]=true,["Right Leg"]=true,LeftUpperArm=true,LeftLowerArm=true,LeftHand=true,RightUpperArm=true,RightLowerArm=true,RightHand=true,LeftUpperLeg=true,LeftLowerLeg=true,LeftFoot=true,RightUpperLeg=true,RightLowerLeg=true,RightFoot=true}local function releasePlayerMovement()if UI.playingHaloWin then return end local char=lp.Character
 if not char then return end local pp=char.PrimaryPart or char:FindFirstChild("HumanoidRootPart")if pp and pp.Anchored then pp.Anchored=false end local hrp=char:FindFirstChild("HumanoidRootPart")if hrp and hrp.Anchored then hrp.Anchored=false end for _,part in ipairs(char:GetDescendants())do
 if part:IsA("BasePart")and part.Anchored then
 part.Anchored=false end end local hum=char:FindFirstChildOfClass("Humanoid")if hum then
@@ -75,7 +75,7 @@ if c=="PrimaryPart"or c=="Anchored"or c=="ExitTryOnNonWings"then
 isAnchorReset=true
 break
 end end end if isAnchorReset then
-pcall(function()conn:Fire()end)end end end)end pcall(hideTryOnOverlays)end local enforceHiddenBodyParts=nil local function unanchorCharacter()local char=lp.Character
+pcall(function()conn:Fire()end)end end end)end pcall(hideTryOnOverlays)end local enforceHiddenBodyParts=nil local function unanchorCharacter()if UI.playingHaloWin then return end local char=lp.Character
 if not char then return end if not serverPreviewActive then return end local pp=char.PrimaryPart or char:FindFirstChild("HumanoidRootPart")if pp and pp.Anchored then pp.Anchored=false end local hrp=char:FindFirstChild("HumanoidRootPart")if hrp and hrp.Anchored then hrp.Anchored=false end for _,part in ipairs(char:GetChildren())do
 if part:IsA("BasePart")and part.Anchored then
 part.Anchored=false end end local hum=char:FindFirstChildOfClass("Humanoid")if hum then
@@ -108,14 +108,14 @@ tr.Priority=Enum.AnimationPriority.Action
 tr:Play(0.15)activeCustomFlyTrack=tr
 activeCustomFlyAnimId=targetAnim.AnimationId
 end end end local lastUnanchorTick=0 local activePreviewItem=nil
-RunService.Heartbeat:Connect(function()local now=tick()local dt=(serverPreviewActive or activePreviewItem)and 0.15 or 0.5 if now - lastUnanchorTick<dt then return end
+RunService.Heartbeat:Connect(function()if UI.playingHaloWin then return end local now=tick()local dt=(serverPreviewActive or activePreviewItem)and 0.15 or 0.5 if now - lastUnanchorTick<dt then return end
 lastUnanchorTick=now
-unanchorCharacter()if activeCustomFlyAnimId or serverPreviewActive then pcall(updateCustomFlyAnimations)end end)UserInputService.InputBegan:Connect(function(input,gpe)if(serverPreviewActive or activePreviewItem)and(input.UserInputType==Enum.UserInputType.Touch
+unanchorCharacter()if activeCustomFlyAnimId or serverPreviewActive then pcall(updateCustomFlyAnimations)end end)UserInputService.InputBegan:Connect(function(input,gpe)if not UI.playingHaloWin and(serverPreviewActive or activePreviewItem)and(input.UserInputType==Enum.UserInputType.Touch
 or input.KeyCode==Enum.KeyCode.W or input.KeyCode==Enum.KeyCode.A
 or input.KeyCode==Enum.KeyCode.S or input.KeyCode==Enum.KeyCode.D
 or input.KeyCode==Enum.KeyCode.Space)then
 releasePlayerMovement()end end)task.spawn(function()while task.wait(4.0)do
-if serverPreviewActive or activePreviewItem then
+if not UI.playingHaloWin and(serverPreviewActive or activePreviewItem)then
 disableFreezeOnlyConnections()pcall(function()ContextActionService:UnbindAction("FreezeMovement")ContextActionService:UnbindAction("ShopFreeze")ContextActionService:UnbindAction("TryOnFreeze")ContextActionService:UnbindAction("DisableMovement")ContextActionService:UnbindAction("CharacterCreationFreeze")ContextActionService:UnbindAction("TryOnControl")ContextActionService:UnbindAction("ControlsDisabled")ContextActionService:UnbindAction("RH3CutsceneControlsDisabled")end)end end end)local bakedLayersBackup={}local defaultAvatarInstances={}local activeHaloBobConns={}local CUSTOM_RBXM_REGISTRY=nil local findItemImage=nil
 local setStatusRef=nil local equipItemRef=nil local equipCustomRbxmItemRef=nil local findCustomRbxmSpecRef=nil local notifyToastRef=nil local previewBeforeSet={}local startPreviewRef=nil local confirmCloneRef=nil local updateInspBtnRef=nil local hideCustomToggleBarRef=nil local restoreUnhiddenBodyParts=nil
 local hiddenBodyPartsBySlot={}local HELPER_TRANSPARENT_PARTS={Head=true,HaloHead=true,VPFCam=true,UpperTorso=true,LowerTorso=true,Torso=true,LeftHand=true,RightHand=true,LeftLowerArm=true,RightLowerArm=true,LeftUpperArm=true,RightUpperArm=true,LeftUpperLeg=true,RightUpperLeg=true,LeftLowerLeg=true,RightLowerLeg=true,LeftFoot=true,RightFoot=true,Middle=true,Scalp=true,StationaryHaloBase=true,FakeHead=true,Track=true,Pivot=true,RotationalOrigin=true,clickboxhelper=true,__HaloMotionRoot_Everfriend2026Float=true,HumanoidRootPart=true,LowerTorsoCR=true,LeftUpperLegCR=true,LeftLowerLegCR=true,LeftFootCR=true,NoColor=true}local function getBakedClosetName()return"RH_BakedCloset_"..tostring(lp.UserId)end
@@ -2563,16 +2563,21 @@ if not(meta and bkey)then return end
 UI.playingHaloWin=true;winPickerF.Visible=false;Main.Visible=false;updateToggleBtnState()
 task.spawn(function()
 local cam=workspace.CurrentCamera local origType,origFOV=cam.CameraType,cam.FieldOfView
-local spawnedFX={} local activeSounds={} local fgTracks={} local plrPoseTrack=nil local dofFX=nil local origCharCF=nil
+local cs={fx={},snds={},fgTr={},muted={},bInfo=nil,poseTr=nil,dof=nil,origCF=nil,origCamRel=nil,lockConn=nil,activeTw=nil}
+task.spawn(function()cs.bInfo=lookupOfficialHaloBadge(it.name or canon)end)
 local flashGui=Instance.new("ScreenGui");flashGui.Name="RH_WinCutsceneFX";flashGui.IgnoreGuiInset=true;flashGui.DisplayOrder=1200;flashGui.Parent=pg
 local flashF=Instance.new("Frame");flashF.Size=UDim2.new(1,0,1,0);flashF.BackgroundColor3=Color3.new(1,1,1);flashF.BackgroundTransparency=1;flashF.BorderSizePixel=0;flashF.Parent=flashGui
 local hidePlrEv=pg:FindFirstChild("CharacterCreation")and pg.CharacterCreation:FindFirstChild("HidePlayers",true)
+local fcForbidEv=pg:FindFirstChild("CustomFreecam")and pg.CustomFreecam:FindFirstChild("SetFreecamForbidden")
+local hudSlideEv=pg:FindFirstChild("HUD")and pg.HUD:FindFirstChild("Center")and pg.HUD.Center:FindFirstChild("ForceSlide")
 local plrCtrl=nil pcall(function()plrCtrl=require(lp.PlayerScripts:WaitForChild("PlayerModule",2)):GetControls()end)
 pcall(function()if plrCtrl then plrCtrl:Disable()end end)
+pcall(function()if fcForbidEv and fcForbidEv:IsA("BindableEvent")then fcForbidEv:Fire(true)end end)
 pcall(function()if hidePlrEv and hidePlrEv:IsA("BindableEvent")then hidePlrEv:Fire(true)end end)
+pcall(function()if hudSlideEv and hudSlideEv:IsA("BindableEvent")then hudSlideEv:Fire(false)end end)
 pcall(function()
 local char=lp.Character local hrp=char and char:FindFirstChild("HumanoidRootPart")local hd=char and char:FindFirstChild("Head")if not(char and hrp and hd)then return end
-origCharCF=hrp.CFrame
+cs.origCF=hrp.CFrame;cs.origCamRel=hrp.CFrame:ToObjectSpace(cam.CFrame)
 local ts=game:GetService("TweenService")
 local fnt=workspace:FindFirstChild("Fountain")or workspace:FindFirstChild("Fountain",true)
 local fg=fnt and(fnt:FindFirstChild("FountainGirl")or fnt:FindFirstChild("FountainGirl",true))
@@ -2584,7 +2589,7 @@ local origFaceTr=fgFaceObj and fgFaceObj.Transparency or nil
 local fgBase=fnt and(fnt:FindFirstChild("FountainGirlBase")or fnt:FindFirstChild("FountainGirlBase",true))
 local spinM=fgBase and fgBase:FindFirstChild("SpinMotor",true)
 local pmFnt=fnt and(fnt:FindFirstChild("PersistentModel")or fnt:FindFirstChild("PersistentModel",true))
-local csPos=(pmFnt and pmFnt:FindFirstChild("CutscenePositions"))or(fnt and fnt:FindFirstChild("CutscenePositions",true))
+local csPos=(pmFnt and pmFnt:FindFirstChild("CutscenePositions"))or(fnt and fnt:FindFirstChild("CutscenePositions",true))or workspace:FindFirstChild("CutscenePositions",true)
 local csChar=csPos and csPos:FindFirstChild("Character")
 local csCam=csPos and csPos:FindFirstChild("Camera")
 local fnNet=ReplicatedStorage:FindFirstChild("FountainNetworkV4")or ReplicatedStorage:FindFirstChild("Fountain")
@@ -2593,6 +2598,8 @@ local animsF=cAssets and cAssets:FindFirstChild("Animations")
 local fCutMod=pg:FindFirstChild("FountainHaloCutscene",true)
 local fRoot=(fCutMod and fCutMod:FindFirstAncestorWhichIsA("ScreenGui"))or pg:FindFirstChild("FountainGuiV4")or pg:FindFirstChild("FountainGui")
 if not fRoot then for _,g in ipairs(pg:GetChildren())do if g:IsA("ScreenGui")and g.Name:lower():find("fountain")then fRoot=g break end end end
+local fSeason=fRoot and fRoot:GetAttribute("FountainSeason")
+local fTitle=(fSeason=="Christmas")and"Crystal Fountain"or((fSeason=="Halloween")and"Nightmare Fountain"or"Dream Fountain")
 local chgFaceEv=fCutMod and fCutMod:FindFirstChild("ChangeFountainGirlFace",true)
 local musicMod=(fCutMod and fCutMod.Parent and fCutMod.Parent:FindFirstChild("Music"))or(fRoot and fRoot:FindFirstChild("Music",true))
 local dlgF=fCutMod and fCutMod:FindFirstChild("Dialog",true)
@@ -2605,123 +2612,154 @@ local npcMod=npcModObj and(select(2,pcall(require,npcModObj)))or nil
 local convEnded=npcDlgGui and npcDlgGui:FindFirstChild("ConversationEnded")
 local shakerModObj=ReplicatedStorage:FindFirstChild("RHCutscenes")and ReplicatedStorage.RHCutscenes:FindFirstChild("CameraShaker")
 local shakerMod=shakerModObj and(select(2,pcall(require,shakerModObj)))or nil
-local function playMus(nm,on)if not musicMod then return end local okM,mFn=pcall(require,musicMod)if okM and type(mFn)=="function"then pcall(mFn,nm,on)return end for _,s in ipairs(musicMod:GetChildren())do if s:IsA("Sound")and s.Name==nm then if on then local c=s:Clone();c.Parent=flashGui;c:Play();table.insert(activeSounds,c)end end end end
-local function playFGAnim(nm,fadeT)if not(fgAnim and animsF)then return nil end local an=animsF:FindFirstChild(nm)if not(an and an:IsA("Animation"))then return nil end local okT,tr=pcall(function()local t=fgAnim:LoadAnimation(an);pcall(function()t.Priority=Enum.AnimationPriority.Action4 end)t:Play(fadeT or 0.5);return t end)if okT and tr then table.insert(fgTracks,tr);return tr end return nil end
+local function playMus(nm,on)if not musicMod then return end local okM,mFn=pcall(require,musicMod)if okM and type(mFn)=="function"then pcall(mFn,nm,on)return end for _,s in ipairs(musicMod:GetChildren())do if s:IsA("Sound")and s.Name==nm then if on then local c=s:Clone();c.Parent=flashGui;c:Play();table.insert(cs.snds,c)end end end end
+local function playFGAnim(nm,fadeT)if not(fgAnim and animsF)then return nil end local an=animsF:FindFirstChild(nm)if not(an and an:IsA("Animation"))then return nil end local okT,tr=pcall(function()local t=fgAnim:LoadAnimation(an);pcall(function()t.Priority=Enum.AnimationPriority.Action4 end)t:Play(fadeT or 0.5);return t end)if okT and tr then table.insert(cs.fgTr,tr);return tr end return nil end
 local function setFGFace(k)if chgFaceEv and chgFaceEv:IsA("BindableEvent")then pcall(function()chgFaceEv:Fire(k)end)end if fgFaceObj and type(fFaces)=="table"and type(fFaces[k])=="string"and fFaces[k]~=""then pcall(function()fgFaceObj.Transparency=0;fgFaceObj.Texture=fFaces[k]end)end end
-local function setDepth(props)pcall(function()local lt=game:GetService("Lighting")if not props then if dofFX and dofFX.Parent then dofFX:Destroy()end dofFX=nil return end if not(dofFX and dofFX.Parent)then dofFX=Instance.new("DepthOfFieldEffect");dofFX.Name="RH_HaloCutscene_DoF";dofFX.Parent=lt end for k,v in pairs(props)do dofFX[k]=v end end)end
+local function setDepth(props,dur)pcall(function()local lt=game:GetService("Lighting")if not props then if cs.dof and cs.dof.Parent then cs.dof:Destroy()end cs.dof=nil return end if not(cs.dof and cs.dof.Parent)then cs.dof=Instance.new("DepthOfFieldEffect");cs.dof.Name="RH_HaloCutscene_DoF";cs.dof.Parent=lt end if dur and dur>0 then ts:Create(cs.dof,TweenInfo.new(dur,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),props):Play()else for k,v in pairs(props)do cs.dof[k]=v end end end)end
+local function muteAmbient(on)pcall(function()if on then local list={}
+for _,nm in ipairs({"ClockTowerDong","ClockTowerChime"})do local s=workspace:FindFirstChild(nm)if s and s:IsA("Sound")then table.insert(list,s)end end
+local ls=workspace:FindFirstChild("LightingAndSoundChanging")local sF=ls and ls:FindFirstChild("Sound")if sF then for _,d in ipairs(sF:GetDescendants())do if d:IsA("Sound")then table.insert(list,d)end end end
+local ct=workspace:FindFirstChild("ClockTower")if ct then for _,sub in ipairs({"BellSounds","SoundPart"})do local f=ct:FindFirstChild(sub)if f then for _,d in ipairs(f:GetChildren())do if d:IsA("Sound")then table.insert(list,d)end end end end end
+for _,s in ipairs(list)do if cs.muted[s]==nil then cs.muted[s]=s.Volume;ts:Create(s,TweenInfo.new(0.5),{Volume=0}):Play()end end
+else for s,v in pairs(cs.muted)do if s and s.Parent then ts:Create(s,TweenInfo.new(0.5),{Volume=v}):Play()end end cs.muted={} end end)end
 local function camPt(nm)local o=(csCam and csCam:FindFirstChild(nm))or(csChar and csChar:FindFirstChild(nm))or(fnt and fnt:FindFirstChild(nm,true))return(o and o:IsA("BasePart"))and o.CFrame or nil end
-local activeCamTw=nil
-local function cancelCamTw()if activeCamTw then pcall(function()activeCamTw:Cancel();activeCamTw:Destroy()end)activeCamTw=nil end end
-local function moveCam(c1,c2,dur,fov)cancelCamTw();cam.CameraType=Enum.CameraType.Scriptable;if fov then cam.FieldOfView=fov end if c1 then cam.CFrame=c1 end if c2 and dur and dur>0 then activeCamTw=ts:Create(cam,TweenInfo.new(dur,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{CFrame=c2});activeCamTw:Play()end end
+local function cancelCamTw()if cs.activeTw then pcall(function()cs.activeTw:Cancel();cs.activeTw:Destroy()end)cs.activeTw=nil end end
+local function moveCam(c1,c2,dur,fov)cancelCamTw();cam.CameraType=Enum.CameraType.Scriptable;if fov then cam.FieldOfView=fov end if c1 then cam.CFrame=c1 end if c2 and dur and dur>0 then cs.activeTw=ts:Create(cam,TweenInfo.new(dur,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{CFrame=c2});cs.activeTw:Play()end end
 local function shakeCam(sec)cancelCamTw();local baseC=cam.CFrame if shakerMod and shakerMod.new then local sh=shakerMod.new(Enum.RenderPriority.Camera.Value,function(cf)cam.CFrame=baseC*cf end);sh:Start();sh:Shake(shakerMod.Presets.Earthquake);task.wait(sec);sh:Stop()else local tS=tick()while tick()-tS<sec do cam.CFrame=baseC*CFrame.new((math.random()-0.5)*0.35,(math.random()-0.5)*0.35,0);RunService.RenderStepped:Wait()end cam.CFrame=baseC end end
-ts:Create(flashF,TweenInfo.new(0.8,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=0}):Play()
-task.wait(1.0)
+pcall(function()local ghc=fnNet and fnNet:FindFirstChild("GetHaloColor")if ghc and ghc:IsA("RemoteFunction")then local c=ghc:InvokeServer()if typeof(c)=="Color3"then flashF.BackgroundColor3=c end end end)
+ts:Create(flashF,TweenInfo.new(1.0,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=0}):Play()
+task.wait(1.05)
 local pan1,pan2,far1,far2,sBeamC,handsC,hFloatC,cv1,cv2,haloPosC=camPt("CastlePan_1"),camPt("CastlePan_2"),camPt("FountainGirl_Far_1"),camPt("FountainGirl_Far_2"),camPt("FountainGirl_ScepterBeam"),camPt("FountainGirl_Hands"),camPt("FountainGirl_HaloFloat1"),camPt("CharacterView_1"),camPt("CharacterView_2"),camPt("HaloPosition")
-local floatSpot=csChar and(csChar:FindFirstChild("CharacterFloatPosition")or csChar:FindFirstChild("CharacterFloatPosition",true))
-local resetSpot=csChar and(csChar:FindFirstChild("ResetSpot")or csChar:FindFirstChild("ResetSpot",true))
+local floatSpot=(csChar and(csChar:FindFirstChild("CharacterFloatPosition")or csChar:FindFirstChild("CharacterFloatPosition",true)))or workspace:FindFirstChild("CharacterFloatPosition",true)
+local resetSpot=(csChar and(csChar:FindFirstChild("ResetSpot")or csChar:FindFirstChild("ResetSpot",true)))or workspace:FindFirstChild("ResetSpot",true)
 local pHum=char:FindFirstChildOfClass("Humanoid")
 local footOff=(pHum and pHum.HipHeight or 2)+hrp.Size.Y*0.5
 local charFloatCF=(floatSpot and floatSpot:IsA("BasePart"))and floatSpot.CFrame or nil
 if not charFloatCF and cv1 then
 local tP=cv1.Position+cv1.LookVector*14
 charFloatCF=CFrame.lookAt(Vector3.new(tP.X,cv1.Position.Y-1.45,tP.Z),Vector3.new(cv1.Position.X,cv1.Position.Y-1.45,cv1.Position.Z))end
-local wasAnchored=hrp.Anchored
 local function teleToCutsceneSpot()
 if charFloatCF and hrp and hrp.Parent then
-pcall(function()hrp.Anchored=true;hrp.AssemblyLinearVelocity=Vector3.zero;hrp.AssemblyAngularVelocity=Vector3.zero;hrp.CFrame=charFloatCF end)
+pcall(function()if pHum then pHum.Sit=false end
+for _,bm in ipairs(hrp:GetChildren())do if bm:IsA("BodyMover")or bm:IsA("LinearVelocity")or bm:IsA("AlignPosition")or bm:IsA("AlignOrientation")then pcall(function()bm:Destroy()end)end end
+char:PivotTo(charFloatCF);hrp.CFrame=charFloatCF;hrp.AssemblyLinearVelocity=Vector3.zero;hrp.AssemblyAngularVelocity=Vector3.zero;hrp.Anchored=true end)
+if cs.lockConn then pcall(function()cs.lockConn:Disconnect()end)end
+cs.lockConn=RunService.Heartbeat:Connect(function()if hrp and hrp.Parent and charFloatCF then hrp.Anchored=true;hrp.AssemblyLinearVelocity=Vector3.zero;hrp.AssemblyAngularVelocity=Vector3.zero;if(hrp.Position-charFloatCF.Position).Magnitude>0.05 then char:PivotTo(charFloatCF)else hrp.CFrame=charFloatCF end end end)
 pcall(function()local pAnim=pHum and(pHum:FindFirstChildOfClass("Animator")or Instance.new("Animator",pHum))if pAnim then
+for _,tr in ipairs(pAnim:GetPlayingAnimationTracks())do pcall(function()tr:Stop(0.1)end)end
 local poseAn=(animsF and animsF:FindFirstChild("PlayerPose_Regular"))or nil
 if not poseAn then poseAn=Instance.new("Animation");poseAn.AnimationId="rbxassetid://13013456558"end
-plrPoseTrack=pAnim:LoadAnimation(poseAn);pcall(function()plrPoseTrack.Priority=Enum.AnimationPriority.Action4 end)plrPoseTrack.Looped=true;plrPoseTrack:Play(0.2)end end)
-pcall(function()local gt=cAssets and cAssets:FindFirstChild("GlowTemplates")local cg=gt and gt:FindFirstChild("Character")if cg then local cl=cg:Clone();cl.Parent=hrp;table.insert(spawnedFX,cl)end end)end end
-local bInfo=lookupOfficialHaloBadge(it.name or canon)
+cs.poseTr=pAnim:LoadAnimation(poseAn);pcall(function()cs.poseTr.Priority=Enum.AnimationPriority.Action4 end)cs.poseTr.Looped=true;cs.poseTr:Play(0.2)end end)
+pcall(function()local gt=cAssets and cAssets:FindFirstChild("GlowTemplates")local cg=gt and gt:FindFirstChild("Character")if cg then local cl=cg:Clone();cl.Parent=hrp;table.insert(cs.fx,cl)end end)end end
 if fg and fg.PrimaryPart and cAssets and far1 and far2 then
 playMus("FountainSong",false)
 teleToCutsceneSpot()
+task.wait(0.8)
 if pan1 and pan2 then
-ts:Create(flashF,TweenInfo.new(1.6,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=1}):Play()
-moveCam(pan1,pan2,4.8,60);task.wait(4.3)
-ts:Create(flashF,TweenInfo.new(0.9,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=0}):Play()
-task.wait(1.1)end
+ts:Create(flashF,TweenInfo.new(2.0,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=1}):Play()
+moveCam(pan1,pan2,5.0,60);task.wait(4.5)
+muteAmbient(true)
+flashF.BackgroundColor3=Color3.new(1,1,1)
+ts:Create(flashF,TweenInfo.new(1.0,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=0}):Play()
+task.wait(1.25)
+else muteAmbient(true);flashF.BackgroundColor3=Color3.new(1,1,1)end
 playMus("Cutscene1",true)
+task.wait(0.5)
 ts:Create(flashF,TweenInfo.new(1.0,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=1}):Play()
 setDepth({FarIntensity=1,FocusDistance=0,InFocusRadius=20,NearIntensity=0})
 moveCam(far1,far2,3,60)
 task.wait(2.0)
 if spinM and spinM:IsA("Motor")then pcall(function()spinM.DesiredAngle=1e6;ts:Create(spinM,TweenInfo.new(5,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{MaxVelocity=0.25}):Play()end)end
-task.wait(1.5)
+task.wait(2.0)
 playFGAnim("ScepterShoot",2.8)
 task.wait(1.0)
 local fgGlow=cAssets:FindFirstChild("FountainGirlGlow")local gInst=nil
-if fgGlow then gInst=fgGlow:Clone();gInst.Parent=fg;pcall(function()gInst.Position=fg.PrimaryPart.Position end)table.insert(spawnedFX,gInst)local gi=gInst:FindFirstChild("Glow",true)if gi then ts:Create(gi,TweenInfo.new(3,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{ImageTransparency=0}):Play()end end
-shakeCam(2.8)
+if fgGlow then gInst=fgGlow:Clone();gInst.Parent=fg;pcall(function()gInst.Position=fg.PrimaryPart.Position end)table.insert(cs.fx,gInst)local gi=gInst:FindFirstChild("Glow",true)if gi then ts:Create(gi,TweenInfo.new(3,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{ImageTransparency=0}):Play()end end
+shakeCam(3.0)
 local sBeam=cAssets:FindFirstChild("ScepterBeam")local sbInst=nil
-if sBeam then sbInst=sBeam:Clone();sbInst.Parent=fg;table.insert(spawnedFX,sbInst)pcall(function()sbInst.CFrame=CFrame.new(fg.PrimaryPart.Position.X,fg.Head.Position.Y+0.3,fg.PrimaryPart.Position.Z);sbInst.LightBeam.End.Position=Vector3.new(0,0,0);ts:Create(sbInst.LightBeam.End,TweenInfo.new(1,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Position=Vector3.new(0,250,0)}):Play();ts:Create(sbInst.LightBeam.Beam,TweenInfo.new(1,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Width1=10}):Play()end)end
+if sBeam then sbInst=sBeam:Clone();sbInst.Parent=fg;table.insert(cs.fx,sbInst)pcall(function()sbInst.CFrame=CFrame.new(fg.PrimaryPart.Position.X,fg.Head.Position.Y+0.3,fg.PrimaryPart.Position.Z);sbInst.LightBeam.End.Position=Vector3.new(0,0,0);ts:Create(sbInst.LightBeam.End,TweenInfo.new(1,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Position=Vector3.new(0,250,0)}):Play();ts:Create(sbInst.LightBeam.Beam,TweenInfo.new(1,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Width1=10}):Play()end)end
 task.wait(0.2)
 if sBeamC then moveCam(nil,sBeamC,0.8,60)end
 task.wait(0.5)
 ts:Create(flashF,TweenInfo.new(0.5,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=0}):Play()
 task.wait(1.0)
 if spinM and spinM:IsA("Motor")then pcall(function()spinM.MaxVelocity=0;spinM.DesiredAngle=0;spinM.CurrentAngle=0 end)end
-for _,t in ipairs(fgTracks)do pcall(function()t:Stop(0)end)end fgTracks={}
+for _,t in ipairs(cs.fgTr)do pcall(function()t:Stop(0)end)end cs.fgTr={}
 playFGAnim("Hold",0)
 setFGFace("Closed")
 if gInst then pcall(function()gInst:Destroy()end)end
 local crys=cAssets:FindFirstChild("Crystal")local cInst=nil
-if crys and haloPosC then cInst=crys:Clone();cInst.Parent=fg;table.insert(spawnedFX,cInst)pcall(function()local topP=(sbInst and sbInst:FindFirstChild("LightBeam")and sbInst.LightBeam:FindFirstChild("End"))and sbInst.LightBeam.End.WorldCFrame.Position or(fg.PrimaryPart.Position+Vector3.new(0,80,0));cInst.Position=topP;ts:Create(cInst,TweenInfo.new(6,Enum.EasingStyle.Cubic,Enum.EasingDirection.Out),{CFrame=haloPosC}):Play()end)end
+if crys and haloPosC then cInst=crys:Clone();cInst.Parent=fg;table.insert(cs.fx,cInst)pcall(function()local topP=(sbInst and sbInst:FindFirstChild("LightBeam")and sbInst.LightBeam:FindFirstChild("End"))and sbInst.LightBeam.End.WorldCFrame.Position or(fg.PrimaryPart.Position+Vector3.new(0,80,0));cInst.Position=topP;ts:Create(cInst,TweenInfo.new(6,Enum.EasingStyle.Cubic,Enum.EasingDirection.Out),{CFrame=haloPosC}):Play()end)end
 if sbInst then pcall(function()sbInst:Destroy()end)end
 playMus("Cutscene1",false);playMus("WinningHalo",true)
-ts:Create(flashF,TweenInfo.new(4.5,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=1}):Play()
+ts:Create(flashF,TweenInfo.new(5.0,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=1}):Play()
 task.wait(2.25)
 moveCam(nil,far2,3,60)
 task.wait(3.2)
 setFGFace("HalfOpen");task.wait(0.8);setFGFace("Closed");task.wait(0.15);setFGFace("HalfOpen");task.wait(0.15);setFGFace("Closed");task.wait(0.4);setFGFace("HalfOpen");task.wait(0.1);setFGFace("Open")
 local d1=dlgF and dlgF:FindFirstChild("1")
 if npcMod and d1 and d1:FindFirstChild("Before")then
-if fRoot and fRoot:GetAttribute("FountainSeason")then pcall(function()npcMod:ApplySeasonal(fRoot:GetAttribute("FountainSeason"),true)end)end
+if fSeason then pcall(function()npcMod:ApplySeasonal(fSeason,true)end)end
 local okB,befData=pcall(require,d1.Before)if okB and befData then pcall(function()npcMod:BeginConversation(befData,"FadeIn")end)if convEnded and convEnded:IsA("BindableEvent")then convEnded.Event:Wait()else task.wait(4)end end end
 playMus("WinningHalo",false)
 local cbInst=nil
-pcall(function()local cb=cAssets:FindFirstChild("CrystalBeams")if cb and haloPosC then cbInst=cb:Clone();cbInst.CFrame=haloPosC;cbInst.Parent=fg;table.insert(spawnedFX,cbInst)local cs=cbInst:FindFirstChild("CrystalCracking")if cs and cs:IsA("Sound")then cs:Play()end local bt=cbInst:FindFirstChild("BeamTemplate")if bt then for bi=1,6 do local bCl=bt:Clone();bCl.Parent=cbInst;local en=bCl:FindFirstChild("End")if en then en.Position=Vector3.new(math.cos(bi*1.05)*12,math.sin(bi*1.7)*8,math.sin(bi*1.05)*12)end end end end end)
+pcall(function()local cb=cAssets:FindFirstChild("CrystalBeams")if cb and haloPosC then cbInst=cb:Clone();cbInst.CFrame=haloPosC;cbInst.Parent=fg;table.insert(cs.fx,cbInst)local csS=cbInst:FindFirstChild("CrystalCracking")if csS and csS:IsA("Sound")then csS:Play()end local bt=cbInst:FindFirstChild("BeamTemplate")if bt then for bi=1,6 do local bCl=bt:Clone();bCl.Parent=cbInst;local en=bCl:FindFirstChild("End")if en then en.Position=Vector3.new(math.cos(bi*1.05)*12,math.sin(bi*1.7)*8,math.sin(bi*1.05)*12)end end end end end)
 if handsC then moveCam(nil,handsC,1,60);task.wait(1)end
 setFGFace("Closed");shakeCam(1.8)
 ts:Create(flashF,TweenInfo.new(0.6,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=0}):Play()
-task.wait(1.1)
+task.wait(1.2)
 if cbInst then pcall(function()cbInst:Destroy()end)end
 if cInst then pcall(function()cInst:Destroy()end)end
-playFGAnim("Give",2)else teleToCutsceneSpot();playMus("Cutscene1",true)end
+playFGAnim("Give",2)else flashF.BackgroundColor3=Color3.new(1,1,1);teleToCutsceneSpot();playMus("Cutscene1",true)end
 local propMdl=loadExactRbxmModel(bkey,1)
+local propParts={}
 if propMdl then
 if UI.applyDefaultCycles then pcall(UI.applyDefaultCycles,propMdl)end
-local glowPart=nil
-for _,d in ipairs(propMdl:GetDescendants())do if d:IsA("BasePart")then d.Anchored=true;d.CanCollide=false;local dl=d.Name:lower()if HELPER_TRANSPARENT_PARTS[d.Name]or d.Name=="VPFCam"or dl=="coloredleg"or dl:find("dummy")or dl:find("headmesh")then d.Transparency=1 for _,dc in ipairs(d:GetChildren())do if dc:IsA("Decal")or dc:IsA("Texture")then pcall(function()dc:Destroy()end)end end elseif not glowPart then glowPart=d end elseif d:IsA("Script")or d:IsA("LocalScript")then d:Destroy()end end
+local hdAnchor=nil local glowPart=nil
+for _,d in ipairs(propMdl:GetDescendants())do
+if d:IsA("BasePart")then d.Anchored=true;d.CanCollide=false;local dl=d.Name:lower()
+if d.Name=="Head"or d.Name=="HaloHead"or d.Name=="FakeHead"then hdAnchor=hdAnchor or d end
+if HELPER_TRANSPARENT_PARTS[d.Name]or d.Name=="VPFCam"or dl=="coloredleg"or dl:find("dummy")or dl:find("headmesh")then
+d.Transparency=1 for _,dc in ipairs(d:GetChildren())do if dc:IsA("Decal")or dc:IsA("Texture")then pcall(function()dc:Destroy()end)end end
+elseif not glowPart then glowPart=d end
+elseif d:IsA("Script")or d:IsA("LocalScript")then d:Destroy()end end
 pcall(function()local gt=cAssets and cAssets:FindFirstChild("GlowTemplates")local hg=gt and gt:FindFirstChild("Halo")if hg and glowPart then local cl=hg:Clone();cl.Parent=glowPart end end)
-propMdl.Parent=workspace;table.insert(spawnedFX,propMdl)end
-local startPos=(haloPosC and haloPosC.Position)or(fnt and fnt:GetPivot().Position+Vector3.new(0,10,0))or(hd.Position+Vector3.new(0,11,0))
-local propParts={}if propMdl then local piv=propMdl:GetPivot()for _,d in ipairs(propMdl:GetDescendants())do if d:IsA("BasePart")then table.insert(propParts,{p=d,rel=piv:ToObjectSpace(d.CFrame)})end end end
+propMdl.Parent=workspace;table.insert(cs.fx,propMdl)
+local pivCF=(hdAnchor and hdAnchor.CFrame)or propMdl:GetPivot()
+for _,d in ipairs(propMdl:GetDescendants())do if d:IsA("BasePart")then
+local isHeadPart=true if hdAnchor and(d.Position-hdAnchor.Position).Magnitude>4.5 then isHeadPart=false;d.Transparency=1 end
+if isHeadPart then table.insert(propParts,{p=d,rel=pivCF:ToObjectSpace(d.CFrame)})end end end end
+local startCF=haloPosC or(fnt and CFrame.new(fnt:GetPivot().Position+Vector3.new(0,10,0)))or CFrame.new(hd.Position+Vector3.new(0,11,0))
 cancelCamTw()
 cam.CameraType=Enum.CameraType.Scriptable;cam.FieldOfView=60
 local dur=4.5 local stT=tick()
 RunService:BindToRenderStep("RH_FollowHaloCam",Enum.RenderPriority.Camera.Value-1,function()
 local a=math.clamp((tick()-stT)/dur,0,1)
 local e=ts:GetValue(a,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut)
-local endP=hd and hd.Parent and(hd.Position+Vector3.new(0,1.2,0))or(startPos+Vector3.new(0,1.2,0))
-local midP=startPos:Lerp(endP,0.5)+Vector3.new(0,10,0)
-local curP=startPos:Lerp(midP,e):Lerp(midP:Lerp(endP,e),e)
-local hCF=CFrame.new(curP)*CFrame.Angles(0,a*math.pi*4,0)
+local endCF=(hd and hd.Parent)and hd.CFrame or(startCF*CFrame.new(0,1.2,0))
+local midCF=startCF:Lerp(endCF,0.5)+Vector3.new(0,10,0)
+local curCF=startCF:Lerp(midCF,e):Lerp(midCF:Lerp(endCF,e),e)
+local spinCF=CFrame.Angles(0,(1-e)*a*math.pi*4,0)
+local hCF=CFrame.new(curCF.Position)*(curCF-curCF.Position)*spinCF
 for _,pp in ipairs(propParts)do if pp.p.Parent then pp.p.CFrame=hCF*pp.rel end end
+local focusP=curCF.Position+Vector3.new(0,1.0,0)
 local camPos=hFloatC and hFloatC.Position or((hrp.CFrame*CFrame.new(math.sin(a*1.6)*3.2,2.4+(1-e)*3,-9+e*2.5)).Position)
-if(camPos-curP).Magnitude>0.1 then
-cam.CFrame=CFrame.lookAt(camPos,curP)
-setDepth({FarIntensity=1,InFocusRadius=5,NearIntensity=1,FocusDistance=(camPos-curP).Magnitude})end end)
+if(camPos-focusP).Magnitude>0.1 then
+cam.CFrame=CFrame.lookAt(camPos,focusP)
+setDepth({FarIntensity=1,InFocusRadius=5,NearIntensity=1,FocusDistance=(camPos-focusP).Magnitude})end end)
 task.delay(0.5,function()ts:Create(flashF,TweenInfo.new(0.6,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=1}):Play()end)
 task.wait(dur)
 pcall(function()RunService:UnbindFromRenderStep("RH_FollowHaloCam")end)
 if propMdl then pcall(function()propMdl:Destroy()end)end
 if equipCustomRbxmItemRef then pcall(equipCustomRbxmItemRef,it,meta,canon or it.name,bkey,false,1)end
-local bTitle=(bInfo and bInfo.name)or tostring(it.name or canon)
-local bIcon=(bInfo and bInfo.icon)or((it.img and it.img~="")and it.img or"rbxassetid://206410289")
+local winNm=tostring(it.name or canon)
+local bTitle=(cs.bInfo and cs.bInfo.name)or winNm
+local bIcon=(cs.bInfo and cs.bInfo.icon)or((it.img and it.img~="")and it.img or"rbxassetid://206410289")
 pcall(function()game:GetService("StarterGui"):SetCore("SendNotification",{Title="Badge Awarded!",Text=lp.Name..' won Royale High\'s "'..bTitle..'" award!',Icon=bIcon,Duration=8})end)
+pcall(function()local msg=string.format("[%s] won %s from the %s!",lp.DisplayName or lp.Name,winNm,fTitle)
+local tcs=game:GetService("TextChatService")local tc=tcs and tcs:FindFirstChild("TextChannels")local sysCh=tc and tc:FindFirstChild("RBXSystem")
+if sysCh and sysCh.DisplaySystemMessage then sysCh:DisplaySystemMessage('<font color="#FFD86B"><b>'..msg..'</b></font>')
+else game:GetService("StarterGui"):SetCore("ChatMakeSystemMessage",{Text=msg,Color=Color3.fromRGB(255,216,107),Font=Enum.Font.GothamBold})end end)
 task.wait(1.0)
 setDepth({FarIntensity=0,FocusDistance=20,InFocusRadius=25,NearIntensity=0})
 if cv1 and cv2 then
@@ -2740,25 +2778,31 @@ if far2 then moveCam(far2,nil,0,60)end setDepth({FarIntensity=1,FocusDistance=0,
 task.wait(0.5)playMus("WinningHalo",true)
 ts:Create(flashF,TweenInfo.new(1.0,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{BackgroundTransparency=1}):Play()
 task.wait(1.0)
-for _,t in ipairs(fgTracks)do pcall(function()t:Stop(1.5)end)end fgTracks={}
+for _,t in ipairs(cs.fgTr)do pcall(function()t:Stop(1.5)end)end cs.fgTr={}
 playFGAnim("Hold",1.5);task.wait(0.3)
 local okA,aftData=pcall(require,d1.After)if okA and aftData then pcall(function()npcMod:BeginConversation(aftData,"FadeIn")end)if convEnded and convEnded:IsA("BindableEvent")then convEnded.Event:Wait()else task.wait(3)end end
 playMus("WinningHalo",false);playMus("Cutscene2",true)
-for _,t in ipairs(fgTracks)do pcall(function()t:Stop(5)end)end fgTracks={}
-playFGAnim("Idle",5)
+for _,t in ipairs(cs.fgTr)do pcall(function()t:Stop(6)end)end cs.fgTr={}
+playFGAnim("Idle",6)
 setFGFace("Open");task.wait(0.1);setFGFace("HalfWink");task.wait(0.1);setFGFace("Wink")
 if blinkSnd and blinkSnd:IsA("Sound")then pcall(function()blinkSnd:Play()end)end
 task.wait(0.3);setFGFace("HalfWink");task.wait(0.1);setFGFace("Open");task.wait(1.0)
 setFGFace("HalfOpen");task.wait(0.1);setFGFace("Closed")
 if spinM and spinM:IsA("Motor")then pcall(function()spinM.DesiredAngle=math.huge;spinM.CurrentAngle=0;ts:Create(spinM,TweenInfo.new(2,Enum.EasingStyle.Linear),{MaxVelocity=0.01}):Play()end)end
-task.wait(1.8)
+task.wait(2.0)
+muteAmbient(false)
 pcall(function()npcMod:RestoreServerSkin()end)end
 if fgFaceObj and origFaceTex then pcall(function()fgFaceObj.Texture=origFaceTex;fgFaceObj.Transparency=origFaceTr or 0 end)end
-if plrPoseTrack then pcall(function()plrPoseTrack:Stop(0.2);plrPoseTrack:Destroy()end)plrPoseTrack=nil end
+if cs.lockConn then pcall(function()cs.lockConn:Disconnect()end)cs.lockConn=nil end
+if cs.poseTr then pcall(function()cs.poseTr:Stop(0.2);cs.poseTr:Destroy()end)cs.poseTr=nil end
 if hrp and hrp.Parent then
-local landCF=(resetSpot and resetSpot:IsA("BasePart"))and(resetSpot.CFrame+Vector3.new(0,footOff,0))or origCharCF
-if landCF then pcall(function()hrp.CFrame=landCF;hrp.AssemblyLinearVelocity=Vector3.zero end)end
-hrp.Anchored=wasAnchored end
+local landCF=(resetSpot and resetSpot:IsA("BasePart"))and(resetSpot.CFrame+Vector3.new(0,footOff,0))or cs.origCF
+if landCF then pcall(function()char:PivotTo(landCF);hrp.CFrame=landCF;hrp.AssemblyLinearVelocity=Vector3.zero end)end
+hrp.Anchored=false end
+if cs.origCamRel and hrp and hrp.Parent then
+moveCam(nil,hrp.CFrame*cs.origCamRel,1.5,70)
+setDepth({FarIntensity=0,NearIntensity=0,FocusDistance=150,InFocusRadius=150},1.5)
+task.wait(1.5)end
 setDepth(nil)
 pcall(function()
 if fRoot then
@@ -2767,11 +2811,9 @@ local haloF=resGrp and resGrp:FindFirstChild("Halo")
 if resGrp and haloF then
 local endF=fRoot:FindFirstChild("Ending")if endF and endF:IsA("GuiObject")then endF.Visible=false end
 for _,ch in ipairs(resGrp:GetChildren())do if ch:IsA("Frame")and ch~=haloF then ch.Visible=false end end
-local fSeason=fRoot:GetAttribute("FountainSeason")
-local fTitle=(fSeason=="Christmas")and"Crystal Fountain"or((fSeason=="Halloween")and"Nightmare Fountain"or"Dream Fountain")
 for _,tl in ipairs(resGrp:GetDescendants())do if tl:IsA("TextLabel")and tl.Name=="FountainTitle"then tl.Text=fTitle end end
 local rLbl=haloF:FindFirstChild("result")or haloF:FindFirstChildWhichIsA("TextLabel")
-if rLbl and rLbl:IsA("TextLabel")then rLbl.Text="You Won "..tostring(it.name or canon).."!" end
+if rLbl and rLbl:IsA("TextLabel")then rLbl.Text="You Won "..winNm.."!" end
 fRoot.Enabled=true;haloF.Visible=true;resGrp.Visible=true
 if resGrp:IsA("CanvasGroup")then resGrp.GroupTransparency=1;ts:Create(resGrp,TweenInfo.new(0.6,Enum.EasingStyle.Linear),{GroupTransparency=0}):Play()end
 local gSnd=fRoot:FindFirstChild("GoodResult")if gSnd and gSnd:IsA("Sound")then pcall(function()gSnd:Play()end)end
@@ -2787,15 +2829,20 @@ cConn1=cBtn.Activated:Connect(closeNativeRes)
 cConn2=cBtn.MouseButton1Click:Connect(closeNativeRes)end end end end)
 end)
 pcall(function()RunService:UnbindFromRenderStep("RH_FollowHaloCam")end)
-if dofFX and dofFX.Parent then pcall(function()dofFX:Destroy()end)end
-if plrPoseTrack then pcall(function()plrPoseTrack:Stop(0.2);plrPoseTrack:Destroy()end)end
+if cs.lockConn then pcall(function()cs.lockConn:Disconnect()end)end
+if cs.activeTw then pcall(function()cs.activeTw:Cancel();cs.activeTw:Destroy()end)end
+if cs.dof and cs.dof.Parent then pcall(function()cs.dof:Destroy()end)end
+if cs.poseTr then pcall(function()cs.poseTr:Stop(0.2);cs.poseTr:Destroy()end)end
+for s,v in pairs(cs.muted)do if s and s.Parent then pcall(function()s.Volume=v end)end end
 pcall(function()if plrCtrl then plrCtrl:Enable()end end)
+pcall(function()if fcForbidEv and fcForbidEv:IsA("BindableEvent")then fcForbidEv:Fire(false)end end)
 pcall(function()if hidePlrEv and hidePlrEv:IsA("BindableEvent")then hidePlrEv:Fire(false)end end)
+pcall(function()if hudSlideEv and hudSlideEv:IsA("BindableEvent")then hudSlideEv:Fire(true)end end)
 pcall(function()local h=lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")if h then h.Anchored=false end end)
 cam.CameraType=origType;cam.FieldOfView=origFOV
-for _,t in ipairs(fgTracks)do pcall(function()t:Stop(0.3)end)end
-for _,s in ipairs(activeSounds)do pcall(function()s:Stop();s:Destroy()end)end
-for _,fx in ipairs(spawnedFX)do pcall(function()fx:Destroy()end)end
+for _,t in ipairs(cs.fgTr)do pcall(function()t:Stop(0.3)end)end
+for _,s in ipairs(cs.snds)do pcall(function()s:Stop();s:Destroy()end)end
+for _,fx in ipairs(cs.fx)do pcall(function()fx:Destroy()end)end
 pcall(function()flashGui:Destroy()end)
 UI.playingHaloWin=false end)end)end
 UI.applySavedStats=function(st)if type(st)~="table"then return end
@@ -3181,7 +3228,7 @@ UI.updateTabCounts=updateTabCounts
 refreshGridRef=function(targetCat)if not targetCat or targetCat==currentCat then
 refreshGrid()end end
 UI.refreshGrid=refreshGridRef
-RunService.Heartbeat:Connect(function()if not(ScreenGui and ScreenGui.Parent)then return end local char=lp.Character;local hrp=char and char:FindFirstChild("HumanoidRootPart")if not hrp then return end local bv=hrp:FindFirstChildOfClass("BodyVelocity")local lv=hrp:FindFirstChildOfClass("LinearVelocity")local fg=hrp:FindFirstChild("FlightGyro")if not(bv or lv or fg)then return end local spd=78 if bv then local v=bv.Velocity;if v.Magnitude>1.5 then bv.MaxForce=Vector3.new(1e6,1e6,1e6);bv.Velocity=v.Unit*spd end elseif lv then local v=lv.VectorVelocity;if v.Magnitude>1.5 then lv.VectorVelocity=v.Unit*spd end end end)local OutfitsBar=mk("Frame",{Size=UDim2.new(1,-74,0,54),Position=UDim2.new(0,70,0,2),BackgroundColor3=C.panel,BorderSizePixel=0,Visible=false,ZIndex=13},ContentArea)corner(4,OutfitsBar)stroke(1,C.border,OutfitsBar)
+RunService.Heartbeat:Connect(function()if UI.playingHaloWin or not(ScreenGui and ScreenGui.Parent)then return end local char=lp.Character;local hrp=char and char:FindFirstChild("HumanoidRootPart")if not hrp then return end local bv=hrp:FindFirstChildOfClass("BodyVelocity")local lv=hrp:FindFirstChildOfClass("LinearVelocity")local fg=hrp:FindFirstChild("FlightGyro")if not(bv or lv or fg)then return end local spd=78 if bv then local v=bv.Velocity;if v.Magnitude>1.5 then bv.MaxForce=Vector3.new(1e6,1e6,1e6);bv.Velocity=v.Unit*spd end elseif lv then local v=lv.VectorVelocity;if v.Magnitude>1.5 then lv.VectorVelocity=v.Unit*spd end end end)local OutfitsBar=mk("Frame",{Size=UDim2.new(1,-74,0,54),Position=UDim2.new(0,70,0,2),BackgroundColor3=C.panel,BorderSizePixel=0,Visible=false,ZIndex=13},ContentArea)corner(4,OutfitsBar)stroke(1,C.border,OutfitsBar)
 local OutfitNameBox=mk("TextBox",{Size=UDim2.new(1,-50,0,20),Position=UDim2.new(0,3,0,3),BackgroundColor3=C.card,PlaceholderText="Outfit name...",Text="",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=7.5,BorderSizePixel=0,ClearTextOnFocus=false,ZIndex=14},OutfitsBar)corner(3,OutfitNameBox)stroke(1,C.border,OutfitNameBox)
 local SaveOutfitBtn=mk("TextButton",{Size=UDim2.new(0,42,0,20),Position=UDim2.new(1,-45,0,3),BackgroundColor3=C.accent,Text="SAVE",TextColor3=C.accentTxt,Font=Enum.Font.GothamBold,TextSize=7.5,BorderSizePixel=0,ZIndex=14,AutoButtonColor=false},OutfitsBar)corner(3,SaveOutfitBtn)
 local OutfitsScroll=mk("ScrollingFrame",{Size=UDim2.new(1,-6,0,27),Position=UDim2.new(0,3,0,25),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=2,ScrollBarImageTransparency=0.65,ScrollingDirection=Enum.ScrollingDirection.X,CanvasSize=UDim2.new(0,0,0,0),ZIndex=14},OutfitsBar)mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,4),VerticalAlignment=Enum.VerticalAlignment.Top,SortOrder=Enum.SortOrder.LayoutOrder},OutfitsScroll)
