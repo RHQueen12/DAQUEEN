@@ -128,7 +128,10 @@ pf:SetAttribute("RH_PreviewStage",true)pf.Parent=workspace end return pf end
 function clearPreviewStage()if activeHaloBobConns then
 for k,conn in pairs(activeHaloBobConns)do
 if type(k)=="string"and k:sub(1,8)=="Preview_"then
-pcall(function()conn:Disconnect()end)activeHaloBobConns[k]=nil end end end local pf=getPreviewFolder(false)if pf then pcall(function()pf:Destroy()end)end local removedMap=nil for k,partsMap in pairs(hiddenBodyPartsBySlot)do
+pcall(function()conn:Disconnect()end)activeHaloBobConns[k]=nil end end end
+if RHRigColor and RHRigColor.itemEffectConns then
+for k,_ in pairs(RHRigColor.itemEffectConns)do
+if type(k)=="string"and k:sub(1,8)=="Preview_"then RHRigColor.clearSlotConns(k)end end end local pf=getPreviewFolder(false)if pf then pcall(function()pf:Destroy()end)end local removedMap=nil for k,partsMap in pairs(hiddenBodyPartsBySlot)do
 if type(k)=="string"and k:sub(1,8)=="Preview_"then
 removedMap=removedMap or{}for pn,v in pairs(partsMap)do
 if v then removedMap[pn]=true end end
@@ -192,7 +195,7 @@ return true end return false end
 function RHRigColor.parseGroupFromName(name)local s=tostring(name or"")local n=tonumber(s)if not n then
 n=tonumber(s:match("^.-%((%d+)%)%s*$"))or tonumber(s:match("^[Cc]olor%s*(%d+)$"))or tonumber(s:match("^[Mm]ulti[Cc]olor%s*(%d+)$"))end if n then
 n=math.floor(n)if n>=1 and n<=12 then return n end end return nil end
-function RHRigColor.isColorEffect(d)return d:IsA("ParticleEmitter")or d:IsA("Beam")or d:IsA("Trail")or d:IsA("Light")end
+function RHRigColor.isColorEffect(d)return d:IsA("ParticleEmitter")or d:IsA("Sparkles")or d:IsA("Beam")or d:IsA("Trail")or d:IsA("Light")end
 function RHRigColor.isVisualColorChild(d)return d:IsA("SurfaceAppearance")or d:IsA("SpecialMesh")or d:IsA("Decal")or d:IsA("Texture")end
 function RHRigColor.formatModel(model,b64Key)if not model then return false end if model:GetAttribute("RH_ColorFormatted")and model:GetAttribute("RH_ColorFmtKey")==tostring(b64Key or"")then
 return model:GetAttribute("RH_HasNumberedGroups")==true end local BK=b64Key or model:GetAttribute("RH_CustomB64Key")local inConfig=setmetatable({},{__mode="k"})for _,f in ipairs(model:GetDescendants())do
@@ -365,7 +368,9 @@ elseif(d:IsA("Decal")or d:IsA("Texture"))and not d:GetAttribute("RH_IsSkinPart")
 if matchesGroup(d)or(d.Parent and matchesGroup(d.Parent))then
 pcall(function()d.Color3=c3 if texOverride then d.Texture=texOverride end end)coloredCount=coloredCount+1 end elseif d:IsA("ParticleEmitter")or d:IsA("Beam")or d:IsA("Trail")then
 if not(d.Parent and d.Parent:GetAttribute("RH_IsSkinPart"))and matchesGroup(d)then
-pcall(function()d.Color=ColorSequence.new(c3)end)coloredCount=coloredCount+1 end elseif d:IsA("Light")then
+pcall(function()d.Color=ColorSequence.new(c3)end)coloredCount=coloredCount+1 end elseif d:IsA("Sparkles")then
+if not(d.Parent and d.Parent:GetAttribute("RH_IsSkinPart"))and matchesGroup(d)then
+pcall(function()d.SparkleColor=c3 end)coloredCount=coloredCount+1 end elseif d:IsA("Light")then
 if not(d.Parent and d.Parent:GetAttribute("RH_IsSkinPart"))and matchesGroup(d)then
 pcall(function()d.Color=c3 end)coloredCount=coloredCount+1 end end end local cfgColors=m:FindFirstChild("Colors",true)if cfgColors then
 for _,cVal in ipairs(cfgColors:GetChildren())do
@@ -477,33 +482,349 @@ local spd=isFly and 7.0 or 2.2 local amp=isFly and math.rad(36)or math.rad(15)
 phase=phase+dt*spd local ang=math.sin(phase)*amp
 for _,mj in ipairs(movingJoints)do if mj.m.Parent then mj.m.C0=mj.baseC0*CFrame.Angles(0,0,ang*mj.side)end end end end)
 RHRigColor.addSlotConn(sk,wConn)end
-function RHRigColor.applyClientEffects(clone,slotKey,itemName)if not clone then return end local sk=slotKey or clone.Name
+local function fxSetPartCol(p,col)if not p or not p.Parent then return end if p:IsA("UnionOperation")then pcall(function()p.UsePartColor=true end)end p.Color=col for _,ch in ipairs(p:GetChildren())do if ch:IsA("SurfaceAppearance")then pcall(function()ch.Color=col end)elseif ch:IsA("SpecialMesh")then pcall(function()ch.VertexColor=Vector3.new(col.R,col.G,col.B)end)end end end
+local function fxSyncEmitCol(d,col)if not d or not d.Parent then return end if d:IsA("Light")then pcall(function()d.Color=col end)elseif d:IsA("Sparkles")then pcall(function()d.SparkleColor=col end)elseif d:IsA("ParticleEmitter")or d:IsA("Trail")or d:IsA("Beam")then pcall(function()d.Color=ColorSequence.new(col)end)end end
+local function fxGetJointBase(j)local b0=j:GetAttribute("RH_FXBaseC0")if typeof(b0)~="CFrame"then b0=j.C0;j:SetAttribute("RH_FXBaseC0",b0)end local b1=j:GetAttribute("RH_FXBaseC1")if typeof(b1)~="CFrame"then b1=j.C1;j:SetAttribute("RH_FXBaseC1",b1)end return b0,b1 end
+local function fxFindJoint(clone,part)if not part then return nil end for _,ch in ipairs(part:GetChildren())do if(ch:IsA("Weld")or ch:IsA("Motor6D")or ch:IsA("Motor"))and ch.Part1==part then return ch end end for _,d in ipairs(clone:GetDescendants())do if(d:IsA("Weld")or d:IsA("Motor6D")or d:IsA("Motor"))and d.Part1==part then return d end end return nil end
+local function fxEnsureWeld(clone,part,skipOtherSet)local j=fxFindJoint(clone,part)if j then return j end if not part then return nil end for _,d in ipairs(clone:GetDescendants())do if d:IsA("WeldConstraint")then local other=nil if d.Part1==part and d.Part0 and d.Part0:IsA("BasePart")then other=d.Part0 elseif d.Part0==part and d.Part1 and d.Part1:IsA("BasePart")then other=d.Part1 end if other and not(skipOtherSet and skipOtherSet[other])then local w=Instance.new("Weld")w.Name="RH_FXSpinWeld";w.Part0=other;w.Part1=part;w.C0=other.CFrame:ToObjectSpace(part.CFrame);w.C1=CFrame.new();w.Parent=part;pcall(function()d:Destroy()end)return w end end end return nil end
+local function fxThinAxisRot(p,ang)local sz=p.Size if sz.Z<=sz.X and sz.Z<=sz.Y then return CFrame.Angles(0,0,ang)elseif sz.X<=sz.Y and sz.X<=sz.Z then return CFrame.Angles(ang,0,0)end return CFrame.Angles(0,ang,0)end
+local function fxIsCarrierPart(p)if not p or not p:IsA("BasePart")then return false end if p.Transparency<0.95 then return true end local n=p.Name:lower()return n:find("effect")or n:find("particle")or n:find("sparkle")or n:find("aura")or n:find("glow")or n:find("center")or n:find("middle")or n:find("handle")or n:find("flurry")or n:find("cloud")or n:find("snow")or n:find("light")or n:find("trail")or n:find("beam")or n:find("star")or n:find("magic")or n:find("flame")or n:find("fire")or n:find("ufo")or n:find("ring")or n:find("orb")or n:find("gem")end
+local function fxEnableEmitters(clone,allowHiddenCarrier)for _,d in ipairs(clone:GetDescendants())do if d:IsA("ParticleEmitter")or d:IsA("Sparkles")or d:IsA("Trail")or d:IsA("Beam")or d:IsA("Fire")or d:IsA("Light")then local par=d.Parent local okPar=true if par and par:IsA("BasePart")and par.Transparency>=0.98 then okPar=allowHiddenCarrier and fxIsCarrierPart(par)elseif par and par:IsA("Attachment")and par.Parent and par.Parent:IsA("BasePart")and par.Parent.Transparency>=0.98 then okPar=allowHiddenCarrier and fxIsCarrierPart(par.Parent)end if okPar then pcall(function()d.Enabled=true end)end end end end
+function RHRigColor.applyClientEffects(clone,slotKey,itemName,scriptHints)if not clone then return end local sk=slotKey or clone.Name
+local gen=(tonumber(clone:GetAttribute("RH_FXGen"))or 0)+1;clone:SetAttribute("RH_FXGen",gen)
+local function fxAlive()return clone and clone.Parent~=nil and lp.Character~=nil and clone:GetAttribute("RH_FXGen")==gen end
+local hints=tostring(scriptHints or""):lower().." "..tostring(clone:GetAttribute("RH_ScriptHints")or""):lower()
+local ck=tostring(itemName or clone:GetAttribute("RH_ItemName")or""):lower():gsub("[^%w]","")
+local b64k=tostring(clone:GetAttribute("RH_CustomB64Key")or"")
+local isCustomHalo=(b64k~=""and b64k~="cmbring"and b64k~="hair"and b64k~="bodice"and b64k~="harmony"and(clone:GetAttribute("RH_Category")=="Halos"or b64k=="scepter"))
+local baseSk=tostring(sk):gsub("^Preview_","")
+local userRecolored=(savedColorsBySlot[baseSk]~=nil and next(savedColorsBySlot[baseSk])~=nil)
 task.spawn(function()pcall(function()for _,ac in ipairs(clone:GetDescendants())do
 if ac:IsA("AnimationController")then local animtr=ac:FindFirstChildWhichIsA("Animator")or Instance.new("Animator",ac)local scope=ac.Parent or clone local played={}for _,an in ipairs(scope:GetDescendants())do
 if an:IsA("Animation")and an.AnimationId~=""and not played[an.AnimationId]and an.Name~="RH_WingIdleAnim"and an.Name~="RH_WingFlyAnim"then played[an.AnimationId]=true pcall(function()local tr=animtr:LoadAnimation(an);tr.Looped=true;tr:Play()end)end end end end end)end)
 local hasAC=(clone:FindFirstChildWhichIsA("AnimationController",true)~=nil)
 local spinMots,spinAttrParts,ccParts={},{},{}
+local animatedJoints={}
 for _,d in ipairs(clone:GetDescendants())do
 if((d:IsA("Motor")and not d:IsA("Motor6D")and math.abs(d.MaxVelocity or 0)>0.001)or(d:IsA("Motor6D")and not hasAC and math.abs(d.MaxVelocity or 0)>0.001 and math.abs(d.DesiredAngle or 0)>0.5 and d.Name~="MovingJoint"))then
-table.insert(spinMots,{m=d,spd=d.MaxVelocity,is6d=d:IsA("Motor6D"),baseC0=d.C0,ang=0})
+local b0,b1=fxGetJointBase(d);animatedJoints[d]=true
+table.insert(spinMots,{m=d,spd=d.MaxVelocity,is6d=d:IsA("Motor6D"),b0=b0,b1=b1,ang=0})
 elseif d:IsA("BasePart")then
 local spAttr=d:GetAttribute("SpinSpeed")if type(spAttr)=="number"and math.abs(spAttr)>0.001 then
-local w=d:FindFirstChildWhichIsA("Weld")if w and w.Part1==d then table.insert(spinAttrParts,{w=w,baseC0=w.C0,spd=spAttr,ang=0})end end
+local w=fxFindJoint(clone,d)if w and not animatedJoints[w]then local b0,b1=fxGetJointBase(w);animatedJoints[w]=true;table.insert(spinAttrParts,{w=w,b0=b0,b1=b1,spd=spAttr,ang=0})end end
 if d:GetAttribute("colorchanging")then table.insert(ccParts,d)end end end
 if#spinMots>0 or#spinAttrParts>0 then
-local cS=nil cS=RunService.RenderStepped:Connect(function(dt)if not clone.Parent or not lp.Character then if cS then cS:Disconnect()end return end
-local cdt=math.min(dt,0.05)for _,sm in ipairs(spinMots)do if sm.m and sm.m.Parent then if sm.is6d then sm.ang=sm.ang+sm.spd*60*cdt;sm.m.C0=sm.baseC0*CFrame.Angles(0,0,sm.ang)else sm.m.DesiredAngle=sm.m.CurrentAngle+sm.spd*60*cdt end end end
-for _,sp in ipairs(spinAttrParts)do if sp.w and sp.w.Parent then sp.ang=sp.ang+sp.spd*cdt*math.pi*2;sp.w.C0=sp.baseC0*CFrame.Angles(0,sp.ang,0)end end end)
+local cS=nil cS=RunService.RenderStepped:Connect(function(dt)if not fxAlive()then if cS then cS:Disconnect()end return end
+local cdt=math.min(dt,0.05)for _,sm in ipairs(spinMots)do if sm.m and sm.m.Parent then if sm.is6d then sm.ang=sm.ang+sm.spd*60*cdt;sm.m.C0=sm.b0*sm.b1:Inverse()*CFrame.Angles(0,0,sm.ang)*sm.b1 else sm.m.DesiredAngle=sm.m.CurrentAngle+sm.spd*60*cdt end end end
+for _,sp in ipairs(spinAttrParts)do if sp.w and sp.w.Parent then sp.ang=sp.ang+sp.spd*cdt*math.pi*2;sp.w.C0=sp.b0*sp.b1:Inverse()*CFrame.Angles(0,sp.ang,0)*sp.b1 end end end)
 RHRigColor.addSlotConn(sk,cS)end
-if#ccParts>0 then task.spawn(function()local idx=2 while clone.Parent and lp.Character do idx=idx+1;if idx>5 then idx=2 end local np=clone:FindFirstChild(tostring(idx),true)local tgtC=(np and np:IsA("BasePart"))and np.Color or Color3.fromHSV(((tick()*0.15)%1),0.75,1)for _,p in ipairs(ccParts)do if p.Parent then pcall(function()TS:Create(p,TweenInfo.new(3,Enum.EasingStyle.Linear),{Color=tgtC}):Play()end)end end task.wait(3)end end)end
-local ck=tostring(itemName or clone:GetAttribute("RH_ItemName")or""):lower():gsub("[^%w]","")
+if#ccParts>0 then task.spawn(function()local idx=2 while fxAlive()do idx=idx+1;if idx>5 then idx=2 end local np=clone:FindFirstChild(tostring(idx),true)local tgtC=(np and np:IsA("BasePart"))and np.Color or Color3.fromHSV(((tick()*0.12)%1),0.75,1)for _,p in ipairs(ccParts)do if p.Parent then pcall(function()TS:Create(p,TweenInfo.new(5,Enum.EasingStyle.Linear),{Color=tgtC}):Play()end)local sa=p:FindFirstChildOfClass("SurfaceAppearance")if sa then pcall(function()sa.Color=tgtC end)end for _,ef in ipairs(p:GetChildren())do if ef:IsA("Light")or ef:IsA("Sparkles")or ef:IsA("ParticleEmitter")then fxSyncEmitCol(ef,tgtC)end end end end task.wait(5)end end)end
+local handledColorCycle,handledBlink,handledFlicker,handledPulse,handledSpin,handledFloat=false,false,false,false,false,false
 local cachedFx=ck~=""and RHRigColor.clientAnimCache[ck]or nil
 if type(cachedFx)=="table"then
 for _,fx in ipairs(cachedFx)do
-if fx.mode=="ChristmasLights"and type(fx.colors)=="table"and#fx.colors>0 then
-task.spawn(function()local step=1 while clone.Parent and lp.Character do step=(step-1)%#fx.colors local dur=1.2 local ti=TweenInfo.new(dur,Enum.EasingStyle.Linear,Enum.EasingDirection.InOut)for _,p in ipairs(clone:GetDescendants())do if p:IsA("BasePart")then local n=tonumber(p.Name)if n and n>=1 and n<=12 then local cA=fx.colors[((n+step-1)%#fx.colors)+1]local cB=fx.colors[((n+step-2)%#fx.colors)+1]p.Color=cA;pcall(function()TS:Create(p,ti,{Color=cB}):Play()end)end end end task.wait(dur)end end)
-elseif fx.mode=="Tween"and fx.partName and fx.dest then
-local tgt=clone:FindFirstChild(fx.partName,true)if tgt then pcall(function()if fx.init then for k,v in pairs(fx.init)do pcall(function()tgt[k]=v end)end end local ti=fx.ti or TweenInfo.new(fx.time or 1,Enum.EasingStyle.Linear,Enum.EasingDirection.InOut)TS:Create(tgt,ti,fx.dest):Play()end)end end end end end
+if fx.mode=="ChristmasLights"and type(fx.colors)=="table"and#fx.colors>0 and not userRecolored then
+handledBlink=true
+task.spawn(function()local step=1 while fxAlive()do step=(step-1)%#fx.colors local dur=1.2 local ti=TweenInfo.new(dur,Enum.EasingStyle.Linear,Enum.EasingDirection.InOut)for _,p in ipairs(clone:GetDescendants())do if p:IsA("BasePart")then local n=tonumber(p.Name)if n and n>=1 and n<=12 then local cA=fx.colors[((n+step-1)%#fx.colors)+1]local cB=fx.colors[((n+step-2)%#fx.colors)+1]p.Color=cA;pcall(function()TS:Create(p,ti,{Color=cB}):Play()end)end end end task.wait(dur)end end)
+elseif fx.mode=="Tween"and fx.partName and fx.dest and not(userRecolored and fx.dest.Color~=nil and not(ck:find("moodchanging")or ck=="mcn"))then
+local tgts={}for _,d in ipairs(clone:GetDescendants())do if d.Name==fx.partName then table.insert(tgts,d)end end
+if#tgts>0 then
+local states=fx.states
+local ti=fx.ti or TweenInfo.new(fx.time or 1.2,Enum.EasingStyle.Linear,Enum.EasingDirection.InOut)
+if type(states)=="table"and#states>=2 then
+task.spawn(function()local si=1 local dur=math.max(0.25,fx.time or 1.5)while fxAlive()do local dst=states[si];si=(si%#states)+1 for _,tgt in ipairs(tgts)do if tgt.Parent then pcall(function()TS:Create(tgt,TweenInfo.new(dur,Enum.EasingStyle.Linear,Enum.EasingDirection.InOut),dst):Play()end)end end task.wait(dur)end end)
+else
+for _,tgt in ipairs(tgts)do pcall(function()if fx.init then for k,v in pairs(fx.init)do pcall(function()tgt[k]=v end)end end TS:Create(tgt,ti,fx.dest):Play()end)end end end end end end
+if isCustomHalo then return end
+local isMCN=ck:find("moodchanging")or ck=="mcn"
+local isPopstar=ck:find("popstar")or ck:find("popstruck")or ck:find("midnightsstrike")
+local isBlinkItem=ck:find("blinkinglights")or ck:find("fairylights")or ck:find("ornamentnecklace")or ck:find("lightupornament")
+local isReindeerNose=ck:find("reindeerslippers")or ck:find("reindeercrossbody")
+local isFlameItem=ck:find("lantern")or ck:find("candelabra")or ck:find("candle")or ck:find("torch")or ck:find("jackolantern")
+local isMagicGlowItem=ck:find("pumpkinwand")or ck:find("raveparty")or ck:find("glowwand")or ck:find("neonsaber")or ck:find("bladeoflight")or ck:find("dragonstaff")or ck:find("lovelywand")or ck:find("starsparkles")or ck:find("angelhalo")or ck:find("angelwings")or ck:find("cmbring")or ck:find("callmehbob")
+local isSnowFlurry=ck:find("snowflurry")
+local isGhostie=ck:find("ghostietransformation")
+local isStarBear=ck:find("babystarbear")
+local isSnowglobe=ck:find("snowglobe")
+local isUFO=ck:find("ufo")and not ck:find("cuff")
+local isSteampunk=ck:find("steampunk")
+local isParasol=ck:find("parasol")
+local isButterfly=ck:find("poseysbutterfly")or ck:find("butterflybestie")
+if isMCN then
+handledColorCycle=true
+local mParts,mLights,mEmits,candParts,explicitParts={},{},{},{},{}
+local mSeen={}
+local function addMPart(p)if not mSeen[p]then mSeen[p]=true;table.insert(mParts,p)end end
+for _,d in ipairs(clone:GetDescendants())do
+if d:IsA("BasePart")and d.Transparency<0.95 and not HELPER_TRANSPARENT_PARTS[d.Name]and not d:GetAttribute("RH_IsSkinPart")then
+local pn=d.Name:lower()
+local hasFxChild=(d:FindFirstChildWhichIsA("Light")~=nil or d:FindFirstChildWhichIsA("ParticleEmitter")~=nil or d:FindFirstChildWhichIsA("Sparkles")~=nil)
+local isExplicit=d.Material==Enum.Material.Neon or d:GetAttribute("colorchanging")or hasFxChild or pn:find("shell")or pn:find("pendant")or pn:find("gem")or pn:find("mood")or pn:find("glow")or pn:find("orb")or pn:find("crystal")or pn:find("charm")or pn:find("heart")
+if isExplicit then table.insert(explicitParts,d)end
+local isSmallBall=(d:IsA("Part")and d.Shape==Enum.PartType.Ball and d.Size.Magnitude<0.4 and not isExplicit)
+local isBead=isSmallBall or(not isExplicit and(pn:find("pearl")or pn:find("bead")or pn:find("chain")or pn:find("string")or pn:find("cord")or pn:find("rope")or pn:find("clasp")or pn:find("neck")or pn:find("strap")or pn:find("band")or pn:find("metal")or pn:find("silver")or pn:find("gold")))
+if not isBead then table.insert(candParts,d)end
+elseif d:IsA("Light")then d.Enabled=true;local bB=d:GetAttribute("RH_FXBaseBright")if type(bB)~="number"then bB=d.Brightness;d:SetAttribute("RH_FXBaseBright",bB)end table.insert(mLights,{l=d,baseB=math.max(bB,0.9)})
+elseif d:IsA("ParticleEmitter")or d:IsA("Sparkles")then d.Enabled=true;table.insert(mEmits,d)end end
+for _,p in ipairs(explicitParts)do addMPart(p)end
+if#candParts>0 then
+local minY=math.huge for _,d in ipairs(candParts)do if d.Position.Y<minY then minY=d.Position.Y end end
+for _,d in ipairs(candParts)do if d.Position.Y<=minY+0.42 then addMPart(d)end end
+if#mParts==0 then addMPart(candParts[1])end end
+if#mParts==0 then
+local lowP,lowY=nil,math.huge for _,d in ipairs(clone:GetDescendants())do if d:IsA("BasePart")and d.Transparency<0.95 and not HELPER_TRANSPARENT_PARTS[d.Name]and d.Position.Y<lowY then lowY=d.Position.Y;lowP=d end end
+if lowP then addMPart(lowP)end end
+local mainPendant=mParts[1]
+for _,p in ipairs(mParts)do
+if(p.Material==Enum.Material.Plastic or p.Material==Enum.Material.SmoothPlastic)and not p:FindFirstChild("RH_FabricTex")then
+pcall(function()p.Material=Enum.Material.Neon end)end end
+if mainPendant and#mLights==0 then
+local nl=mainPendant:FindFirstChild("RH_FX_MCNLight")or Instance.new("PointLight")
+nl.Name="RH_FX_MCNLight";nl.Range=7;nl.Brightness=1.55;nl.Shadows=false;nl.Enabled=true;nl.Parent=mainPendant
+table.insert(mLights,{l=nl,baseB=1.55})end
+if mainPendant and#mEmits==0 then
+local sp=mainPendant:FindFirstChild("RH_FX_MCNSparkle")or Instance.new("Sparkles")
+sp.Name="RH_FX_MCNSparkle";sp.Enabled=true;sp.Parent=mainPendant
+table.insert(mEmits,sp)end
+if#mParts>0 or#mLights>0 or#mEmits>0 then
+local t0=tick()local lastEmitT=0 local cM=nil
+cM=RunService.RenderStepped:Connect(function()if not fxAlive()then if cM then cM:Disconnect()end return end
+local t=tick()-t0
+local hue=(t*0.085)%1
+local sat=0.68+0.16*math.sin(t*0.7)
+local mc=Color3.fromHSV(hue,sat,1)
+for _,p in ipairs(mParts)do fxSetPartCol(p,mc)end
+local brMult=0.88+0.20*math.sin(t*2.2)
+for _,le in ipairs(mLights)do if le.l and le.l.Parent then le.l.Color=mc;le.l.Brightness=le.baseB*brMult end end
+if t-lastEmitT>=0.06 then lastEmitT=t for _,ef in ipairs(mEmits)do fxSyncEmitCol(ef,mc)end end end)
+RHRigColor.addSlotConn(sk,cM)end end
+if isPopstar then
+handledSpin=true;handledPulse=true
+fxEnableEmitters(clone,true)
+local starParts,starSet={},{}
+local structSkip={"coloredleg","skirt","boot","shoe","heel","bodice","corset","top","ribbon","bow","armlet","sleeve","fabric","strap","lace","trim","belt","mic","handle","main","base"}
+local function isStructName(n)if n:find("star")or n:find("spin")or n:find("twinkle")or n:find("constellation")or n:find("astral")or n:find("celestial")then return false end for _,w in ipairs(structSkip)do if n:find(w,1,true)then return true end end return false end
+local allJoints={}for _,d in ipairs(clone:GetDescendants())do if d:IsA("Weld")or d:IsA("Motor6D")or d:IsA("Motor")or d:IsA("WeldConstraint")then table.insert(allJoints,d)end end
+for _,d in ipairs(clone:GetDescendants())do
+if d:IsA("BasePart")and d.Transparency<0.95 and not HELPER_TRANSPARENT_PARTS[d.Name]and not d:GetAttribute("RH_IsSkinPart")then
+local pn=d.Name:lower()local ancN=""local cur=d.Parent while cur and cur~=clone do ancN=ancN.." "..cur.Name:lower();cur=cur.Parent end
+local mc=tonumber(d:GetAttribute("MultiColor"))
+local byName=(pn:find("star")or ancN:find("star")or pn:find("spin")or ancN:find("spin")or pn:find("constellation")or pn:find("twinkle"))
+local byMat=(d.Material==Enum.Material.Neon and not isStructName(pn)and d.Size.Magnitude<6.5)
+local byGroup=(mc==4 and not isStructName(pn)and d.Size.Magnitude<5.5)
+if byName or byMat or byGroup then starSet[d]=true;table.insert(starParts,d)end end end
+local hasNonStarDep={}
+for _,j in ipairs(allJoints)do if not j:IsA("WeldConstraint")and j.Part0 and j.Part1 and j.Part0:IsA("BasePart")and j.Part1:IsA("BasePart")then
+if starSet[j.Part0]and not starSet[j.Part1]and j.Part1.Transparency<0.95 then hasNonStarDep[j.Part0]=true end end end
+local cleanStars={}
+for _,p in ipairs(starParts)do if not hasNonStarDep[p]then table.insert(cleanStars,p)else starSet[p]=nil end end
+starParts=cleanStars
+local pivotCandidates={}
+for _,p in ipairs(starParts)do local j=fxEnsureWeld(clone,p,starSet)if j and j.Part0 and j.Part0:IsA("BasePart")and j.Part0.Transparency>=0.95 and j.Part0:IsDescendantOf(clone)and not HELPER_TRANSPARENT_PARTS[j.Part0.Name]then
+local bad=false for _,jj in ipairs(allJoints)do if jj.Parent and not jj:IsA("WeldConstraint")and jj.Part0==j.Part0 and jj.Part1 and not starSet[jj.Part1]and jj.Part1.Transparency<0.95 then bad=true break end end
+if not bad then pivotCandidates[j.Part0]=true end end end
+local spinTargets={}local usedTarget={}
+for piv,_ in pairs(pivotCandidates)do local j=fxEnsureWeld(clone,piv,starSet)if j and not animatedJoints[j]then
+local b0,b1=fxGetJointBase(j);animatedJoints[j]=true;usedTarget[piv]=true
+local p0n=j.Part0 and j.Part0.Name:lower()or""
+local dir=(p0n:find("left")and 1 or(p0n:find("right")and-1 or 1))
+table.insert(spinTargets,{p=piv,j=j,b0=b0,b1=b1,mode="ring",dir=dir,spd=1.45,phase=0})end end
+local byPart0={}
+for idx,p in ipairs(starParts)do
+local j=fxEnsureWeld(clone,p,starSet)
+if j and not animatedJoints[j]and j.Part0 and not starSet[j.Part0]and not usedTarget[j.Part0]then
+local b0,b1=fxGetJointBase(j)
+byPart0[j.Part0]=byPart0[j.Part0]or{}
+table.insert(byPart0[j.Part0],{p=p,j=j,b0=b0,b1=b1,idx=idx})end end
+for p0,grp in pairs(byPart0)do
+local avgX,avgZ=0,0 for _,e in ipairs(grp)do avgX=avgX+e.b0.Position.X;avgZ=avgZ+e.b0.Position.Z end
+avgX=avgX/#grp;avgZ=avgZ/#grp
+local centOff=math.sqrt(avgX*avgX+avgZ*avgZ)
+local p0n=p0.Name:lower()
+local isHeadAttach=p0n:find("head")~=nil or ck:find("bow")~=nil
+local dir=(p0n:find("left")and 1 or(p0n:find("right")and-1 or 1))
+for gi,e in ipairs(grp)do
+animatedJoints[e.j]=true
+local rOff=math.sqrt(e.b0.Position.X*e.b0.Position.X+e.b0.Position.Z*e.b0.Position.Z)
+local mode="self"
+if not isHeadAttach then
+if rOff<0.38 then mode="ring"
+elseif centOff<0.55 then mode="orbit" end
+else
+if rOff<0.32 and not ck:find("bow")then mode="ring" else mode="self" end end
+table.insert(spinTargets,{p=e.p,j=e.j,b0=e.b0,b1=e.b1,mode=mode,dir=dir,spd=(mode=="orbit"and 1.35 or 1.55),phase=gi*0.85})end end
+local popLights,popEmits={},{}
+for _,d in ipairs(clone:GetDescendants())do
+if d:IsA("Light")then d.Enabled=true;local bB=d:GetAttribute("RH_FXBaseBright")if type(bB)~="number"then bB=d.Brightness;d:SetAttribute("RH_FXBaseBright",bB)end table.insert(popLights,{l=d,baseB=math.max(bB,0.7)})
+elseif d:IsA("ParticleEmitter")or d:IsA("Sparkles")then d.Enabled=true;table.insert(popEmits,d)end end
+local leadStar=starParts[1]
+if leadStar then
+for _,p in ipairs(starParts)do if(p.Material==Enum.Material.Plastic or p.Material==Enum.Material.SmoothPlastic)and not p:FindFirstChild("RH_FabricTex")then pcall(function()p.Material=Enum.Material.Neon end)end end
+if#popEmits==0 then local sp=leadStar:FindFirstChild("RH_FX_StarSparkle")or Instance.new("Sparkles");sp.Name="RH_FX_StarSparkle";sp.SparkleColor=leadStar.Color;sp.Enabled=true;sp.Parent=leadStar;table.insert(popEmits,sp)end
+if#popLights==0 then local pl=leadStar:FindFirstChild("RH_FX_StarLight")or Instance.new("PointLight");pl.Name="RH_FX_StarLight";pl.Color=leadStar.Color;pl.Range=5.5;pl.Brightness=0.95;pl.Shadows=false;pl.Enabled=true;pl.Parent=leadStar;table.insert(popLights,{l=pl,baseB=0.95})end end
+if#spinTargets>0 or#popLights>0 or#popEmits>0 then
+local t0=tick()local lastSync=0 local cP=nil
+cP=RunService.RenderStepped:Connect(function()if not fxAlive()then if cP then cP:Disconnect()end return end
+local t=tick()-t0
+for _,st in ipairs(spinTargets)do
+if st.j and st.j.Parent then
+local a=t*st.spd*st.dir
+local bob=math.sin(t*2.4+st.phase)*0.045
+if st.mode=="orbit"then
+st.j.C0=CFrame.new(0,bob,0)*CFrame.Angles(0,a,0)*st.b0*st.b1:Inverse()*CFrame.Angles(0,a*1.3,0)*st.b1
+elseif st.mode=="ring"then
+st.j.C0=CFrame.new(0,bob,0)*st.b0*st.b1:Inverse()*CFrame.Angles(0,a,0)*st.b1
+else
+st.j.C0=st.b0*CFrame.new(0,bob*0.65,0)*st.b1:Inverse()*CFrame.Angles(0,a*1.4,0)*st.b1 end end end
+local liveCol=leadStar and leadStar.Parent and leadStar.Color or nil
+for i,le in ipairs(popLights)do if le.l and le.l.Parent then le.l.Brightness=le.baseB*(0.72+0.36*math.sin(t*3.1+i*0.9))if liveCol then le.l.Color=liveCol end end end
+if liveCol and t-lastSync>=0.12 then lastSync=t for _,ef in ipairs(popEmits)do fxSyncEmitCol(ef,liveCol)end end end)
+RHRigColor.addSlotConn(sk,cP)end end
+if isBlinkItem and not handledBlink then
+handledBlink=true
+local bulbs,bLights={},{}
+for _,d in ipairs(clone:GetDescendants())do
+if d:IsA("BasePart")and d.Transparency<0.95 and not HELPER_TRANSPARENT_PARTS[d.Name]and not d:GetAttribute("RH_IsSkinPart")then
+local pn=d.Name:lower()local num=tonumber(d.Name)
+if(num and num>=1 and num<=16)or d.Material==Enum.Material.Neon or pn:find("bulb")or pn:find("light")or pn:find("ornament")or pn:find("lamp")or pn:find("glow")then
+local origM=d:GetAttribute("RH_FXOrigMat")or d.Material.Name;d:SetAttribute("RH_FXOrigMat",origM)
+table.insert(bulbs,{p=d,idx=#bulbs+1,origM=origM})end
+elseif d:IsA("Light")then d.Enabled=true;local bB=d:GetAttribute("RH_FXBaseBright")if type(bB)~="number"then bB=d.Brightness;d:SetAttribute("RH_FXBaseBright",bB)end table.insert(bLights,{l=d,baseB=math.max(bB,0.8),idx=#bLights+1})end end
+if#bulbs>0 or#bLights>0 then
+local t0=tick()local cB=nil
+cB=RunService.RenderStepped:Connect(function()if not fxAlive()then if cB then cB:Disconnect()end return end
+local t=tick()-t0
+for _,b in ipairs(bulbs)do if b.p and b.p.Parent then local on=math.sin(t*3.6+b.idx*1.15)>-0.15 local wantM=on and Enum.Material.Neon or Enum.Material.Glass if b.p.Material~=wantM then b.p.Material=wantM end end end
+for _,le in ipairs(bLights)do if le.l and le.l.Parent then local w=0.5+0.5*math.sin(t*3.6+le.idx*1.15);le.l.Brightness=le.baseB*(0.2+0.95*w)end end end)
+RHRigColor.addSlotConn(sk,cB)end end
+if isReindeerNose then
+handledBlink=true
+local noses,nLights={},{}
+for _,d in ipairs(clone:GetDescendants())do
+if d:IsA("BasePart")and d.Transparency<0.95 and not HELPER_TRANSPARENT_PARTS[d.Name]then
+local pn=d.Name:lower()local c=d.Color local isRed=(c.R>0.65 and c.G<0.32 and c.B<0.32 and d.Size.Magnitude<0.8)
+if pn:find("nose")or pn:find("rudolph")or(d.Material==Enum.Material.Neon and isRed)then table.insert(noses,d)end
+elseif d:IsA("Light")then d.Enabled=true;local bB=d:GetAttribute("RH_FXBaseBright")if type(bB)~="number"then bB=d.Brightness;d:SetAttribute("RH_FXBaseBright",bB)end table.insert(nLights,{l=d,baseB=math.max(bB,0.9)})end end
+if#noses>0 or#nLights>0 then
+local t0=tick()local cR=nil
+cR=RunService.RenderStepped:Connect(function()if not fxAlive()then if cR then cR:Disconnect()end return end
+local t=tick()-t0 local w=0.5+0.5*math.sin(t*5.0)
+for _,p in ipairs(noses)do if p.Parent then local wm=(w>0.42)and Enum.Material.Neon or Enum.Material.SmoothPlastic if p.Material~=wm then p.Material=wm end end end
+for _,le in ipairs(nLights)do if le.l and le.l.Parent then le.l.Brightness=le.baseB*(0.1+1.1*w)end end end)
+RHRigColor.addSlotConn(sk,cR)end end
+if isFlameItem then
+handledFlicker=true
+fxEnableEmitters(clone,true)
+local fLights,fParts={},{}
+for _,d in ipairs(clone:GetDescendants())do
+if d:IsA("Light")then d.Enabled=true;local bB=d:GetAttribute("RH_FXBaseBright")if type(bB)~="number"then bB=d.Brightness;d:SetAttribute("RH_FXBaseBright",bB)end local bR=d:GetAttribute("RH_FXBaseRange")if type(bR)~="number"then bR=d.Range;d:SetAttribute("RH_FXBaseRange",bR)end table.insert(fLights,{l=d,baseB=math.max(bB,1.0),baseR=math.max(bR,6),idx=#fLights+1})
+elseif d:IsA("BasePart")and d.Transparency<0.95 then local pn=d.Name:lower()if pn:find("flame")or pn:find("fire")or pn:find("wick")or d.Material==Enum.Material.Neon then table.insert(fParts,d)end end end
+if#fLights==0 and#fParts>0 then local fl=fParts[1]:FindFirstChild("RH_FX_FlameLight")or Instance.new("PointLight");fl.Name="RH_FX_FlameLight";fl.Color=fParts[1].Color;fl.Brightness=1.5;fl.Range=9;fl.Shadows=false;fl.Enabled=true;fl.Parent=fParts[1];table.insert(fLights,{l=fl,baseB=1.5,baseR=9,idx=1})end
+if#fLights>0 then
+local t0=tick()local cF=nil
+cF=RunService.RenderStepped:Connect(function()if not fxAlive()then if cF then cF:Disconnect()end return end
+local t=tick()-t0
+for _,le in ipairs(fLights)do if le.l and le.l.Parent then local flk=0.84+0.18*math.sin(t*9.7+le.idx*1.7)+0.11*math.sin(t*17.3+le.idx*2.3)+0.06*math.cos(t*25.1);le.l.Brightness=math.max(0.25,le.baseB*flk);le.l.Range=le.baseR*(0.92+0.10*flk)end end end)
+RHRigColor.addSlotConn(sk,cF)end end
+if isMagicGlowItem then
+handledPulse=true
+fxEnableEmitters(clone,true)
+local gLights,gNeons,gEmits={},{},{}
+for _,d in ipairs(clone:GetDescendants())do
+if d:IsA("Light")then d.Enabled=true;local bB=d:GetAttribute("RH_FXBaseBright")if type(bB)~="number"then bB=d.Brightness;d:SetAttribute("RH_FXBaseBright",bB)end table.insert(gLights,{l=d,baseB=math.max(bB,1.0),idx=#gLights+1})
+elseif d:IsA("BasePart")and d.Transparency<0.95 and not HELPER_TRANSPARENT_PARTS[d.Name]and(d.Material==Enum.Material.Neon or d.Name:lower():find("glow")or d.Name:lower():find("blade")or d.Name:lower():find("gem")or d.Name:lower():find("diamond")or d.Name:lower():find("pumpkin")or d.Name:lower():find("star"))then table.insert(gNeons,d)
+elseif d:IsA("ParticleEmitter")or d:IsA("Sparkles")or d:IsA("Trail")or d:IsA("Beam")then d.Enabled=true;table.insert(gEmits,d)end end
+if#gLights==0 and#gNeons>0 and(ck:find("pumpkinwand")or ck:find("neonsaber")or ck:find("bladeoflight")or ck:find("raveparty")or ck:find("glowwand"))then
+local pl=gNeons[1]:FindFirstChild("RH_FX_MagicLight")or Instance.new("PointLight");pl.Name="RH_FX_MagicLight";pl.Color=gNeons[1].Color;pl.Brightness=1.4;pl.Range=7;pl.Shadows=false;pl.Enabled=true;pl.Parent=gNeons[1];table.insert(gLights,{l=pl,baseB=1.4,idx=1})end
+if(ck:find("cmbring")or ck:find("callmehbob"))and#gEmits==0 then
+local tgtD=gNeons[1]or clone:FindFirstChildWhichIsA("BasePart",true)
+if tgtD then local sp=tgtD:FindFirstChild("RH_FX_RingSparkle")or Instance.new("Sparkles");sp.Name="RH_FX_RingSparkle";sp.SparkleColor=Color3.fromRGB(220,245,255);sp.Enabled=true;sp.Parent=tgtD;table.insert(gEmits,sp)end end
+if#gLights>0 then
+local t0=tick()local cG=nil
+cG=RunService.RenderStepped:Connect(function()if not fxAlive()then if cG then cG:Disconnect()end return end
+local t=tick()-t0
+for _,le in ipairs(gLights)do if le.l and le.l.Parent then le.l.Brightness=le.baseB*(0.72+0.34*math.sin(t*2.7+le.idx*0.8))end end end)
+RHRigColor.addSlotConn(sk,cG)end end
+if isSteampunk then
+handledSpin=true
+local gears={}
+for _,d in ipairs(clone:GetDescendants())do
+if d:IsA("BasePart")and d.Transparency<0.95 and not HELPER_TRANSPARENT_PARTS[d.Name]and not d:GetAttribute("RH_IsSkinPart")then
+local pn=d.Name:lower()local ancN=d.Parent and d.Parent.Name:lower()or""
+local isClockHand=pn:find("minute")or pn:find("hour")or pn:find("second")or(pn:find("hand")and(ancN:find("clock")or ancN:find("watch")or ck:find("clockwork")))
+local isGear=isClockHand or pn:find("gear")or pn:find("cog")or pn:find("propeller")or pn:find("rotor")or pn:find("fan")or pn:find("wheel")or pn:find("spin")or ancN:find("gear")or ancN:find("cog")
+if isGear then local j=fxEnsureWeld(clone,d,nil)if j and not animatedJoints[j]then
+local b0,b1=fxGetJointBase(j);animatedJoints[j]=true
+local spd=isClockHand and(pn:find("hour")and 0.15 or(pn:find("minute")and 0.6 or 2.2))or 1.4
+local dir=(#gears%2==0)and 1 or-1
+table.insert(gears,{p=d,j=j,b0=b0,b1=b1,spd=spd,dir=dir,tickMode=isClockHand and pn:find("second")~=nil})end end end end
+if#gears>0 then
+local t0=tick()local cG=nil
+cG=RunService.RenderStepped:Connect(function()if not fxAlive()then if cG then cG:Disconnect()end return end
+local t=tick()-t0
+for _,g in ipairs(gears)do if g.j and g.j.Parent and g.p and g.p.Parent then
+local a=g.tickMode and(math.floor(t*2)*math.rad(6))or(t*g.spd*g.dir)
+g.j.C0=g.b0*g.b1:Inverse()*fxThinAxisRot(g.p,a)*g.b1 end end end)
+RHRigColor.addSlotConn(sk,cG)end end
+if isParasol then
+fxEnableEmitters(clone,true)
+if ck:find("2019")or ck:find("original")then
+local topSpin={}
+for _,d in ipairs(clone:GetDescendants())do
+if d:IsA("BasePart")and d.Transparency<0.95 and not HELPER_TRANSPARENT_PARTS[d.Name]then
+local pn=d.Name:lower()if pn:find("star")or pn:find("spin")or pn:find("top")and d.Material==Enum.Material.Neon then
+local j=fxEnsureWeld(clone,d,nil)if j and not animatedJoints[j]then local b0,b1=fxGetJointBase(j);animatedJoints[j]=true;table.insert(topSpin,{p=d,j=j,b0=b0,b1=b1})end end end end
+if#topSpin>0 then handledSpin=true local t0=tick()local cP=nil cP=RunService.RenderStepped:Connect(function()if not fxAlive()then if cP then cP:Disconnect()end return end local a=(tick()-t0)*1.3 for _,s in ipairs(topSpin)do if s.j and s.j.Parent then s.j.C0=s.b0*s.b1:Inverse()*CFrame.Angles(0,a,0)*s.b1 end end end)RHRigColor.addSlotConn(sk,cP)end end end
+if isSnowFlurry or isGhostie or isSnowglobe or isUFO or isButterfly or(isStarBear and clone:GetAttribute("RH_ToggleNum")~=4 and clone:GetAttribute("RH_ToggleNum")~=5)then
+handledFloat=true
+fxEnableEmitters(clone,true)
+local floatRoots={}
+local charNow=lp.Character
+for _,d in ipairs(clone:GetDescendants())do
+if(d:IsA("Weld")or d:IsA("Motor6D"))and not animatedJoints[d]and d.Part0 and d.Part1 and charNow and d.Part0:IsDescendantOf(charNow)and d.Part1:IsDescendantOf(clone)then
+local b0,b1=fxGetJointBase(d);animatedJoints[d]=true
+table.insert(floatRoots,{j=d,b0=b0,b1=b1,p=d.Part1})end end
+if#floatRoots>0 then
+local amp=isGhostie and 0.22 or(isUFO and 0.18 or(isSnowFlurry and 0.14 or(isStarBear and 0.08 or 0.12)))
+local freq=isGhostie and 2.1 or(isStarBear and 2.8 or 2.0)
+local tiltAmp=isStarBear and 0.09 or(isGhostie and 0.05 or 0.03)
+local spinSelf=isUFO
+local t0=tick()local cFl=nil
+cFl=RunService.RenderStepped:Connect(function()if not fxAlive()then if cFl then cFl:Disconnect()end return end
+local t=tick()-t0
+local yOff=math.sin(t*freq)*amp
+local rx=math.sin(t*freq*0.65)*tiltAmp
+local rz=math.cos(t*freq*0.8)*tiltAmp
+local ry=spinSelf and(t*0.7)or 0
+for _,fr in ipairs(floatRoots)do if fr.j and fr.j.Parent then fr.j.C0=fr.b0*CFrame.new(0,yOff,0)*CFrame.Angles(rx,ry,rz)end end end)
+RHRigColor.addSlotConn(sk,cFl)end end
+if hints:find("particle")or hints:find("sparkle")or hints:find("glitter")or hints:find("snow")or hints:find("petal")or hints:find("trail")or hints:find("beam")or hints:find("magic")or hints:find("aura")or hints:find("effect")or hints:find("fire")or hints:find("flame")or hints:find("light")then
+fxEnableEmitters(clone,true)end
+if not handledColorCycle and#ccParts==0 and(hints:find("colorchang")or hints:find("rainbow")or hints:find("mood")or hints:find("rgb"))then
+local rParts,rLights,rEmits={},{},{}
+for _,d in ipairs(clone:GetDescendants())do
+if d:IsA("BasePart")and d.Transparency<0.95 and not HELPER_TRANSPARENT_PARTS[d.Name]and not d:GetAttribute("RH_IsSkinPart")and(d.Material==Enum.Material.Neon or d.Name:lower():find("glow")or d.Name:lower():find("color"))then table.insert(rParts,d)
+elseif d:IsA("Light")then d.Enabled=true;table.insert(rLights,d)
+elseif d:IsA("ParticleEmitter")or d:IsA("Sparkles")then d.Enabled=true;table.insert(rEmits,d)end end
+if#rParts>0 or#rLights>0 then local t0=tick()local lastE=0 local cC=nil cC=RunService.RenderStepped:Connect(function()if not fxAlive()then if cC then cC:Disconnect()end return end local t=tick()-t0 local col=Color3.fromHSV((t*0.1)%1,0.78,1)for _,p in ipairs(rParts)do fxSetPartCol(p,col)end for _,l in ipairs(rLights)do if l.Parent then l.Color=col end end if t-lastE>=0.08 then lastE=t for _,ef in ipairs(rEmits)do fxSyncEmitCol(ef,col)end end end)RHRigColor.addSlotConn(sk,cC)end end
+if not handledBlink and(hints:find("blink")or hints:find("flash")or hints:find("twinkle")or hints:find("christmas"))then
+local bParts,bLights={},{}
+for _,d in ipairs(clone:GetDescendants())do
+if d:IsA("BasePart")and d.Transparency<0.95 and d.Material==Enum.Material.Neon then table.insert(bParts,{p=d,idx=#bParts+1})
+elseif d:IsA("Light")then d.Enabled=true;local bB=d:GetAttribute("RH_FXBaseBright")if type(bB)~="number"then bB=d.Brightness;d:SetAttribute("RH_FXBaseBright",bB)end table.insert(bLights,{l=d,baseB=math.max(bB,0.7),idx=#bLights+1})end end
+if#bParts>0 or#bLights>0 then local t0=tick()local cBk=nil cBk=RunService.RenderStepped:Connect(function()if not fxAlive()then if cBk then cBk:Disconnect()end return end local t=tick()-t0 for _,b in ipairs(bParts)do if b.p.Parent then local wm=math.sin(t*3.8+b.idx*1.2)>-0.1 and Enum.Material.Neon or Enum.Material.Glass if b.p.Material~=wm then b.p.Material=wm end end end for _,le in ipairs(bLights)do if le.l.Parent then le.l.Brightness=le.baseB*(0.2+0.9*(0.5+0.5*math.sin(t*3.8+le.idx*1.2)))end end end)RHRigColor.addSlotConn(sk,cBk)end end
+if not handledFlicker and(hints:find("flicker")or hints:find("flame")or hints:find("candle")or hints:find("fire"))then
+local flLights={}for _,d in ipairs(clone:GetDescendants())do if d:IsA("Light")then d.Enabled=true;local bB=d:GetAttribute("RH_FXBaseBright")if type(bB)~="number"then bB=d.Brightness;d:SetAttribute("RH_FXBaseBright",bB)end table.insert(flLights,{l=d,baseB=math.max(bB,0.8),idx=#flLights+1})end end
+if#flLights>0 then local t0=tick()local cFk=nil cFk=RunService.RenderStepped:Connect(function()if not fxAlive()then if cFk then cFk:Disconnect()end return end local t=tick()-t0 for _,le in ipairs(flLights)do if le.l.Parent then le.l.Brightness=math.max(0.2,le.baseB*(0.84+0.18*math.sin(t*10.1+le.idx)+0.1*math.sin(t*18.3)))end end end)RHRigColor.addSlotConn(sk,cFk)end end
+if not handledPulse and(hints:find("pulse")or hints:find("glow")or hints:find("breathe")or hints:find("fade"))then
+local pLights={}for _,d in ipairs(clone:GetDescendants())do if d:IsA("Light")then d.Enabled=true;local bB=d:GetAttribute("RH_FXBaseBright")if type(bB)~="number"then bB=d.Brightness;d:SetAttribute("RH_FXBaseBright",bB)end table.insert(pLights,{l=d,baseB=math.max(bB,0.8),idx=#pLights+1})end end
+if#pLights>0 then local t0=tick()local cPl=nil cPl=RunService.RenderStepped:Connect(function()if not fxAlive()then if cPl then cPl:Disconnect()end return end local t=tick()-t0 for _,le in ipairs(pLights)do if le.l.Parent then le.l.Brightness=le.baseB*(0.72+0.34*math.sin(t*2.6+le.idx*0.7))end end end)RHRigColor.addSlotConn(sk,cPl)end end
+if not handledSpin and#spinMots==0 and#spinAttrParts==0 and(hints:find("spin")or hints:find("rotat")or hints:find("gear")or hints:find("propeller")or hints:find("pinwheel"))then
+local gSpins={}for _,d in ipairs(clone:GetDescendants())do if d:IsA("BasePart")and d.Transparency<0.95 and not HELPER_TRANSPARENT_PARTS[d.Name]and not d:GetAttribute("RH_IsSkinPart")then local pn=d.Name:lower()if pn:find("spin")or pn:find("gear")or pn:find("star")or pn:find("propeller")or pn:find("blade")or pn:find("wheel")or pn:find("pinwheel")then local j=fxEnsureWeld(clone,d,nil)if j and not animatedJoints[j]then local b0,b1=fxGetJointBase(j);animatedJoints[j]=true;table.insert(gSpins,{p=d,j=j,b0=b0,b1=b1})end end end end
+if#gSpins>0 then local t0=tick()local cSp=nil cSp=RunService.RenderStepped:Connect(function()if not fxAlive()then if cSp then cSp:Disconnect()end return end local a=(tick()-t0)*1.5 for _,s in ipairs(gSpins)do if s.j.Parent and s.p.Parent then s.j.C0=s.b0*s.b1:Inverse()*fxThinAxisRot(s.p,a)*s.b1 end end end)RHRigColor.addSlotConn(sk,cSp)end end
+if not handledFloat and(hints:find("float")or hints:find("hover")or hints:find("bob"))then
+local fRoots={}local chN=lp.Character for _,d in ipairs(clone:GetDescendants())do if(d:IsA("Weld")or d:IsA("Motor6D"))and not animatedJoints[d]and d.Part0 and d.Part1 and chN and d.Part0:IsDescendantOf(chN)and d.Part1:IsDescendantOf(clone)then local b0,b1=fxGetJointBase(d);animatedJoints[d]=true;table.insert(fRoots,{j=d,b0=b0})end end
+if#fRoots>0 then local t0=tick()local cHv=nil cHv=RunService.RenderStepped:Connect(function()if not fxAlive()then if cHv then cHv:Disconnect()end return end local yO=math.sin((tick()-t0)*2.1)*0.12 for _,fr in ipairs(fRoots)do if fr.j.Parent then fr.j.C0=fr.b0*CFrame.new(0,yO,0)end end end)RHRigColor.addSlotConn(sk,cHv)end end end
 task.spawn(function()pcall(function()local ca=ReplicatedStorage:WaitForChild("ClientsidedAnimations",10)local bg=ca and ca:WaitForChild("Begin",8)if bg and bg:IsA("RemoteEvent")then bg.OnClientEvent:Connect(function(tgt,cfg)if not tgt or type(cfg)~="table"then return end local char=lp.Character local es=workspace:FindFirstChild("EquippedStorage")local mine=(char and tgt:IsDescendantOf(char))or(es and tgt:IsDescendantOf(es)and(tgt:FindFirstAncestor(lp.Name)~=nil or tgt:FindFirstAncestor(tostring(lp.UserId))~=nil))if not mine then return end
 local itNm=(activePreviewItem and(activePreviewItem.name or activePreviewItem.assetName))or(serverPreviewAsset~=""and serverPreviewAsset)or""if itNm==""then return end local ck=itNm:lower():gsub("[^%w]","")if ck==""then return end
 RHRigColor.clientAnimCache[ck]=RHRigColor.clientAnimCache[ck]or{}
@@ -511,7 +832,10 @@ if cfg.Mode=="Special"and cfg.Type=="ChristmasLights"and type(cfg.Colors)=="tabl
 RHRigColor.clientAnimCache[ck][1]={mode="ChristmasLights",colors=cfg.Colors}
 elseif cfg.Mode=="Tween"and type(cfg.Destination)=="table"then
 local ti=nil if typeof(cfg.Info)=="TweenInfo"then ti=cfg.Info elseif type(cfg.Info)=="table"then pcall(function()ti=TweenInfo.new(unpack(cfg.Info))end)end
-local list=RHRigColor.clientAnimCache[ck]if#list<12 then table.insert(list,{mode="Tween",partName=tgt.Name,init=cfg.Initialize,dest=cfg.Destination,time=cfg.Time,ti=ti})end end end)end end)end)
+local list=RHRigColor.clientAnimCache[ck]
+local existing=nil for _,ex in ipairs(list)do if ex.mode=="Tween"and ex.partName==tgt.Name then existing=ex break end end
+if existing then existing.states=existing.states or{existing.dest}if#existing.states<6 then table.insert(existing.states,cfg.Destination)end
+elseif#list<16 then local st={cfg.Destination}if type(cfg.Initialize)=="table"then table.insert(st,1,cfg.Initialize)end table.insert(list,{mode="Tween",partName=tgt.Name,init=cfg.Initialize,dest=cfg.Destination,states=st,time=cfg.Time,ti=ti})end end end)end end)end)
 end
 local function isLimbHiddenByActiveSlot(partName)local bakedFolder=getBakedFolder(false)local prevFolder=getPreviewFolder(false)if not bakedFolder and not prevFolder then return false end for slotKey,partsMap in pairs(hiddenBodyPartsBySlot)do
 local active=(bakedFolder and bakedFolder:FindFirstChild(slotKey))or(prevFolder and type(slotKey)=="string"and slotKey:sub(1,8)=="Preview_"and prevFolder:FindFirstChild(slotKey:sub(9)))if active and partsMap[partName]then
@@ -758,8 +1082,7 @@ local p0,p1=j.Part0,j.Part1 if p0 and p1 then
 if charLimbs[p0]and(p1==sourceItem or p1:IsDescendantOf(sourceItem))then
 recordPartLimbHint(p1,p0)elseif charLimbs[p1]and(p0==sourceItem or p0:IsDescendantOf(sourceItem))then
 recordPartLimbHint(p0,p1)end end end end end local bakedFolder=previewOnly and getPreviewFolder(true)or getBakedFolder(true)local existing=bakedFolder:FindFirstChild(slotKey)if existing then
-pcall(function()existing:Destroy()end)end if not previewOnly then
-if RHRigColor.clearSlotConns then RHRigColor.clearSlotConns(slotKey)end
+pcall(function()existing:Destroy()end)end local fxSlotKey=(previewOnly and"Preview_"or"")..slotKey if RHRigColor.clearSlotConns then RHRigColor.clearSlotConns(fxSlotKey)end if not previewOnly then
 bakedLayersBackup[slotKey]=nil end local srcTags=RHRigColor.snapshotTags and RHRigColor.snapshotTags(sourceItem)or nil local ok,clone=pcall(function()sourceItem.Archivable=true for _,d in ipairs(sourceItem:GetDescendants())do d.Archivable=true end return sourceItem:Clone()end)for _,tp in ipairs(taggedTempParts)do
 if tp and tp.Parent then pcall(function()tp:SetAttribute("RH_LimbHint",nil)end)end end if not ok or not clone then return nil end if srcTags and RHRigColor.applySmartBoneAndTags then pcall(RHRigColor.applySmartBoneAndTags,clone,srcTags)end if clone:IsA("Tool")then
 local m=Instance.new("Model")m.Name=clone.Name
@@ -773,13 +1096,13 @@ clone.Name=slotKey
 if previewOnly then
 clone:SetAttribute("RH_PreviewItem",true)else
 clone:SetAttribute("RH_BakedLayer",true)end
-clone:SetAttribute("RH_Category",cat)clone:SetAttribute("RH_SlotKey",slotKey)clone:SetAttribute("RH_ItemName",(itemData and itemData.name)or sourceItem.Name)clone:SetAttribute("RH_AssetName",(itemData and(itemData.assetName or itemData.name))or sourceItem.Name)clone:SetAttribute("RH_Image",imgToStore)clone:SetAttribute("RH_Price",(itemData and itemData.price)or"")local scriptHints=""for _,j in ipairs(clone:GetDescendants())do
+clone:SetAttribute("RH_Category",cat)clone:SetAttribute("RH_SlotKey",slotKey)clone:SetAttribute("RH_ItemName",(itemData and itemData.name)or sourceItem.Name)clone:SetAttribute("RH_AssetName",(itemData and(itemData.assetName or itemData.name))or sourceItem.Name)clone:SetAttribute("RH_Image",imgToStore)clone:SetAttribute("RH_Price",(itemData and itemData.price)or"")local scriptHints=tostring(clone:GetAttribute("RH_ScriptHints")or sourceItem:GetAttribute("RH_ScriptHints")or"")for _,j in ipairs(clone:GetDescendants())do
 if j:IsA("Script")or j:IsA("LocalScript")then
 scriptHints=scriptHints.." "..j.Name:lower()
 pcall(function()j:Destroy()end)elseif j:IsA("BodyMover")or j:IsA("Humanoid")then
 pcall(function()j:Destroy()end)elseif j:IsA("JointInstance")or j:IsA("WeldConstraint")then
 local p0ok=j.Part0 and(j.Part0==clone or j.Part0:IsDescendantOf(clone))local p1ok=j.Part1 and(j.Part1==clone or j.Part1:IsDescendantOf(clone))if not(p0ok and p1ok)then
-pcall(function()j:Destroy()end)end end end local zeroPhys=PhysicalProperties.new(0.01,0,0,0,0)local function prepPart(p)p.CanCollide=false
+pcall(function()j:Destroy()end)end end end if scriptHints~=""then clone:SetAttribute("RH_ScriptHints",scriptHints)end local zeroPhys=PhysicalProperties.new(0.01,0,0,0,0)local function prepPart(p)p.CanCollide=false
 p.CanTouch=false
 p.CanQuery=false
 p.Anchored=false
@@ -873,7 +1196,7 @@ fallbackLimb=fallbackLimb or char:FindFirstChild("UpperTorso")or hrp end if not 
 weldRigid(fallbackLimb,root,"RH_UnifiedRootWeld")markComponent(root)end for _,p in ipairs(allParts)do
 if not attachedSet[p]then
 weldRigid(root,p,"RH_UnifiedSubWeld")markComponent(p)end end end end if countBaseParts(clone)==0 or(cat=="Heels"and countVisibleParts(clone)==0)then
-pcall(function()clone:Destroy()end)return nil end local hiddenMap={}local armSleeveNames={"LeftUpperArm","LeftLowerArm","Left Arm","RightUpperArm","RightLowerArm","Right Arm"}local handPartNames={"LeftHand","RightHand"}local torsoPartNames={"UpperTorso","LowerTorso","Torso"}local function allowTransparentCopy(ln)if cat=="Heels"then for _,x in ipairs(legPartNames)do if x==ln then return true end end elseif cat=="Bodices"then for _,x in ipairs(torsoPartNames)do if x==ln then return true end end;for _,x in ipairs(armSleeveNames)do if x==ln then return true end end;for _,x in ipairs(handPartNames)do if x==ln then return true end end
+pcall(function()clone:Destroy()end)return nil end local hiddenMap={}local armSleeveNames={"LeftUpperArm","LeftLowerArm","Left Arm","RightUpperArm","RightLowerArm","Right Arm"}local handPartNames={"LeftHand","RightHand"}local torsoPartNames={"UpperTorso","LowerTorso","Torso"}local normBakeNm=tostring((itemData and itemData.name)or sourceItem.Name or""):lower():gsub("[^%w]","")local isFullBodyAcc=(cat=="Accessories"and(normBakeNm:find("ghostietransformation")or normBakeNm:find("classicghostcostume")or normBakeNm:find("sewerrat")))local function allowTransparentCopy(ln)if isFullBodyAcc then return ln~="HumanoidRootPart"and standardBodyParts[ln]==true end if cat=="Heels"then for _,x in ipairs(legPartNames)do if x==ln then return true end end elseif cat=="Bodices"then for _,x in ipairs(torsoPartNames)do if x==ln then return true end end;for _,x in ipairs(armSleeveNames)do if x==ln then return true end end;for _,x in ipairs(handPartNames)do if x==ln then return true end end
 elseif cat=="Accessories"then for _,x in ipairs(armSleeveNames)do if x==ln then return true end end;for _,x in ipairs(handPartNames)do if x==ln then return true end end end return false end for _,limb in ipairs(char:GetChildren())do
 if limb:IsA("BasePart")and allowTransparentCopy(limb.Name)then
 if limb.Transparency>=0.95 or limb.LocalTransparencyModifier>=0.95 then hiddenMap[limb.Name]=true end end end if cat=="Tails"or(cat=="Heels"and(sourceItem:FindFirstChild("HideLegs",true)or clone:FindFirstChild("coloredleg",true)or clone:FindFirstChild("LeftUpperLeg",true)or clone:FindFirstChild("RightUpperLeg",true)))then for _,lName in ipairs(legPartNames)do hiddenMap[lName]=true end end if sourceItem:FindFirstChild("HideTorso",true)then
@@ -903,21 +1226,10 @@ enforceHiddenBodyParts()if not UI.skipNextSavedColor and savedColorsBySlot[slotK
 for gIdx,cEntry in pairs(savedColorsBySlot[slotKey])do
 RHRigColor.applyColorToModel(clone,char,cEntry.c3,gIdx,cEntry.tex)end end
 if RHRigColor.applySmartBoneAndTags then pcall(RHRigColor.applySmartBoneAndTags,clone,nil)end
-if RHRigColor.applyClientEffects then pcall(RHRigColor.applyClientEffects,clone,slotKey,(itemData and itemData.name)or sourceItem.Name)end
-if cat=="Wings"and RHRigColor.startWingFlap then pcall(RHRigColor.startWingFlap,clone,nil,slotKey)end
+if RHRigColor.applyClientEffects then pcall(RHRigColor.applyClientEffects,clone,fxSlotKey,(itemData and itemData.name)or sourceItem.Name,scriptHints)end
+if cat=="Wings"and RHRigColor.startWingFlap then pcall(RHRigColor.startWingFlap,clone,nil,fxSlotKey)end
 local holdAnimStr=(type(UI.pendingBakeAnims)=="string"and UI.pendingBakeAnims~=""and UI.pendingBakeAnims)or clone:GetAttribute("RH_HoldAnimIds")or sourceItem:GetAttribute("RH_HoldAnimIds")
 if type(holdAnimStr)=="string"and holdAnimStr~=""then clone:SetAttribute("RH_HoldAnimIds",holdAnimStr)end
-local mNm=tostring((itemData and itemData.name)or sourceItem.Name or""):lower():gsub("[%s_%-]","")if mNm:find("moodchanging")then
-local mParts,mLights,candParts={},{},{}for _,d in ipairs(clone:GetDescendants())do
-if d:IsA("BasePart")and d.Transparency<0.95 and not HELPER_TRANSPARENT_PARTS[d.Name]then
-local pn=d.Name:lower()local isBall=(d:IsA("Part")and d.Shape==Enum.PartType.Ball)local isBead=isBall or pn:find("pearl")or pn:find("bead")or pn:find("chain")or pn:find("string")or pn:find("cord")or pn:find("rope")or pn:find("clasp")or pn:find("neck")or pn:find("strap")or pn:find("band")or pn:find("metal")or pn:find("silver")or pn:find("gold")
-if not isBead then table.insert(candParts,d)end
-elseif d:IsA("Light")then table.insert(mLights,d)end end
-if#candParts>0 then
-local minY=math.huge for _,d in ipairs(candParts)do if d.Position.Y<minY then minY=d.Position.Y end end
-for _,d in ipairs(candParts)do local pn=d.Name:lower()if d.Position.Y<=minY+0.42 or pn:find("shell")or pn:find("pendant")or pn:find("gem")or pn:find("mood")or pn:find("glow")or pn:find("orb")then table.insert(mParts,d)end end
-if#mParts==0 then mParts={candParts[1]}end end
-if#mParts>0 or#mLights>0 then local t0=tick()local cM=nil cM=RunService.RenderStepped:Connect(function()if not clone.Parent or not lp.Character then if cM then cM:Disconnect()end return end local mc=Color3.fromHSV(((tick()-t0)*0.12)%1,0.85,1)for _,p in ipairs(mParts)do if p.Parent then if p:IsA("UnionOperation")then pcall(function()p.UsePartColor=true end)end p.Color=mc local sm=p:FindFirstChildWhichIsA("SpecialMesh")if sm then sm.VertexColor=Vector3.new(mc.R,mc.G,mc.B)end end end for _,l in ipairs(mLights)do if l.Parent then l.Color=mc end end end)if RHRigColor.addSlotConn then RHRigColor.addSlotConn(slotKey,cM)end end end
 if not previewOnly then
 if RHRigColor.syncCustomFlyMarker then pcall(RHRigColor.syncCustomFlyMarker,slotKey,clone)end
 if type(holdAnimStr)=="string"and holdAnimStr~=""and RHRigColor.playClonedAnims then pcall(RHRigColor.playClonedAnims,slotKey,holdAnimStr)end
@@ -2379,7 +2691,8 @@ for i=1,#scepterLights do
 local sl=scepterLights[i]if sl.l.Parent then
 sl.l.Brightness=math.max(0.2,sl.baseB+math.sin(dt*2.8)*0.45)end end end end)activeHaloBobConns[animKey]=connRef end if savedColorsBySlot[slotKey]then
 for gIdx,cEntry in pairs(savedColorsBySlot[slotKey])do
-applyDirectColorToItem({name=dispName,assetName=dispName,cat=cat,slotKey=slotKey},cEntry.c3,gIdx,cEntry.tex)end end if isPreviewOnly then
+applyDirectColorToItem({name=dispName,assetName=dispName,cat=cat,slotKey=slotKey},cEntry.c3,gIdx,cEntry.tex)end end
+local fxCKey=(isPreviewOnly and"Preview_"or"")..slotKey if RHRigColor.clearSlotConns then RHRigColor.clearSlotConns(fxCKey)end if RHRigColor.applyClientEffects then pcall(RHRigColor.applyClientEffects,exactModel,fxCKey,dispName,nil)end if isPreviewOnly then
 activePreviewItem=item
 if updateInspBtnRef then updateInspBtnRef()end else bakedLayersBackup[slotKey]=deepClone(exactModel)updateTabCounts()if refreshGridRef then refreshGridRef()end if updateInspBtnRef then updateInspBtnRef()end end return true end
 equipCustomRbxmItemRef=equipCustomRbxmItem
@@ -2426,10 +2739,11 @@ local cp=wClone:FindFirstChild("Center",true)or wClone:FindFirstChild("Middle",t
 if cp then local origCF=cp.CFrame;local tCF=torso.CFrame*CFrame.new(0,0.15,torso.Size.Z*0.5+0.25)for _,p in ipairs(wClone:GetDescendants())do if p:IsA("BasePart")then p.CFrame=tCF*origCF:ToObjectSpace(p.CFrame)end end local tw=Instance.new("Weld");tw.Name="RH_WingTorsoWeld";tw.Part0=torso;tw.Part1=cp;tw.C0=CFrame.new(0,0.15,torso.Size.Z*0.5+0.25);cp:SetAttribute("RH_SavedPart0",torso.Name);cp:SetAttribute("RH_SavedC0",tw.C0);tw:SetAttribute("RH_SavedPart0",torso.Name);tw:SetAttribute("RH_SavedC0",tw.C0);tw.Parent=cp end end
 wClone:SetAttribute(isPreviewOnly and"RH_PreviewItem"or"RH_BakedLayer",true)wClone:SetAttribute("RH_Category","Wings")wClone:SetAttribute("RH_SlotKey","Wings")wClone:SetAttribute("RH_ItemName",item.name or itemName)wClone:SetAttribute("RH_AssetName",itemName)wClone:SetAttribute("RH_Image",item.img or"")wClone:SetAttribute("RH_Price",item.price or"Shop")
 RHRigColor.formatModel(wClone,nil)wClone.Parent=targetFolder;baked=wClone
-if RHRigColor.clearSlotConns then RHRigColor.clearSlotConns("Wings")end
+local wFxSk=isPreviewOnly and"Preview_Wings"or"Wings"
+if RHRigColor.clearSlotConns then RHRigColor.clearSlotConns(wFxSk)end
 if RHRigColor.applySmartBoneAndTags then pcall(RHRigColor.applySmartBoneAndTags,wClone,nil)end
-if RHRigColor.applyClientEffects then pcall(RHRigColor.applyClientEffects,wClone,"Wings",item.name or itemName)end
-if RHRigColor.startWingFlap then pcall(RHRigColor.startWingFlap,wClone,wingAnims,"Wings")end
+if RHRigColor.applyClientEffects then pcall(RHRigColor.applyClientEffects,wClone,wFxSk,item.name or itemName,nil)end
+if RHRigColor.startWingFlap then pcall(RHRigColor.startWingFlap,wClone,wingAnims,wFxSk)end
 if not isPreviewOnly then if RHRigColor.playNativeSound then pcall(RHRigColor.playNativeSound,"equip",wClone)end bakedLayersBackup["Wings"]=deepClone(wClone);clientItemCache[("wings|"..tostring(itemName)):lower()]=deepClone(wClone)if UI.saveWardrobeData and not UI.restoringOutfit then task.defer(UI.saveWardrobeData)end end end end end
 hideTryOnOverlays()releasePlayerMovement()if isPreviewOnly then
 if baked then activePreviewItem=item;if updateInspBtnRef then updateInspBtnRef()end task.defer(function()openItemColorAndToggles(item)end)end else updateTabCounts()if refreshGridRef then refreshGridRef()end if baked then task.defer(function()openItemColorAndToggles(item)end)end end end)return"OK"end local function tryDirectClientModelFallback(item,itemName,itemCat,previewOnly)local char=lp.Character
@@ -2623,7 +2937,10 @@ if activeHaloBobConns[sk]then pcall(function()activeHaloBobConns[sk]:Disconnect(
 activeHaloBobConns[sk]=activeHaloBobConns["Preview_"..sk]activeHaloBobConns["Preview_"..sk]=nil end if hiddenBodyPartsBySlot["Preview_"..sk]then
 hiddenBodyPartsBySlot[sk]=hiddenBodyPartsBySlot["Preview_"..sk]hiddenBodyPartsBySlot["Preview_"..sk]=nil end
 pm:SetAttribute("RH_PreviewItem",nil)pm:SetAttribute("RH_BakedLayer",true)pm.Parent=bf
+if RHRigColor.clearSlotConns then RHRigColor.clearSlotConns("Preview_"..sk);RHRigColor.clearSlotConns(sk)end
 if RHRigColor.applySmartBoneAndTags then pcall(RHRigColor.applySmartBoneAndTags,pm,nil)end
+if RHRigColor.applyClientEffects then pcall(RHRigColor.applyClientEffects,pm,sk,pm:GetAttribute("RH_ItemName")or targetItem.name,pm:GetAttribute("RH_ScriptHints"))end
+if(pm:GetAttribute("RH_Category")or targetItem.cat)=="Wings"and RHRigColor.startWingFlap then pcall(RHRigColor.startWingFlap,pm,nil,sk)end
 if RHRigColor.syncCustomFlyMarker then pcall(RHRigColor.syncCustomFlyMarker,sk,pm)end
 local pmH=pm:GetAttribute("RH_HoldAnimIds")if type(pmH)=="string"and pmH~=""and RHRigColor.playClonedAnims then pcall(RHRigColor.playClonedAnims,sk,pmH)end
 if RHRigColor.playNativeSound then pcall(RHRigColor.playNativeSound,"equip",pm)end
