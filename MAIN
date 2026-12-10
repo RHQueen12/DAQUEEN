@@ -57,13 +57,21 @@ char.ChildAdded:Connect(checkPart)for _,limbName in ipairs({"Head","UpperTorso",
 local limb=char:FindFirstChild(limbName)if limb then
 limb.ChildAdded:Connect(checkPart)for _,ch in ipairs(limb:GetChildren())do checkPart(ch)end end end end if lp.Character then pcall(hookCharOverheadTryOn,lp.Character)end
 lp.CharacterAdded:Connect(hookCharOverheadTryOn)local standardBodyParts={HumanoidRootPart=true,Head=true,Torso=true,UpperTorso=true,LowerTorso=true,["Left Arm"]=true,["Right Arm"]=true,["Left Leg"]=true,["Right Leg"]=true,LeftUpperArm=true,LeftLowerArm=true,LeftHand=true,RightUpperArm=true,RightLowerArm=true,RightHand=true,LeftUpperLeg=true,LeftLowerLeg=true,LeftFoot=true,RightUpperLeg=true,RightLowerLeg=true,RightFoot=true}local function releasePlayerMovement()if UI.playingHaloWin then return end local char=lp.Character
-if not char then return end local pp=char.PrimaryPart or char:FindFirstChild("HumanoidRootPart")if pp and pp.Anchored then pp.Anchored=false end local hrp=char:FindFirstChild("HumanoidRootPart")if hrp and hrp.Anchored then hrp.Anchored=false end for _,part in ipairs(char:GetDescendants())do
-if part:IsA("BasePart")and part.Anchored then
-part.Anchored=false end end local hum=char:FindFirstChildOfClass("Humanoid")if hum then
-if hum.PlatformStand then hum.PlatformStand=false end if hum.Sit then hum.Sit=false end if hum.WalkSpeed<16 then hum.WalkSpeed=16 end if hum.JumpPower and hum.JumpPower<50 then hum.JumpPower=50 end if hum.JumpHeight and hum.JumpHeight<7.2 then hum.JumpHeight=7.2 end for _,track in ipairs(hum:GetPlayingAnimationTracks())do
+if not char then return end local pp=char.PrimaryPart or char:FindFirstChild("HumanoidRootPart")if pp and pp.Anchored then pp.Anchored=false end local hrp=char:FindFirstChild("HumanoidRootPart")if hrp and hrp.Anchored then hrp.Anchored=false end
+local function unanchTree(root)if not root then return end for _,part in ipairs(root:GetDescendants())do if part:IsA("BasePart")and part.Anchored then part.Anchored=false end end end
+unanchTree(char)
+pcall(function()local es=workspace:FindFirstChild("EquippedStorage")local myEs=es and(es:FindFirstChild(lp.Name)or es:FindFirstChild(tostring(lp.UserId)))if myEs then unanchTree(myEs)end end)
+pcall(function()if getPreviewFolder then unanchTree(getPreviewFolder(false))end if getBakedFolder then unanchTree(getBakedFolder(false))end end)
+local hum=char:FindFirstChildOfClass("Humanoid")if hum then
+local isActFly=hrp and(hrp:FindFirstChildWhichIsA("BodyVelocity")~=nil or hrp:FindFirstChildWhichIsA("LinearVelocity")~=nil or hrp:FindFirstChildWhichIsA("BodyPosition")~=nil or hrp:FindFirstChildWhichIsA("AlignPosition")~=nil)
+if hum.PlatformStand and not isActFly then hum.PlatformStand=false end if hum.Sit then hum.Sit=false end if hum.WalkSpeed<16 then hum.WalkSpeed=16 end if hum.JumpPower and hum.JumpPower<50 then hum.JumpPower=50 end if hum.JumpHeight and hum.JumpHeight<7.2 then hum.JumpHeight=7.2 end
+if not isActFly and(hum:GetState()==Enum.HumanoidStateType.Physics or hum:GetState()==Enum.HumanoidStateType.PlatformStanding)then pcall(function()hum:ChangeState(Enum.HumanoidStateType.GettingUp)end)end
+for _,track in ipairs(hum:GetPlayingAnimationTracks())do
 local tn=track.Animation and track.Animation.Name:lower()or""if tn:find("freeze")then
 pcall(function()track:Stop(0.05)end)end end end local freezeActions={"ControlsDisabled","DisableControlsCutscene","IntroScriptDisableControls","RH3CutsceneControlsDisabled","FreezeMovement","ShopFreeze","TryOnFreeze","DisableMovement","CharacterCreationFreeze","TryOnControl"}for _,act in ipairs(freezeActions)do
-pcall(function()ContextActionService:UnbindAction(act)end)end pcall(function()local pm=lp.PlayerScripts:FindFirstChild("PlayerModule")if pm then
+pcall(function()ContextActionService:UnbindAction(act)end)end
+pcall(function()for actNm,_ in pairs(ContextActionService:GetAllBoundActionInfo())do local al=tostring(actNm):lower()if al:find("freeze",1,true)or al:find("tryon",1,true)or al:find("preview",1,true)or al:find("disablecontrol",1,true)or al:find("disablemove",1,true)or al:find("controlsdisab",1,true)then pcall(function()ContextActionService:UnbindAction(actNm)end)end end end)
+pcall(function()local pm=lp.PlayerScripts:FindFirstChild("PlayerModule")if pm then
 local mod=require(pm)if mod and mod.GetControls then
 local ctrl=mod:GetControls()if ctrl and ctrl.Enable then
 ctrl:Enable()end end end end)if exitPreviewRemote and getconnections then
@@ -1096,10 +1104,10 @@ clone.Name=slotKey
 if previewOnly then
 clone:SetAttribute("RH_PreviewItem",true)else
 clone:SetAttribute("RH_BakedLayer",true)end
-clone:SetAttribute("RH_Category",cat)clone:SetAttribute("RH_SlotKey",slotKey)clone:SetAttribute("RH_ItemName",(itemData and itemData.name)or sourceItem.Name)clone:SetAttribute("RH_AssetName",(itemData and(itemData.assetName or itemData.name))or sourceItem.Name)clone:SetAttribute("RH_Image",imgToStore)clone:SetAttribute("RH_Price",(itemData and itemData.price)or"")local scriptHints=tostring(clone:GetAttribute("RH_ScriptHints")or sourceItem:GetAttribute("RH_ScriptHints")or"")for _,j in ipairs(clone:GetDescendants())do
+clone:SetAttribute("RH_Category",cat)clone:SetAttribute("RH_SlotKey",slotKey)clone:SetAttribute("RH_ItemName",(itemData and itemData.name)or sourceItem.Name)clone:SetAttribute("RH_AssetName",(itemData and(itemData.assetName or itemData.name))or sourceItem.Name)clone:SetAttribute("RH_Image",imgToStore)clone:SetAttribute("RH_Price",(itemData and itemData.price)or"")if itemData and itemData.fromRemote then clone:SetAttribute("RH_FromRemote",true)end local scriptHints=tostring(clone:GetAttribute("RH_ScriptHints")or sourceItem:GetAttribute("RH_ScriptHints")or"")for _,j in ipairs(clone:GetDescendants())do
 if j:IsA("Script")or j:IsA("LocalScript")then
 scriptHints=scriptHints.." "..j.Name:lower()
-pcall(function()j:Destroy()end)elseif j:IsA("BodyMover")or j:IsA("Humanoid")then
+pcall(function()j:Destroy()end)elseif j:IsA("BodyMover")or j:IsA("Humanoid")or j:IsA("Seat")or j:IsA("VehicleSeat")or j:IsA("AlignPosition")or j:IsA("AlignOrientation")or j:IsA("LinearVelocity")or j:IsA("AngularVelocity")or j:IsA("VectorForce")then
 pcall(function()j:Destroy()end)elseif j:IsA("JointInstance")or j:IsA("WeldConstraint")then
 local p0ok=j.Part0 and(j.Part0==clone or j.Part0:IsDescendantOf(clone))local p1ok=j.Part1 and(j.Part1==clone or j.Part1:IsDescendantOf(clone))if not(p0ok and p1ok)then
 pcall(function()j:Destroy()end)end end end if scriptHints~=""then clone:SetAttribute("RH_ScriptHints",scriptHints)end local zeroPhys=PhysicalProperties.new(0.01,0,0,0,0)local function prepPart(p)p.CanCollide=false
@@ -1234,7 +1242,7 @@ if not previewOnly then
 if RHRigColor.syncCustomFlyMarker then pcall(RHRigColor.syncCustomFlyMarker,slotKey,clone)end
 if type(holdAnimStr)=="string"and holdAnimStr~=""and RHRigColor.playClonedAnims then pcall(RHRigColor.playClonedAnims,slotKey,holdAnimStr)end
 if RHRigColor.playNativeSound then pcall(RHRigColor.playNativeSound,"equip",clone)end
-bakedLayersBackup[slotKey]=deepClone(clone)local cKey=((cat or"").."|"..((itemData and(itemData.assetName or itemData.name))or sourceItem.Name)):lower()clientItemCache[cKey]=deepClone(clone)local tnCache=clone:GetAttribute("RH_ToggleNum")if tnCache then clientItemCache[cKey.."#"..tostring(tnCache)]=deepClone(clone)end end return clone end local isBakingDebounce=false local function lockCurrentAvatarLook(catHint,itemData)if isBakingDebounce then return 0 end local items=findRoyaleHighItemsOnAvatar()if#items==0 then return 0 end
+bakedLayersBackup[slotKey]=deepClone(clone)if not(itemData and itemData.fromRemote)then local cKey=((cat or"").."|"..((itemData and(itemData.assetName or itemData.name))or sourceItem.Name)):lower()clientItemCache[cKey]=deepClone(clone)local tnCache=clone:GetAttribute("RH_ToggleNum")if tnCache then clientItemCache[cKey.."#"..tostring(tnCache)]=deepClone(clone)end end end return clone end local isBakingDebounce=false local function lockCurrentAvatarLook(catHint,itemData)if isBakingDebounce then return 0 end local items=findRoyaleHighItemsOnAvatar()if#items==0 then return 0 end
 isBakingDebounce=true local count=0 for _,item in ipairs(items)do
 local cat=catHint or"Accessories"if item.Parent and item.Parent.Parent and(item.Parent.Parent.Name=="EquippedStorage"or item.Parent.Parent.Name=="WornItems")then
 cat=normalizeRhCategory(item.Parent.Name)end local b=bakeItemToAvatar(item,cat,nil,itemData)if b then count=count+1 end end task.delay(0.3,function()isBakingDebounce=false end)return count end local function unequipWornItem(item)if not item then return end local char=lp.Character
@@ -1312,16 +1320,16 @@ local firstW=low:match("^([a-z]+)")
 if firstW and(firstW=="untitled"or firstW=="unnamed"or firstW=="test"or firstW=="temp"or firstW=="wip"or firstW=="tbd"or firstW=="placeholder"or firstW=="copy"or firstW=="draft"or firstW=="debug"or firstW=="dev")then return true end
 return false end
 local function getWornItemsList()local wornList={}local seen={}local char=lp.Character
-if not char then return wornList end local function pushWornEntry(itemName,cat,slotKey,img,price,bakedInst,liveInst)itemName=tostring(itemName or slotKey or"Equipped Item")cat=tostring(cat or"Accessories")slotKey=tostring(slotKey or itemName)img=type(img)=="string"and img or""price=tostring(price or"")if img==""and findItemImage then
+if not char then return wornList end local function pushWornEntry(itemName,cat,slotKey,img,price,bakedInst,liveInst,assetNm,isFr)itemName=tostring(itemName or slotKey or"Equipped Item")cat=tostring(cat or"Accessories")slotKey=tostring(slotKey or itemName)img=type(img)=="string"and img or""price=tostring(price or"")if img==""and findItemImage then
 pcall(function()img=findItemImage(itemName,cat)or""end)end local isUn=UI.isUnnamedItemName(itemName)local cleanKey=(cat.."_"..itemName):lower():gsub("%s+","")local slotL=slotKey:lower()if(isUn and not seen[slotL])or(not seen[slotL]and not seen[cleanKey])then
 seen[slotL]=true
 if not isUn then seen[cleanKey]=true end
 local dispNm=itemName==""and"[Unnamed]"or itemName
-table.insert(wornList,{name=isUn and(dispNm.." ["..cat.."]")or dispNm,assetName=itemName,cat=cat,slotKey=slotKey,img=img,price=(price~=""and price)or(isUn and"Unnamed"or"Equipped"),isWorn=true,isUnnamed=isUn,bakedInst=bakedInst,liveInst=liveInst})end end local bakedFolder=getBakedFolder(false)if bakedFolder then
+table.insert(wornList,{name=isUn and(dispNm.." ["..cat.."]")or dispNm,assetName=(type(assetNm)=="string"and assetNm~="")and assetNm or itemName,cat=cat,slotKey=slotKey,img=img,price=(price~=""and price)or(isUn and"Unnamed"or"Equipped"),isWorn=true,isUnnamed=isUn,fromRemote=isFr and true or nil,bakedInst=bakedInst,liveInst=liveInst})end end local bakedFolder=getBakedFolder(false)if bakedFolder then
 for _,clone in ipairs(bakedFolder:GetChildren())do
 pcall(function()local itemName=clone:GetAttribute("RH_ItemName")or clone.Name:gsub("^RH_Baked_","")local cat=clone:GetAttribute("RH_Category")or"Accessories"local slotKey=clone:GetAttribute("RH_SlotKey")or clone.Name
-local img=clone:GetAttribute("RH_Image")or""local price=clone:GetAttribute("RH_Price")or""pushWornEntry(itemName,cat,slotKey,img,price,clone,nil)end)end end for sk,bkp in pairs(bakedLayersBackup)do
-pcall(function()local itemName=bkp:GetAttribute("RH_ItemName")or tostring(sk)local cat=bkp:GetAttribute("RH_Category")or"Accessories"local slotKey=bkp:GetAttribute("RH_SlotKey")or tostring(sk)local img=bkp:GetAttribute("RH_Image")or""local price=bkp:GetAttribute("RH_Price")or""local liveClone=bakedFolder and bakedFolder:FindFirstChild(slotKey)pushWornEntry(itemName,cat,slotKey,img,price,liveClone or bkp,nil)end)end pcall(function()local uIdx=0 for _,info in ipairs(getEquippedFolders())do
+local img=clone:GetAttribute("RH_Image")or""local price=clone:GetAttribute("RH_Price")or""pushWornEntry(itemName,cat,slotKey,img,price,clone,nil,clone:GetAttribute("RH_AssetName"),clone:GetAttribute("RH_FromRemote")==true)end)end end for sk,bkp in pairs(bakedLayersBackup)do
+pcall(function()local itemName=bkp:GetAttribute("RH_ItemName")or tostring(sk)local cat=bkp:GetAttribute("RH_Category")or"Accessories"local slotKey=bkp:GetAttribute("RH_SlotKey")or tostring(sk)local img=bkp:GetAttribute("RH_Image")or""local price=bkp:GetAttribute("RH_Price")or""local liveClone=bakedFolder and bakedFolder:FindFirstChild(slotKey)pushWornEntry(itemName,cat,slotKey,img,price,liveClone or bkp,nil,bkp:GetAttribute("RH_AssetName"),bkp:GetAttribute("RH_FromRemote")==true)end)end pcall(function()local uIdx=0 for _,info in ipairs(getEquippedFolders())do
 for _,child in ipairs(info.folder:GetChildren())do
 if not isBaseAvatarObject(child)then
 local cNm=tostring(child.Name or"")local isUn=UI.isUnnamedItemName(cNm)local cleanKey=(info.category.."_"..cNm):lower():gsub("%s+","")
@@ -2266,7 +2274,7 @@ UI.getPackToggleNums=function(b64Key)local regM=b64Key and CUSTOM_RBXM_REGISTRY[
 local ck="pack_"..regM.pack if not UI[ck]then UI[ck]=loadRawRbxmObj(regM.pack)end
 local pr=UI[ck]local sub=pr and pr:FindFirstChild(regM.model)if not(sub and sub:IsA("Folder"))then return nil end
 local nums={}for _,ch in ipairs(sub:GetChildren())do local n=tonumber(ch.Name)if n then table.insert(nums,n)end end
-table.sort(nums)return#nums>1 and nums or nil end local function findCustomRbxmSpec(item)if not item then return nil,nil,nil end for _,cand in ipairs({item.assetName,item.name})do
+table.sort(nums)return#nums>1 and nums or nil end local function findCustomRbxmSpec(item)if not item or item.fromRemote then return nil,nil,nil end for _,cand in ipairs({item.assetName,item.name})do
 if type(cand)=="string"and cand~=""then
 local kNoParen=cand:lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")local kFull=cand:lower():gsub("[^%w]","")for bkey,meta in pairs(CUSTOM_RBXM_REGISTRY)do
 for _,al in ipairs(meta.aliases)do
@@ -2800,12 +2808,17 @@ local function equipWings(item,isPreviewOnly)local char=lp.Character
 if not char then return"No character"end local itemName=item.assetName or item.name
 if isPreviewOnly then clearPreviewStage()else
 local wCKey=("wings|"..tostring(itemName)):lower()
-if clientItemCache[wCKey]then local wc=deepClone(clientItemCache[wCKey])if wc and countBaseParts(wc)>0 then
-local wb=bakeItemToAvatar(wc,"Wings","Wings",item,false)if wb then hideTryOnOverlays()releasePlayerMovement()updateTabCounts()if refreshGridRef then refreshGridRef()end if not UI.restoringOutfit then if UI.saveWardrobeData then task.defer(UI.saveWardrobeData)end task.defer(function()openItemColorAndToggles(item)end)end return"OK"end end end end task.spawn(function()disableFreezeOnlyConnections()local wingInst=nil local wingAnims=nil pcall(function()local net=ReplicatedStorage:FindFirstChild("Network")local fn=net and net:FindFirstChild("Functions")and net.Functions:FindFirstChild("Gui")local wFolder=fn and fn:FindFirstChild("Wings")local tryOnFn=wFolder and wFolder:FindFirstChild("TryOn")if tryOnFn and tryOnFn:IsA("RemoteFunction")then
-local wModel,wAnimTbl=tryOnFn:InvokeServer(itemName)if typeof(wModel)=="Instance"then wingInst=wModel:FindFirstChild("Chest")or wModel end if type(wAnimTbl)=="table"then wingAnims=wAnimTbl end end end)
+if not item.fromRemote and clientItemCache[wCKey]then local wc=deepClone(clientItemCache[wCKey])if wc and countBaseParts(wc)>0 then
+local wb=bakeItemToAvatar(wc,"Wings","Wings",item,false)if wb then hideTryOnOverlays()releasePlayerMovement()updateTabCounts()if refreshGridRef then refreshGridRef()end if not UI.restoringOutfit then if UI.saveWardrobeData then task.defer(UI.saveWardrobeData)end task.defer(function()openItemColorAndToggles(item)end)end return"OK"end end end end task.spawn(function()disableFreezeOnlyConnections()local wingInst=nil local wingAnims=nil
+local wNames={itemName}if item.name and item.name~=""and item.name~=itemName then table.insert(wNames,item.name)end
+pcall(function()local net=ReplicatedStorage:FindFirstChild("Network")local fn=net and net:FindFirstChild("Functions")and net.Functions:FindFirstChild("Gui")local wFolder=fn and fn:FindFirstChild("Wings")local tryOnFn=wFolder and wFolder:FindFirstChild("TryOn")if tryOnFn and tryOnFn:IsA("RemoteFunction")then
+for _,wn in ipairs(wNames)do local wModel,wAnimTbl=tryOnFn:InvokeServer(wn)if typeof(wModel)=="Instance"and countBaseParts(wModel)>0 then wingInst=wModel:FindFirstChild("Chest")or wModel if type(wAnimTbl)=="table"then wingAnims=wAnimTbl end break end end end end)
 if not wingInst or countBaseParts(wingInst)==0 then
 pcall(function()local getWingFn=ReplicatedStorage:FindFirstChild("GetWingModel")if getWingFn and getWingFn:IsA("RemoteFunction")then
-local wm=getWingFn:InvokeServer(itemName)if typeof(wm)=="Instance"then wingInst=wm:FindFirstChild("Chest")or wm end end end)end
+for _,wn in ipairs(wNames)do local wm=getWingFn:InvokeServer(wn)if typeof(wm)=="Instance"and countBaseParts(wm)>0 then wingInst=wm:FindFirstChild("Chest")or wm break end end end end)end
+if(not wingInst or countBaseParts(wingInst)==0)and item.fromRemote and not item._triedAsAcc and startPreviewRef then
+local altItem={name=item.name,assetName=item.assetName,cat="Accessories",realCat="Accessories",rhCat="Accessories",img=item.img,price=item.price,fromRemote=true,_triedAsAcc=true}
+startPreviewRef(altItem)return end
 local baked=nil if wingInst and countBaseParts(wingInst)>0 then
 local torso=char:FindFirstChild("UpperTorso")or char:FindFirstChild("Torso")or char:FindFirstChild("HumanoidRootPart")if torso then
 local okCl,wClone=pcall(function()wingInst.Archivable=true for _,d in ipairs(wingInst:GetDescendants())do d.Archivable=true end return wingInst:Clone()end)if okCl and wClone then
@@ -2844,30 +2857,130 @@ if RHRigColor.clearSlotConns then RHRigColor.clearSlotConns(wFxSk)end
 if RHRigColor.applySmartBoneAndTags then pcall(RHRigColor.applySmartBoneAndTags,wClone,nil)end
 if RHRigColor.applyClientEffects then pcall(RHRigColor.applyClientEffects,wClone,wFxSk,item.name or itemName,nil)end
 if RHRigColor.startWingFlap then pcall(RHRigColor.startWingFlap,wClone,wingAnims,wFxSk)end
-if not isPreviewOnly then if RHRigColor.playNativeSound then pcall(RHRigColor.playNativeSound,"equip",wClone)end bakedLayersBackup["Wings"]=deepClone(wClone);clientItemCache[("wings|"..tostring(itemName)):lower()]=deepClone(wClone)if UI.saveWardrobeData and not UI.restoringOutfit then task.defer(UI.saveWardrobeData)end end end end end
+if not isPreviewOnly then if RHRigColor.playNativeSound then pcall(RHRigColor.playNativeSound,"equip",wClone)end bakedLayersBackup["Wings"]=deepClone(wClone);if not item.fromRemote then clientItemCache[("wings|"..tostring(itemName)):lower()]=deepClone(wClone)end if UI.saveWardrobeData and not UI.restoringOutfit then task.defer(UI.saveWardrobeData)end end end end end
 hideTryOnOverlays()releasePlayerMovement()if isPreviewOnly then
 if baked then activePreviewItem=item;if updateInspBtnRef then updateInspBtnRef()end task.defer(function()openItemColorAndToggles(item)end)end else updateTabCounts()if refreshGridRef then refreshGridRef()end if baked then task.defer(function()openItemColorAndToggles(item)end)end end end)return"OK"end local function tryDirectClientModelFallback(item,itemName,itemCat,previewOnly)local char=lp.Character
-if not char then return nil end local function extractBodyModel(mdl)if typeof(mdl)~="Instance"then return nil end if countBaseParts(mdl)>0 then
-local g=mdl:FindFirstChild("Girl")or mdl:FindFirstChild("Woman")or mdl:FindFirstChild("Boy")if g and countBaseParts(g)>0 then return g end return mdl end for _,ch in ipairs(mdl:GetChildren())do
-if countBaseParts(ch)>0 then return ch end end return nil end local candidates={}pcall(function()local tn=ReplicatedStorage:FindFirstChild("TogglesNetwork")local gti=tn and tn:FindFirstChild("GetTogglesInfo")if gti and gti:IsA("RemoteFunction")then
-local res=gti:InvokeServer(itemName)if res and type(res.ItemModels)=="table"then
-for _,m in pairs(res.ItemModels)do
-local ext=extractBodyModel(m)if ext then table.insert(candidates,ext)break end end end end end)if#candidates==0 then
-for _,queryName in ipairs({itemName,item.name})do
-if type(queryName)=="string"and queryName~=""then
-pcall(function()local inv=ReplicatedStorage:FindFirstChild("Inventory")local gd=inv and inv:FindFirstChild("GetDetailedAsset")if gd and gd:IsA("RemoteFunction")then
-local det=gd:InvokeServer(queryName,nil,true)if det and type(det.ItemModels)=="table"then
-for _,m in pairs(det.ItemModels)do
-local ext=extractBodyModel(m)if ext then table.insert(candidates,ext)break end end end end end)if#candidates>0 then break end end end end
-if#candidates==0 then return nil end local raw=candidates[1]:Clone()for _,d in ipairs(raw:GetDescendants())do
-if d:IsA("BasePart")and HELPER_TRANSPARENT_PARTS[d.Name]then
-d.Transparency=1
-elseif(d:IsA("Weld")or d:IsA("WeldConstraint"))and d.Name=="AnchorWeld"then
-local mp=(d.Part1 and d.Part1:IsA("BasePart")and d.Part1)or d.Parent
-if mp and mp:IsA("BasePart")then
-local cl=resolveCharLimb(char,mp.Name)or char:FindFirstChild("Head")or char:FindFirstChild("UpperTorso")if cl then
-local rel=d:IsA("Weld")and(d.C0*d.C1:Inverse())or CFrame.new()mp.CFrame=cl.CFrame*rel
-mp:SetAttribute("RH_LimbHint",cl.Name)end end end end local baked=bakeItemToAvatar(raw,itemCat,nil,item,previewOnly)pcall(function()raw:Destroy()end)return baked end local equipQueue={}local isEquipWorkerRunning=false local function executeSingleEquip(item)local char=lp.Character
+if not char then return nil end
+local function extractBodyModel(mdl)if typeof(mdl)~="Instance"then return nil end
+local g=mdl:FindFirstChild("Girl")or mdl:FindFirstChild("Woman")or mdl:FindFirstChild("Boy")or mdl:FindFirstChild("Default")
+if g and countBaseParts(g)>0 then return g end
+if countBaseParts(mdl)>0 then return mdl end
+for _,ch in ipairs(mdl:GetChildren())do if countBaseParts(ch)>0 then return ch end end return nil end
+local function pickFromTable(tbl)if type(tbl)~="table"then return nil end
+for _,prefK in ipairs({1,"1","Default","default","Main","main",2,"2"})do
+if tbl[prefK]~=nil then local ex=extractBodyModel(tbl[prefK])if ex then return ex end end end
+local bestNum,bestM=math.huge,nil
+for k,m in pairs(tbl)do local kn=tonumber(k)if kn and kn<bestNum then local ex=extractBodyModel(m)if ex then bestNum=kn;bestM=ex end end end
+if bestM then return bestM end
+for _,m in pairs(tbl)do local ex=extractBodyModel(m)if ex then return ex end end return nil end
+local function pullFromRes(res)if type(res)~="table"then return extractBodyModel(res)end
+local ex=pickFromTable(res.ItemModels)if ex then return ex end
+ex=pickFromTable(res.Models)if ex then return ex end
+for _,fNm in ipairs({"Model","Asset","ItemModel","Mesh","Prefab"})do if res[fNm]~=nil then local e2=extractBodyModel(res[fNm])if e2 then return e2 end end end
+return nil end
+local qNames={}local qSeen={}
+for _,qn in ipairs({itemName,item.name})do if type(qn)=="string"and qn~=""and not qSeen[qn]then qSeen[qn]=true;table.insert(qNames,qn)end end
+local pickedSrc=nil
+pcall(function()local tn=ReplicatedStorage:FindFirstChild("TogglesNetwork")local gti=tn and tn:FindFirstChild("GetTogglesInfo")if gti and gti:IsA("RemoteFunction")then
+for _,qn in ipairs(qNames)do local res=gti:InvokeServer(qn)local ex=pullFromRes(res)if ex then pickedSrc=ex break end end end end)
+if not pickedSrc then
+local catHints={}local cSeen={}
+local function pushCH(c)if type(c)=="string"and not cSeen[c]then cSeen[c]=true;table.insert(catHints,c)end end
+pushCH("")
+if type(item.rhCat)=="string"and item.rhCat~=""then pushCH(item.rhCat)end
+if itemCat=="Heels"then pushCH("HeelMorphs")elseif itemCat=="Skirts"then pushCH("Skirts")elseif itemCat=="Wings"then pushCH("Wings")elseif itemCat=="Tails"then pushCH("Mermaid")else pushCH("Accessories")end
+for _,cDef in ipairs({"Accessories","Skirts","HeelMorphs","Wings","Mermaid"})do pushCH(cDef)end
+local inv=ReplicatedStorage:FindFirstChild("Inventory")local gd=inv and inv:FindFirstChild("GetDetailedAsset")
+if gd and gd:IsA("RemoteFunction")then
+for _,qn in ipairs(qNames)do
+for _,cHint in ipairs(catHints)do
+pcall(function()local det=gd:InvokeServer(qn,cHint~=""and cHint or nil,true)local ex=pullFromRes(det)if ex then pickedSrc=ex end end)
+if pickedSrc then break end end if pickedSrc then break end end end end
+if not pickedSrc then return nil end
+local okCl,raw=pcall(function()pickedSrc.Archivable=true for _,d in ipairs(pickedSrc:GetDescendants())do d.Archivable=true end return pickedSrc:Clone()end)
+if not(okCl and raw)then return nil end
+local allRawParts={}local rAdj={}
+for _,d in ipairs(raw:GetDescendants())do
+if d:IsA("BasePart")then
+table.insert(allRawParts,d)
+if HELPER_TRANSPARENT_PARTS[d.Name]then d.Transparency=1 end
+elseif d:IsA("JointInstance")or d:IsA("WeldConstraint")then
+local p0,p1=d.Part0,d.Part1
+if p0 and p1 and p0:IsA("BasePart")and p1:IsA("BasePart")and(p0==raw or p0:IsDescendantOf(raw))and(p1==raw or p1:IsDescendantOf(raw))then
+rAdj[p0]=rAdj[p0]or{}rAdj[p1]=rAdj[p1]or{}table.insert(rAdj[p0],p1)table.insert(rAdj[p1],p0)end end end
+if raw:IsA("BasePart")then table.insert(allRawParts,raw)end
+local anchors={}local anchorByPart={}
+local function resolveAnchorLimb(mp)
+local cl=resolveCharLimb(char,mp.Name)
+if not cl and mp.Parent and mp.Parent~=raw then cl=resolveCharLimb(char,mp.Parent.Name)end
+if not cl then
+if itemCat=="Halos"then cl=char:FindFirstChild("Head")
+elseif itemCat=="Skirts"then cl=char:FindFirstChild("LowerTorso")or char:FindFirstChild("Torso")
+else cl=char:FindFirstChild("UpperTorso")or char:FindFirstChild("Torso")or char:FindFirstChild("Head")end end
+return cl or char:FindFirstChild("HumanoidRootPart")end
+for _,d in ipairs(raw:GetDescendants())do
+if(d:IsA("Weld")or d:IsA("WeldConstraint"))and d.Name=="AnchorWeld"then
+local mp=(d.Part1 and d.Part1:IsA("BasePart")and d.Part1)or(d.Part0 and d.Part0:IsA("BasePart")and d.Part0)or d.Parent
+if mp and mp:IsA("BasePart")and not anchorByPart[mp]then
+local cl=resolveAnchorLimb(mp)
+if cl then
+local rel=CFrame.new()
+if d:IsA("Weld")then rel=(d.Part0==mp and d.Part1~=mp)and(d.C1*d.C0:Inverse())or(d.C0*d.C1:Inverse())end
+local tCF=cl.CFrame*rel
+local aRec={mp=mp,cl=cl,targetCF=tCF,delta=tCF*mp.CFrame:Inverse(),origPos=mp.Position}
+anchorByPart[mp]=aRec;table.insert(anchors,aRec)
+mp:SetAttribute("RH_LimbHint",cl.Name)end end end end
+if#anchors==0 then
+for _,p in ipairs(allRawParts)do
+if standardBodyParts[p.Name]and p.Name~="HumanoidRootPart"and not anchorByPart[p]then
+local cl=resolveCharLimb(char,p.Name)
+if cl then
+local aRec={mp=p,cl=cl,targetCF=cl.CFrame,delta=cl.CFrame*p.CFrame:Inverse(),origPos=p.Position}
+anchorByPart[p]=aRec;table.insert(anchors,aRec)
+p:SetAttribute("RH_LimbHint",cl.Name)end end end end
+if#anchors==0 then
+local charAtts={}
+for _,lb in ipairs(char:GetChildren())do if lb:IsA("BasePart")and standardBodyParts[lb.Name]then
+for _,at in ipairs(lb:GetChildren())do if at:IsA("Attachment")and not charAtts[at.Name]then charAtts[at.Name]={att=at,limb=lb}end end end end
+for _,d in ipairs(raw:GetDescendants())do
+if d:IsA("Attachment")and d.Parent and d.Parent:IsA("BasePart")and charAtts[d.Name]and not anchorByPart[d.Parent]then
+local hit=charAtts[d.Name]
+local tCF=hit.att.WorldCFrame*d.CFrame:Inverse()
+local aRec={mp=d.Parent,cl=hit.limb,targetCF=tCF,delta=tCF*d.Parent.CFrame:Inverse(),origPos=d.Parent.Position}
+anchorByPart[d.Parent]=aRec;table.insert(anchors,aRec)
+d.Parent:SetAttribute("RH_LimbHint",hit.limb.Name)break end end end
+if#anchors==1 then
+local d0=anchors[1].delta
+for _,bp in ipairs(allRawParts)do bp.CFrame=d0*bp.CFrame end
+elseif#anchors>1 then
+local moved={}
+local limbCountByParent={}
+for _,a in ipairs(anchors)do local par=a.mp.Parent if par and par~=raw then limbCountByParent[par]=(limbCountByParent[par]or 0)+1 end end
+for _,a in ipairs(anchors)do
+local par=a.mp.Parent
+if par and par~=raw and(par:IsA("Model")or par:IsA("Folder"))and limbCountByParent[par]==1 then
+for _,bp in ipairs(par:GetDescendants())do if bp:IsA("BasePart")and not moved[bp]then bp.CFrame=a.delta*bp.CFrame;moved[bp]=true end end end end
+for _,a in ipairs(anchors)do
+local q={a.mp}local seenQ={[a.mp]=true}local h=1
+while h<=#q do local cur=q[h];h=h+1
+if not moved[cur]then cur.CFrame=a.delta*cur.CFrame;moved[cur]=true end
+for _,nb in ipairs(rAdj[cur]or{})do if not seenQ[nb]and not(anchorByPart[nb]and anchorByPart[nb]~=a)then seenQ[nb]=true;table.insert(q,nb)end end end end
+for _,bp in ipairs(allRawParts)do if not moved[bp]then
+local bestA,bestD=anchors[1],math.huge
+for _,a in ipairs(anchors)do local dist=(bp.Position-a.origPos).Magnitude if dist<bestD then bestD=dist;bestA=a end end
+bp.CFrame=bestA.delta*bp.CFrame;bp:SetAttribute("RH_LimbHint",bestA.cl.Name);moved[bp]=true end end
+elseif#allRawParts>0 then
+local defLimb=(itemCat=="Halos"and char:FindFirstChild("Head"))or(itemCat=="Skirts"and(char:FindFirstChild("LowerTorso")or char:FindFirstChild("Torso")))or(itemCat=="Wings"and(char:FindFirstChild("UpperTorso")or char:FindFirstChild("Torso")))or char:FindFirstChild("UpperTorso")or char:FindFirstChild("Torso")or char:FindFirstChild("HumanoidRootPart")
+local refP=(raw:IsA("Model")and raw.PrimaryPart)or raw:FindFirstChild("Middle",true)or raw:FindFirstChild("Center",true)or raw:FindFirstChild("Handle",true)or allRawParts[1]
+if defLimb and refP then
+local off=(itemCat=="Halos"and CFrame.new(0,1.25,0))or(itemCat=="Wings"and CFrame.new(0,0.15,defLimb.Size.Z*0.5+0.25))or CFrame.new()
+local refCF=refP.CFrame
+if raw:IsA("Model")and not raw.PrimaryPart and not raw:FindFirstChild("Middle",true)and not raw:FindFirstChild("Center",true)and not raw:FindFirstChild("Handle",true)then
+local okB,bCF=pcall(function()return raw:GetBoundingBox()end)if okB and typeof(bCF)=="CFrame"then refCF=bCF end end
+local delta=(defLimb.CFrame*off)*refCF:Inverse()
+for _,bp in ipairs(allRawParts)do bp.CFrame=delta*bp.CFrame end
+refP:SetAttribute("RH_LimbHint",defLimb.Name)end end
+local baked=bakeItemToAvatar(raw,itemCat,nil,item,previewOnly)pcall(function()raw:Destroy()end)return baked end local equipQueue={}local isEquipWorkerRunning=false local function executeSingleEquip(item)local char=lp.Character
 if not char then return end
 clearPreviewStage()if hideCustomToggleBarRef then hideCustomToggleBarRef()end local itemName=item.assetName or item.name
 local itemCat=item.cat
@@ -2877,7 +2990,7 @@ end if itemCat=="Wings"then
 equipWings(item)return
 end
 local fastCKey=((itemCat or"").."|"..(itemName or item.name)):lower()
-if clientItemCache[fastCKey]and itemCat~="Heels"then
+if not item.fromRemote and clientItemCache[fastCKey]and itemCat~="Heels"then
 local fastClone=deepClone(clientItemCache[fastCKey])
 if fastClone and countBaseParts(fastClone)>0 then
 local fastBaked=bakeItemToAvatar(fastClone,itemCat,nil,item)
@@ -2918,7 +3031,7 @@ local updated=bakeItemToAvatar(trackedSource,itemCat or foundCat,nil,item)if upd
 initialParts=countBaseParts(updated)end end end end end)end end end if not baked then
 for _,fi in ipairs(findRoyaleHighItemsOnAvatar())do
 if not beforeSet[fi]and countVisibleParts(fi)>0 then
-waitForItemReady(fi,char,1.4)eqAnimStr=RHRigColor.encodeAnimList and RHRigColor.encodeAnimList(RHRigColor.captureNewCharAnims(char,preEqAnims,fi,nil))or""UI.pendingBakeAnims=eqAnimStr;baked=bakeItemToAvatar(fi,itemCat,nil,item);UI.pendingBakeAnims=nil if baked then break end end end end local cKey=((itemCat or"").."|"..(itemName or item.name)):lower()if not baked and clientItemCache[cKey]then
+waitForItemReady(fi,char,1.4)eqAnimStr=RHRigColor.encodeAnimList and RHRigColor.encodeAnimList(RHRigColor.captureNewCharAnims(char,preEqAnims,fi,nil))or""UI.pendingBakeAnims=eqAnimStr;baked=bakeItemToAvatar(fi,itemCat,nil,item);UI.pendingBakeAnims=nil if baked then break end end end end local cKey=((itemCat or"").."|"..(itemName or item.name)):lower()if not baked and not item.fromRemote and clientItemCache[cKey]then
 local cachedClone=deepClone(clientItemCache[cKey])if cachedClone then
 baked=bakeItemToAvatar(cachedClone,itemCat,nil,item)end end if not baked then
 baked=tryDirectClientModelFallback(item,itemName,itemCat)end if exitPreviewRemote and serverPreviewActive then pcall(function()exitPreviewRemote:FireServer()end)end
@@ -2945,7 +3058,7 @@ task.spawn(function()if equipCustomRbxmItem(item,customMeta,canonName,b64Key,fal
 if hideCustomToggleBarRef then hideCustomToggleBarRef()end return equipWings(item,false)end
 if itemCat~="Heels"and itemCat~="Tails"then
 local fastCK=((itemCat or"").."|"..tostring(itemName)):lower()
-if clientItemCache[fastCK]then local fc=deepClone(clientItemCache[fastCK])if fc and countBaseParts(fc)>0 then
+if not item.fromRemote and clientItemCache[fastCK]then local fc=deepClone(clientItemCache[fastCK])if fc and countBaseParts(fc)>0 then
 local fb=bakeItemToAvatar(fc,itemCat,nil,item,false)if fb then
 hideTryOnOverlays()releasePlayerMovement()updateTabCounts()if refreshGridRef then refreshGridRef()end
 if UI.saveWardrobeData and not UI.restoringOutfit then task.defer(UI.saveWardrobeData)end
@@ -2956,9 +3069,9 @@ RHRigColor.snapshotOrigHipHeight(char)snapshotOrigLegMotors(char)if hideCustomTo
 UI.activePtfPaintCb=nil;activePreviewItem=item;UI.cancelledPreview=false;UI.liveSnap=nil;UI.liveSnapItem=item;UI.liveSnapHH=nil;UI.liveSnapAnims=nil;UI.liveHeelHH=nil;UI.serverHeelHH=nil;UI.liveHeelMotors=nil;UI.livePreExitHidden=nil if updateInspBtnRef then updateInspBtnRef()end task.spawn(function()if exitPreviewRemote and serverPreviewActive then
 pcall(function()exitPreviewRemote:FireServer()end)local waitEx=tick()while serverPreviewActive and(tick()- waitEx)<0.75 do
 task.wait(0.05)end task.wait(0.10)end
-previewBeforeSet={}UI.lastTogglePick=nil local instantSpawned=nil local childConns={}local function watchFolder(folder)for _,child in ipairs(folder:GetChildren())do
-previewBeforeSet[child]=true end local c=folder.ChildAdded:Connect(function(ch)if not isBaseAvatarObject(ch)and not instantSpawned then
-instantSpawned=ch
+previewBeforeSet={}UI.lastTogglePick=nil local spawnedList={}local directMermaidInst=nil local childConns={}local function watchFolder(folder)for _,child in ipairs(folder:GetChildren())do
+previewBeforeSet[child]=true end local c=folder.ChildAdded:Connect(function(ch)if not isBaseAvatarObject(ch)then
+table.insert(spawnedList,ch)
 end end)table.insert(childConns,c)end for _,info in ipairs(getEquippedFolders())do watchFolder(info.folder)end
 for _,ln in ipairs(ALL_R15_LIMBS)do local lb=char:FindFirstChild(ln)if lb then for _,kc in ipairs(lb:GetChildren())do previewBeforeSet[kc]=true end end end
 watchFolder(char)disableFreezeOnlyConnections()hideTryOnOverlays()local coOpenedByGame=false local coVisConn,ptfVisConn=nil,nil
@@ -2967,23 +3080,31 @@ pcall(function()local cg=pg:FindFirstChild("ColorsGui")local co=cg and cg:FindFi
 local ptf=findPtf()if ptf then ptf.Visible=false;ptfVisConn=ptf:GetPropertyChangedSignal("Visible"):Connect(function()if ptf.Visible then coOpenedByGame=true end end)end end)
 UI.prePreviewAnimIds=RHRigColor.snapshotPrePreviewAnims and RHRigColor.snapshotPrePreviewAnims(char)or{}
 local fireTick=tick()local primaryFire=(itemCat=="Halos"and customMeta and customMeta.model)and customMeta.model or itemName if previewItemRemote then
-pcall(function()previewItemRemote:FireServer(primaryFire)end)end local targetInst=nil local retry1=false local tStart=tick()local maxW=(itemCat=="Halos"and customMeta)and 2.4 or 3.2 while(tick()- tStart)<maxW do
+pcall(function()previewItemRemote:FireServer(primaryFire)end)end local targetInst=nil local retry1,retry2=false,false local tStart=tick()local maxW=(itemCat=="Halos"and customMeta)and 2.4 or 3.2 while(tick()- tStart)<maxW do
 task.wait(0.08)local elapsed=tick()- tStart
-local serverConfirmed=(serverPreviewTick>=fireTick)if elapsed>=0.65 and not retry1 and not serverConfirmed and not instantSpawned then
-retry1=true if itemCat=="Tails"then pcall(function()local net=ReplicatedStorage:FindFirstChild("Network")local g=net and net:FindFirstChild("Functions")and net.Functions:FindFirstChild("Gui")local mf=g and(g:FindFirstChild("Mermaid")or g:FindFirstChild("Tails"))local tf=mf and mf:FindFirstChild("TryOn")if tf and tf:IsA("RemoteFunction")then local m=tf:InvokeServer(itemName)if typeof(m)=="Instance"then instantSpawned=m end end end)end
+local serverConfirmed=(serverPreviewTick>=fireTick)if elapsed>=0.65 and not retry1 and not serverConfirmed and#spawnedList==0 then
+retry1=true if itemCat=="Tails"or item.rhCat=="Mermaid"then pcall(function()local net=ReplicatedStorage:FindFirstChild("Network")local g=net and net:FindFirstChild("Functions")and net.Functions:FindFirstChild("Gui")local mf=g and(g:FindFirstChild("Mermaid")or g:FindFirstChild("Tails"))local tf=mf and mf:FindFirstChild("TryOn")if tf and tf:IsA("RemoteFunction")then local m=tf:InvokeServer(itemName)if(typeof(m)~="Instance"or countBaseParts(m)==0)and item.name~=itemName then m=tf:InvokeServer(item.name)end if typeof(m)=="Instance"and countBaseParts(m)>0 then if m.Parent then table.insert(spawnedList,m)else directMermaidInst=m end end end end)end
 if previewItemRemote then
 pcall(function()previewItemRemote:FireServer(itemName)end)if item.name~=itemName then pcall(function()previewItemRemote:FireServer(item.name)end)end end
-end if instantSpawned and instantSpawned.Parent and countBaseParts(instantSpawned)>0 then
-targetInst=instantSpawned
-break end if itemCat=="Heels"or itemCat=="Tails"then local hb=snapshotLiveHeelsFromChar(char)if hb then hb:Destroy();targetInst=char;break end end local fInst=findSpecificItemOnAvatar(itemName,itemCat,previewBeforeSet)if fInst then
+elseif elapsed>=1.05 and not retry2 and#spawnedList==0 and item.name and item.name~=itemName then
+retry2=true if previewItemRemote then pcall(function()previewItemRemote:FireServer(item.name)end)end end
+for _,spCh in ipairs(spawnedList)do if spCh and spCh.Parent and countBaseParts(spCh)>0 then targetInst=spCh break end end
+if targetInst then break end
+if directMermaidInst then break end
+if itemCat=="Heels"or itemCat=="Tails"or(serverConfirmed and elapsed>=0.9)then local hb=snapshotLiveHeelsFromChar(char)if hb then hb:Destroy();if itemCat~="Heels"and itemCat~="Tails"then itemCat="Heels";item.realCat="Heels"end targetInst=char;break end end local fInst=findSpecificItemOnAvatar(itemName,itemCat,previewBeforeSet)if fInst then
 targetInst=fInst
 break
-end end for _,c in ipairs(childConns)do pcall(function()c:Disconnect()end)end local usedFallback=false if targetInst then
-if targetInst~=char then waitForItemReady(targetInst,char,1.5)end elseif itemCat=="Halos"and customMeta then
+end end for _,c in ipairs(childConns)do pcall(function()c:Disconnect()end)end
+if not targetInst and not directMermaidInst then
+for _,fi in ipairs(findRoyaleHighItemsOnAvatar())do if not previewBeforeSet[fi]and countVisibleParts(fi)>0 then targetInst=fi break end end end
+local usedFallback=false if targetInst then
+if targetInst~=char then waitForItemReady(targetInst,char,1.5)end elseif directMermaidInst then
+targetInst=bakeItemToAvatar(directMermaidInst,"Tails",nil,item,true);usedFallback=(targetInst~=nil)elseif itemCat=="Halos"and customMeta then
 if coVisConn then pcall(function()coVisConn:Disconnect()end)coVisConn=nil end if ptfVisConn then pcall(function()ptfVisConn:Disconnect()end)ptfVisConn=nil end
 equipCustomRbxmItem(item,customMeta,canonName,b64Key,true)task.defer(function()openItemColorAndToggles(item)end)return else
 targetInst=tryDirectClientModelFallback(item,itemName,itemCat,true)usedFallback=(targetInst~=nil)end
-hideTryOnOverlays()releasePlayerMovement()activePreviewItem=item;UI.lastPreviewInst=(targetInst~=char)and targetInst or nil;UI.cancelledPreview=false;UI.liveSnap=nil;UI.liveSnapItem=item;UI.liveSnapHH=nil;UI.liveSnapGen=(UI.liveSnapGen or 0)+1 local mySnapGen=UI.liveSnapGen
+if(usedFallback or not targetInst)and exitPreviewRemote and serverPreviewActive then pcall(function()exitPreviewRemote:FireServer()end)end
+hideTryOnOverlays()releasePlayerMovement()if item.fromRemote then task.delay(0.25,releasePlayerMovement);task.delay(0.65,releasePlayerMovement)end activePreviewItem=item;UI.lastPreviewInst=(targetInst~=char)and targetInst or nil;UI.cancelledPreview=false;UI.liveSnap=nil;UI.liveSnapItem=item;UI.liveSnapHH=nil;UI.liveSnapGen=(UI.liveSnapGen or 0)+1 local mySnapGen=UI.liveSnapGen
 if not usedFallback then
 task.spawn(function()while UI.liveSnapGen==mySnapGen and activePreviewItem==item and lp.Character==char and not UI.cancelledPreview do
 if RHRigColor.captureNewCharAnims then local capA=RHRigColor.captureNewCharAnims(char,UI.prePreviewAnimIds,(targetInst~=char)and targetInst or nil,nil)if#capA>0 then UI.liveSnapAnims=capA end end
@@ -3044,7 +3165,7 @@ if(pm:GetAttribute("RH_Category")or targetItem.cat)=="Wings"and RHRigColor.start
 if RHRigColor.syncCustomFlyMarker then pcall(RHRigColor.syncCustomFlyMarker,sk,pm)end
 local pmH=pm:GetAttribute("RH_HoldAnimIds")if type(pmH)=="string"and pmH~=""and RHRigColor.playClonedAnims then pcall(RHRigColor.playClonedAnims,sk,pmH)end
 if RHRigColor.playNativeSound then pcall(RHRigColor.playNativeSound,"equip",pm)end
-enforceHiddenBodyParts()bakedLayersBackup[sk]=deepClone(pm)local pmCK=((pm:GetAttribute("RH_Category")or targetItem.cat or"").."|"..tostring(targetItem.assetName or targetItem.name)):lower()clientItemCache[pmCK]=deepClone(pm)activePreviewItem=nil
+enforceHiddenBodyParts()bakedLayersBackup[sk]=deepClone(pm)if not targetItem.fromRemote then local pmCK=((pm:GetAttribute("RH_Category")or targetItem.cat or"").."|"..tostring(targetItem.assetName or targetItem.name)):lower()clientItemCache[pmCK]=deepClone(pm)end activePreviewItem=nil
 previewBeforeSet={}keepTogglesOpenUntil=0 if UI.saveWardrobeData and not UI.restoringOutfit then task.defer(UI.saveWardrobeData)end if hideCustomToggleBarRef then hideCustomToggleBarRef()end
 releasePlayerMovement()updateTabCounts()if refreshGridRef then refreshGridRef()end if updateInspBtnRef then updateInspBtnRef()end if UI.syncDressUpGui then task.defer(function()pcall(UI.syncDressUpGui)end)end local dName=pm:GetAttribute("RH_ItemName")or targetItem.name
 return
@@ -4218,205 +4339,25 @@ mk("TextLabel",{Size=UDim2.new(1,-58,0,14),Position=UDim2.new(0,6,0,3),Backgroun
 local rfRescanS=mk("TextButton",{Size=UDim2.new(0,48,0,13),Position=UDim2.new(1,-54,0,2),BackgroundColor3=C.card,Text="Rescan",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=15},rfRow)corner(3,rfRescanS)
 local rfOpenBtn=mk("TextButton",{Size=UDim2.new(1,-12,0,18),Position=UDim2.new(0,6,0,19),BackgroundColor3=C.tabActive,Text="SCAN REMOTES FOR ITEMS & HIDDEN",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=7.1,BorderSizePixel=0,AutoButtonColor=false,ZIndex=15},rfRow)corner(3,rfOpenBtn)
 UI._remScan=UI._remScan or{items={},byKey={},iconCache={},scanning=false,scanned=false,scanStartTick=0,counts={total=0,hidden=0,newCount=0}}
+UI.addedCatalog=UI.addedCatalog or{}
 local function normIconVal(ic)
 if type(ic)=="number"and ic>0 then return"rbxassetid://"..tostring(math.floor(ic))end
 if type(ic)=="string"then local s=ic:gsub("^%s+",""):gsub("%s+$","")if s:match("^%d+$")then return"rbxassetid://"..s end return s end
 return""end
 local function normK(s)return tostring(s or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")end
-local function getRemoteWornFolder(createIf)
-local fn="RH_RemoteWorn_"..tostring(lp.UserId)
-local f=workspace:FindFirstChild(fn)
-if not f and createIf then f=Instance.new("Folder");f.Name=fn;f.Parent=workspace end
-return f end
-local function remoteSlotKeyFor(e)
-local k=normK(e.assetName or e.name)
-if k==""then k=tostring(math.floor(tick()*1000))end
-return"Rem_"..(e.cat or"Acc").."_"..k end
-local function isRemoteItemWorn(e)
-local f=getRemoteWornFolder(false)if not f then return false end
-return f:FindFirstChild(remoteSlotKeyFor(e))~=nil end
-local function unequipRemoteItem(e)
-local f=getRemoteWornFolder(false)if not f then return end
-local m=f:FindFirstChild(remoteSlotKeyFor(e))
-if m then pcall(function()m:Destroy()end)end end
-local function clearAllRemoteWorn()
-local f=getRemoteWornFolder(false)
-if f then pcall(function()f:Destroy()end)end end
-local function unlockRemoteWalk()
-if UI.playingHaloWin then return end
-local char=lp.Character if not char then return end
-local function unanch(root)if not root then return end for _,p in ipairs(root:GetDescendants())do if p:IsA("BasePart")and p.Anchored then p.Anchored=false end end end
-local pp=char.PrimaryPart or char:FindFirstChild("HumanoidRootPart")if pp and pp.Anchored then pp.Anchored=false end
-local hrp=char:FindFirstChild("HumanoidRootPart")if hrp and hrp.Anchored then hrp.Anchored=false end
-unanch(char)
-pcall(function()local es=workspace:FindFirstChild("EquippedStorage")local myEs=es and(es:FindFirstChild(lp.Name)or es:FindFirstChild(tostring(lp.UserId)))if myEs then unanch(myEs)end end)
-local rfW=getRemoteWornFolder(false)if rfW then unanch(rfW)end
-local hum=char:FindFirstChildOfClass("Humanoid")
-if hum then
-local isFly=hrp and(hrp:FindFirstChildWhichIsA("BodyVelocity")~=nil or hrp:FindFirstChildWhichIsA("LinearVelocity")~=nil or hrp:FindFirstChildWhichIsA("BodyPosition")~=nil or hrp:FindFirstChildWhichIsA("AlignPosition")~=nil)
-if hum.PlatformStand and not isFly then hum.PlatformStand=false end
-if hum.Sit then hum.Sit=false end
-if hum.WalkSpeed<16 then hum.WalkSpeed=16 end
-if hum.JumpPower and hum.JumpPower<50 then hum.JumpPower=50 end
-if hum.JumpHeight and hum.JumpHeight<7.2 then hum.JumpHeight=7.2 end
-if not isFly and(hum:GetState()==Enum.HumanoidStateType.Physics or hum:GetState()==Enum.HumanoidStateType.PlatformStanding)then pcall(function()hum:ChangeState(Enum.HumanoidStateType.GettingUp)end)end end
-pcall(function()for _,act in ipairs({"ControlsDisabled","DisableControlsCutscene","IntroScriptDisableControls","RH3CutsceneControlsDisabled","FreezeMovement","ShopFreeze","TryOnFreeze","DisableMovement","CharacterCreationFreeze","TryOnControl"})do ContextActionService:UnbindAction(act)end end)
-pcall(function()for actNm,_ in pairs(ContextActionService:GetAllBoundActionInfo())do local al=tostring(actNm):lower()if al:find("freeze",1,true)or al:find("tryon",1,true)or al:find("preview",1,true)or al:find("disablecontrol",1,true)or al:find("disablemove",1,true)or al:find("controlsdisab",1,true)then pcall(function()ContextActionService:UnbindAction(actNm)end)end end end)
-pcall(function()local pm=lp.PlayerScripts:FindFirstChild("PlayerModule")if pm then local m=require(pm)if m and m.GetControls then local c=m:GetControls()if c and c.Enable then c:Enable()end end end end)
-pcall(hideTryOnOverlays)end
-local function attachRemoteModelToChar(srcInst,e,slotKey,alignAnchors)
-local char=lp.Character if not(char and srcInst)then return nil end
-local hrp=char:FindFirstChild("HumanoidRootPart")or char:FindFirstChild("UpperTorso")or char:FindFirstChild("Torso")
-if not hrp then return nil end
-local charLimbs={}for _,lb in ipairs(char:GetChildren())do if lb:IsA("BasePart")and standardBodyParts[lb.Name]then charLimbs[lb]=true end end
-local tmpHints={}
-if not alignAnchors then
-for _,ct in ipairs({srcInst,char})do
-for _,j in ipairs(ct:GetDescendants())do
-if j:IsA("Weld")or j:IsA("WeldConstraint")or j:IsA("Motor6D")then
-local p0,p1=j.Part0,j.Part1
-if p0 and p1 then
-if charLimbs[p0]and(p1==srcInst or p1:IsDescendantOf(srcInst))and p1:IsA("BasePart")and not p1:GetAttribute("RH_RemLimb")then
-p1:SetAttribute("RH_RemLimb",p0.Name);table.insert(tmpHints,p1)
-elseif charLimbs[p1]and(p0==srcInst or p0:IsDescendantOf(srcInst))and p0:IsA("BasePart")and not p0:GetAttribute("RH_RemLimb")then
-p0:SetAttribute("RH_RemLimb",p1.Name);table.insert(tmpHints,p0)end end end end end end
-local okC,cl=pcall(function()srcInst.Archivable=true for _,d in ipairs(srcInst:GetDescendants())do d.Archivable=true end return srcInst:Clone()end)
-for _,tp in ipairs(tmpHints)do if tp and tp.Parent then pcall(function()tp:SetAttribute("RH_RemLimb",nil)end)end end
-if not(okC and cl)then return nil end
-local rfFolder=getRemoteWornFolder(true)
-local oldM=rfFolder:FindFirstChild(slotKey)if oldM then pcall(function()oldM:Destroy()end)end
-if cl:IsA("Tool")then local m=Instance.new("Model");m.Name=cl.Name for _,ch in ipairs(cl:GetChildren())do if not ch:IsA("LuaSourceContainer")then ch.Parent=m end end cl:Destroy();cl=m end
-cl.Name=slotKey
-local allParts={}local anchorList={}
-for _,d in ipairs(cl:GetDescendants())do
-if d:IsA("LuaSourceContainer")or d:IsA("BodyMover")or d:IsA("Humanoid")or d:IsA("Seat")or d:IsA("VehicleSeat")or(d:IsA("Constraint")and not d:IsA("WeldConstraint"))then
-pcall(function()d:Destroy()end)
-elseif d:IsA("BasePart")then
-table.insert(allParts,d)
-if HELPER_TRANSPARENT_PARTS[d.Name]then d.Transparency=1 end
-elseif(d:IsA("Weld")or d:IsA("WeldConstraint"))and d.Name=="AnchorWeld"and alignAnchors then
-local mp=(d.Part1 and d.Part1:IsA("BasePart")and d.Part1)or d.Parent
-if mp and mp:IsA("BasePart")then
-local limb=resolveCharLimb(char,mp.Name)or(e.cat=="Halos"and char:FindFirstChild("Head"))or(e.cat=="Skirts"and(char:FindFirstChild("LowerTorso")or char:FindFirstChild("Torso")))or char:FindFirstChild("Head")or char:FindFirstChild("UpperTorso")or hrp
-if limb then
-local rel=d:IsA("Weld")and(d.C0*d.C1:Inverse())or CFrame.new()
-table.insert(anchorList,{mp=mp,limb=limb,targetCF=limb.CFrame*rel})
-mp:SetAttribute("RH_RemLimb",limb.Name)end end end end
-if cl:IsA("BasePart")then table.insert(allParts,cl)end
-if#allParts==0 then pcall(function()cl:Destroy()end)return nil end
-for _,j in ipairs(cl:GetDescendants())do
-if j:IsA("JointInstance")or j:IsA("WeldConstraint")then
-local p0ok=j.Part0 and(j.Part0==cl or j.Part0:IsDescendantOf(cl))
-local p1ok=j.Part1 and(j.Part1==cl or j.Part1:IsDescendantOf(cl))
-if not(p0ok and p1ok)then pcall(function()j:Destroy()end)end end end
-local zeroP=PhysicalProperties.new(0.01,0,0,0,0)
-for _,p in ipairs(allParts)do p.Anchored=false;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Massless=true;pcall(function()p.CustomPhysicalProperties=zeroP end)end
-if alignAnchors and#anchorList>0 then
-local fbDelta=nil
-if#anchorList==1 then
-local a0=anchorList[1]local delta=a0.targetCF*a0.mp.CFrame:Inverse()
-for _,bp in ipairs(allParts)do bp.CFrame=delta*bp.CFrame end
-else
-for _,a in ipairs(anchorList)do
-local delta=a.targetCF*a.mp.CFrame:Inverse()if not fbDelta then fbDelta=delta end
-local sc=a.mp.Parent
-if sc and sc~=cl and(sc:IsA("Model")or sc:IsA("Folder"))then
-for _,bp in ipairs(sc:GetDescendants())do if bp:IsA("BasePart")and not bp:GetAttribute("RH_RmMv")then bp.CFrame=delta*bp.CFrame;bp:SetAttribute("RH_RmMv",true)end end
-else a.mp.CFrame=a.targetCF;a.mp:SetAttribute("RH_RmMv",true)end end
-for _,bp in ipairs(allParts)do if not bp:GetAttribute("RH_RmMv")then if fbDelta then bp.CFrame=fbDelta*bp.CFrame end else bp:SetAttribute("RH_RmMv",nil)end end end
-elseif alignAnchors then
-local defLimb=(e.cat=="Halos"and char:FindFirstChild("Head"))or(e.cat=="Skirts"and(char:FindFirstChild("LowerTorso")or char:FindFirstChild("Torso")))or(e.cat=="Wings"and(char:FindFirstChild("UpperTorso")or char:FindFirstChild("Torso")))or char:FindFirstChild("UpperTorso")or hrp
-local refP=(cl:IsA("Model")and cl.PrimaryPart)or cl:FindFirstChild("Middle",true)or cl:FindFirstChild("Center",true)or cl:FindFirstChild("Handle",true)or allParts[1]
-if defLimb and refP then
-local off=(e.cat=="Halos"and CFrame.new(0,1.25,0))or(e.cat=="Wings"and CFrame.new(0,0.15,defLimb.Size.Z*0.5+0.25))or CFrame.new()
-local delta=(defLimb.CFrame*off)*refP.CFrame:Inverse()
-for _,bp in ipairs(allParts)do bp.CFrame=delta*bp.CFrame end end end
-cl.Parent=rfFolder
-local adj={}
-for _,j in ipairs(cl:GetDescendants())do
-if j:IsA("JointInstance")or j:IsA("WeldConstraint")then
-local a,b=j.Part0,j.Part1
-if a and b and a:IsA("BasePart")and b:IsA("BasePart")then adj[a]=adj[a]or{}adj[b]=adj[b]or{}table.insert(adj[a],b);table.insert(adj[b],a)end end end
-local attached={}
-local function markComp(sp)local q={sp}attached[sp]=true local h=1 while h<=#q do local cur=q[h];h=h+1 for _,nb in ipairs(adj[cur]or{})do if not attached[nb]then attached[nb]=true;table.insert(q,nb)end end end end
-local function weldTo(p0,p1)local w=Instance.new("Weld");w.Name="RH_RemWeld";w.Part0=p0;w.Part1=p1;w.C0=p0.CFrame:ToObjectSpace(p1.CFrame);w.C1=CFrame.new();w.Parent=p1 end
-local primaryRoot=nil
-for _,p in ipairs(allParts)do
-local h=p:GetAttribute("RH_RemLimb")
-if type(h)=="string"and h~=""and not attached[p]then
-local tl=resolveCharLimb(char,h)
-if tl then weldTo(tl,p);markComp(p);if not primaryRoot then primaryRoot=p end end end end
-local fbLimb=(e.cat=="Halos"and char:FindFirstChild("Head"))or(e.cat=="Skirts"and(char:FindFirstChild("LowerTorso")or char:FindFirstChild("Torso")))or(e.cat=="Wings"and(char:FindFirstChild("UpperTorso")or char:FindFirstChild("Torso")))or char:FindFirstChild("UpperTorso")or hrp
-local root=primaryRoot or(cl:IsA("Model")and cl.PrimaryPart)or cl:FindFirstChild("Middle",true)or cl:FindFirstChild("Center",true)or cl:FindFirstChild("Handle",true)or allParts[1]
-if not attached[root]and fbLimb then weldTo(fbLimb,root);markComp(root)end
-for _,p in ipairs(allParts)do if not attached[p]then weldTo(root,p);markComp(p)end end
-return cl end
-local function extractServerModel(mdl)
-if typeof(mdl)~="Instance"then return nil end
-if countBaseParts(mdl)>0 then local g=mdl:FindFirstChild("Girl")or mdl:FindFirstChild("Woman")or mdl:FindFirstChild("Boy")if g and countBaseParts(g)>0 then return g end return mdl end
-for _,ch in ipairs(mdl:GetChildren())do if countBaseParts(ch)>0 then return ch end end
+local function findBakedForRemote(e)
+local bf=getBakedFolder and getBakedFolder(false)or nil if not bf or not e then return nil end
+local k1,k2=normK(e.assetName),normK(e.name)
+for _,ch in ipairs(bf:GetChildren())do
+local ck1=normK(ch:GetAttribute("RH_AssetName")or"")
+local ck2=normK(ch:GetAttribute("RH_ItemName")or ch.Name)
+if(k1~=""and(ck1==k1 or ck2==k1))or(k2~=""and(ck1==k2 or ck2==k2))then return ch end end
 return nil end
-local function fetchRemoteModelDirect(e)
-local an=e.assetName or e.name
-local outM=nil
-pcall(function()local tn=ReplicatedStorage:FindFirstChild("TogglesNetwork")local gti=tn and tn:FindFirstChild("GetTogglesInfo")
-if gti and gti:IsA("RemoteFunction")then
-local res=gti:InvokeServer(an)if(not res or type(res.ItemModels)~="table")and e.name~=an then res=gti:InvokeServer(e.name)end
-if res and type(res.ItemModels)=="table"then for _,m in pairs(res.ItemModels)do local ex=extractServerModel(m)if ex then outM=ex break end end end end end)
-if outM then return outM end
-local invF=ReplicatedStorage:FindFirstChild("Inventory")local gda=invF and invF:FindFirstChild("GetDetailedAsset")
-if gda and gda:IsA("RemoteFunction")then
-local hints={"",e.rhCat or"Accessories"}
-for _,qn in ipairs({an,e.name})do
-if type(qn)=="string"and qn~=""then
-for _,ch in ipairs(hints)do
-pcall(function()local det=gda:InvokeServer(qn,ch~=""and ch or nil,true)if det and type(det.ItemModels)=="table"then for _,m in pairs(det.ItemModels)do local ex=extractServerModel(m)if ex then outM=ex break end end end end)
-if outM then return outM end end end end end
-return nil end
-local function equipRemoteOnly(e,onDone)
-task.spawn(function()
-local char=lp.Character if not char then if onDone then pcall(onDone,false,"No character")end return end
-local sk=remoteSlotKeyFor(e)
-local an=e.assetName or e.name
-if e.cat=="Wings"then
-local okW,wMdl=pcall(function()local gw=ReplicatedStorage:FindFirstChild("GetWingModel")return(gw and gw:IsA("RemoteFunction"))and gw:InvokeServer(an)or nil end)
-if okW and typeof(wMdl)=="Instance"then
-local att=attachRemoteModelToChar(wMdl,e,sk,true)
-unlockRemoteWalk()
-if onDone then pcall(onDone,att~=nil,att and("Equipped wing from RH remote: "..e.name)or("Could not attach wing: "..an))end return end end
-local preferDirect=(e.cat=="Halos"or e.cantTryOn==true or e.isHidden==true or e.isOffSale==true)
-if preferDirect then
-local directM=fetchRemoteModelDirect(e)
-if directM then
-local att=attachRemoteModelToChar(directM,e,sk,true)
-unlockRemoteWalk()
-if att then if onDone then pcall(onDone,true,"Equipped via RH asset remote: "..e.name)end return end end end
-local before={}local spawned=nil local conns={}
-local function watchF(fld)if not fld then return end for _,c in ipairs(fld:GetChildren())do before[c]=true end local cn=fld.ChildAdded:Connect(function(ch)if not isBaseAvatarObject(ch)and not spawned and ch.Name~=sk then spawned=ch end end)table.insert(conns,cn)end
-for _,info in ipairs(getEquippedFolders())do watchF(info.folder)end
-watchF(char)
-local okFired=false
-if previewItemRemote then okFired=pcall(function()previewItemRemote:FireServer(an)end)end
-local t0=tick()local retried=false local foundM=nil
-while tick()-t0<2.4 do
-task.wait(0.08)
-if not retried and tick()-t0>=0.65 and not spawned and previewItemRemote and e.name~=an then retried=true;pcall(function()previewItemRemote:FireServer(e.name)end)end
-if spawned and spawned.Parent and countBaseParts(spawned)>0 then foundM=spawned break end
-local f2=findSpecificItemOnAvatar(an,e.cat,before)if f2 and countBaseParts(f2)>0 then foundM=f2 break end end
-for _,cn in ipairs(conns)do pcall(function()cn:Disconnect()end)end
-local att=nil local srcTag="PreviewItem remote"
-if foundM and foundM.Parent then
-waitForItemReady(foundM,char,1.0)
-att=attachRemoteModelToChar(foundM,e,sk,false)end
-if exitPreviewRemote and okFired then pcall(function()exitPreviewRemote:FireServer()end)end
-if not att and not preferDirect then
-local directM=fetchRemoteModelDirect(e)
-if directM then att=attachRemoteModelToChar(directM,e,sk,true);srcTag="DetailedAsset remote"end end
-unlockRemoteWalk()
-task.delay(0.16,unlockRemoteWalk)
-task.delay(0.45,unlockRemoteWalk)
-task.delay(0.90,unlockRemoteWalk)
-if onDone then pcall(onDone,att~=nil,att and("Equipped via RH "..srcTag..": "..e.name)or("RH server did not return model for: "..an))end end)end
+local function isPreviewingRemote(e)
+if not activePreviewItem or not e then return false end
+local pk1,pk2=normK(activePreviewItem.assetName),normK(activePreviewItem.name)
+local k1,k2=normK(e.assetName),normK(e.name)
+return(k1~=""and(pk1==k1 or pk2==k1))or(k2~=""and(pk1==k2 or pk2==k2))end
 local function buildExistingSet()
 local ex={}
 for _,list in pairs(categories or{})do if type(list)=="table"then
@@ -4434,16 +4375,16 @@ elseif rc:find("skirt",1,true)then return"Skirts"
 elseif rc:find("halo",1,true)then return"Halos"
 elseif rc:find("bodice",1,true)or rc:find("corset",1,true)then return"Bodices"
 elseif low:find("halo",1,true)and not low:find("clip",1,true)and not low:find("earring",1,true)then return"Halos"
-elseif low:find("mermaid",1,true)or(low:find("tail",1,true)and not low:find("pigtail",1,true)and not low:find("ponytail",1,true)and not low:find("cocktail",1,true)and not low:find("detail",1,true))then return"Tails"
-elseif low:find("wing",1,true)and not low:find("earring",1,true)and not low:find("bow",1,true)and not low:find("clip",1,true)and not low:find("hair",1,true)and not low:find("swing",1,true)and not low:find("sewing",1,true)and not low:find("flowing",1,true)then return"Wings"
+elseif low:find("mermaid tail",1,true)or low:find("mermaid potion",1,true)or(low:find("tail",1,true)and not low:find("pigtail",1,true)and not low:find("ponytail",1,true)and not low:find("cocktail",1,true)and not low:find("detail",1,true)and not low:find("tailcoat",1,true)and not low:find("kitty tail",1,true)and not low:find("dragon tail",1,true)and not low:find("nine",1,true))then return"Tails"
+elseif rc==""and low:find("wing",1,true)and not low:find("steampunk",1,true)and not low:find("valkyrie",1,true)and not low:find("fallen fae",1,true)and not low:find("mindwing",1,true)and not low:find("angelic",1,true)and not low:find("earring",1,true)and not low:find("bow",1,true)and not low:find("clip",1,true)and not low:find("hair",1,true)and not low:find("swing",1,true)and not low:find("sewing",1,true)and not low:find("flowing",1,true)then return"Wings"
 elseif low:find("bodice",1,true)or low:find("corset",1,true)or low:find("torso",1,true)then return"Bodices"
-elseif low:find("skirt",1,true)or low:find("gown",1,true)or low:find("tutu",1,true)or low:find("sarong",1,true)or(low:find("dress",1,true)and not low:find("headdress",1,true)and not low:find("address",1,true))then return"Skirts"
-elseif low:find("heel",1,true)or low:find("shoe",1,true)or low:find("boot",1,true)or low:find("sandal",1,true)or low:find("sneaker",1,true)or low:find("loafer",1,true)or low:find("platform",1,true)or low:find("wedge",1,true)or low:find("skate",1,true)or low:find("slipper",1,true)or low:find("hoov",1,true)then return"Heels"
+elseif low:find("skirt",1,true)or low:find("gown",1,true)or low:find("tutu",1,true)or low:find("sarong",1,true)or(low:find("dress",1,true)and not low:find("headdress",1,true)and not low:find("address",1,true)and not low:find("shoe",1,true)and not low:find("boot",1,true))then return"Skirts"
+elseif low:find("heel",1,true)or low:find("shoe",1,true)or low:find("boot",1,true)or low:find("sandal",1,true)or low:find("sneaker",1,true)or low:find("loafer",1,true)or low:find("platform",1,true)or low:find("wedge",1,true)or low:find("figure skate",1,true)or low:find("hoov",1,true)then return"Heels"
 else return"Accessories"end end
 local function toRhCatName(cat,rhCat)
 if type(rhCat)=="string"and(rhCat=="HeelMorphs"or rhCat=="Skirts"or rhCat=="Wings"or rhCat=="Mermaid"or rhCat=="Accessories")then return rhCat end
 if cat=="Heels"then return"HeelMorphs"elseif cat=="Skirts"then return"Skirts"elseif cat=="Wings"then return"Wings"elseif cat=="Tails"then return"Mermaid"else return"Accessories"end end
-local function addNewEntryToMainOnly(entry,skipRefresh)
+local function addNewEntryToMainOnly(entry,skipRefresh,skipSave)
 local cName=entry.cat or"Accessories"
 if not categories[cName]then cName="Accessories"end
 categories[cName]=categories[cName]or{}
@@ -4452,15 +4393,23 @@ for _,it in ipairs(categories[cName])do
 local ik1,ik2=normK(it.assetName),normK(it.name)
 if(ek~=""and(ik1==ek or ik2==ek))or(nk~=""and(ik1==nk or ik2==nk))then
 entry.isNew=false;entry.inMain=true;return it,false end end
-local obj={name=entry.name or entry.assetName or"Item",assetName=entry.assetName or entry.name or"Item",cat=cName,img=entry.img or"",price=(entry.price and entry.price~="")and entry.price or"Remote"}
+local isFr=(entry.fromRemote==true or entry.fr==true)
+local obj={name=entry.name or entry.assetName or"Item",assetName=entry.assetName or entry.name or"Item",cat=cName,rhCat=entry.rhCat,img=entry.img or"",price=(entry.price and entry.price~="")and entry.price or"Remote",fromRemote=isFr or nil}
 table.insert(categories[cName],obj)
 if catalogItemByKey then
 if ek~=""then catalogItemByKey[ek]=obj end
 if nk~=""then catalogItemByKey[nk]=obj end
-local lowN=tostring(obj.name or""):lower()if lowN~=""then catalogItemByKey[lowN]=obj end end
+local lowN=tostring(obj.name or""):lower()if lowN~=""then catalogItemByKey[lowN]=obj end
+local lowA=tostring(obj.assetName or""):lower()if lowA~=""then catalogItemByKey[lowA]=obj end end
+UI.addedCatalog=UI.addedCatalog or{}
+local saveK=cName.."|"..(ek~=""and ek or nk)
+if saveK~=cName.."|"then
+UI.addedCatalog[saveK]={name=obj.name,assetName=obj.assetName,cat=cName,rhCat=entry.rhCat,img=obj.img or"",price=obj.price or"Remote",fr=isFr or nil}end
 entry.isNew=false;entry.inMain=true
 if not skipRefresh then pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end end
+if not skipSave and UI.saveWardrobeData then pcall(UI.saveWardrobeData,false,true)end
 return obj,true end
+UI.addEntryToMainCloset=addNewEntryToMainOnly
 local function scanRhRemotes(force,onDone)
 if UI._remScan.scanning and(tick()-(UI._remScan.scanStartTick or 0))<10 then return end
 if UI._remScan.scanned and not force then if onDone then onDone()end return end
@@ -4505,7 +4454,7 @@ if old.tags==""and tagsStr~=""then old.tags=tagsStr end
 old.searchBlob=(old.name.." "..old.assetName.." "..old.cat.." "..old.rhCat.." "..old.creator.." "..old.tags..(old.isUnnamed and" untitled unnamed"or"")):lower()
 else
 local inM=(ex[k]or ex[normK(alias)])==true
-local entry={name=alias,assetName=assetName,cat=cat,rhCat=tostring(rawCat),img=ic,price=pr,creator=creator,tags=tagsStr,isHidden=isHid,isOffSale=isOff,cantTryOn=noTry,isUnnamed=isUn,isNew=not inM,inMain=inM,searchBlob=(alias.." "..assetName.." "..cat.." "..tostring(rawCat).." "..creator.." "..tagsStr..(isUn and" untitled unnamed"or"")):lower()}
+local entry={name=alias,assetName=assetName,cat=cat,rhCat=tostring(rawCat),img=ic,price=pr,creator=creator,tags=tagsStr,isHidden=isHid,isOffSale=isOff,cantTryOn=noTry,isUnnamed=isUn,isNew=not inM,inMain=inM,fromRemote=true,searchBlob=(alias.." "..assetName.." "..cat.." "..tostring(rawCat).." "..creator.." "..tagsStr..(isUn and" untitled unnamed"or"")):lower()}
 byKey[k]=entry;table.insert(list,entry)end end
 local catKeyMap={skirts="Skirts",heel="HeelMorphs",heels="HeelMorphs",heelmorphs="HeelMorphs",shoes="HeelMorphs",accessories="Accessories",wings="Wings",mermaid="Mermaid",tails="Tails",halos="Halos",bodices="Bodices",corsets="Bodices"}
 local function ingest(tbl,fbCat,depth)
@@ -4562,8 +4511,8 @@ local oldF=ScreenGui:FindFirstChild("RH_RemoteItemFinder")if oldF then oldF:Dest
 local RW,RH=356,412
 local rf=mk("Frame",{Name="RH_RemoteItemFinder",Size=UDim2.new(0,RW,0,RH),Position=UDim2.new(0.5,-RW/2,0.5,-RH/2),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=125},ScreenGui)corner(8,rf)stroke(1,C.border,rf)
 local rTitle=mk("Frame",{Size=UDim2.new(1,0,0,26),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},rf)corner(6,rTitle)
-mk("TextLabel",{Size=UDim2.new(1,-184,1,0),Position=UDim2.new(0,8,0,0),BackgroundTransparency=1,Text="RH REMOTE SCANNER",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=9,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=127},rTitle)
-local rClr=mk("TextButton",{Size=UDim2.new(0,38,0,18),Position=UDim2.new(1,-174,0,4),BackgroundColor3=C.btn,Text="CLEAR",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rClr)stroke(1,C.border,rClr)
+mk("TextLabel",{Size=UDim2.new(1,-192,1,0),Position=UDim2.new(0,8,0,0),BackgroundTransparency=1,Text="RH REMOTE SCANNER",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=9,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=127},rTitle)
+local rUnlk=mk("TextButton",{Size=UDim2.new(0,44,0,18),Position=UDim2.new(1,-180,0,4),BackgroundColor3=C.btn,Text="UNLOCK",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.6,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rUnlk)stroke(1,C.border,rUnlk)
 local rCopy=mk("TextButton",{Size=UDim2.new(0,34,0,18),Position=UDim2.new(1,-132,0,4),BackgroundColor3=C.btn,Text="COPY",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rCopy)stroke(1,C.border,rCopy)
 local rRe=mk("TextButton",{Size=UDim2.new(0,46,0,18),Position=UDim2.new(1,-94,0,4),BackgroundColor3=C.btn,Text="RESCAN",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rRe)stroke(1,C.border,rRe)
 local rMin=mk("TextButton",{Size=UDim2.new(0,18,0,18),Position=UDim2.new(1,-44,0,4),BackgroundColor3=C.btn,Text="_",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=9,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rMin)stroke(1,C.border,rMin)
@@ -4672,14 +4621,13 @@ local wBtn=mk("TextButton",{Size=UDim2.new(0,44,0,22),Position=UDim2.new(1,-94,0
 local mBtn=mk("TextButton",{Size=UDim2.new(0,44,0,22),Position=UDim2.new(1,-47,0.5,-11),BackgroundColor3=C.btn,Text="+MAIN",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,mBtn)local mSt=stroke(1,C.border,mBtn)
 wBtn.Activated:Connect(function()
 if w.inst and w.inst.Parent then
-local eObj={name=w.name,assetName=w.rawName~=""and w.rawName or w.name,cat=w.cat}
-local sk=remoteSlotKeyFor(eObj)
-local att=attachRemoteModelToChar(w.inst,eObj,sk,false)
-unlockRemoteWalk()
-if att then wBtn.Text="WORN";wBtn.BackgroundColor3=C.btn;wBtn.TextColor3=C.text;stroke(1,C.borderHi,wBtn)end end end)
+local eObj={name=w.name,assetName=w.rawName~=""and w.rawName or w.name,cat=w.cat,price="Worn",fromRemote=true}
+local baked=bakeItemToAvatar(w.inst,w.cat,nil,eObj,false)
+releasePlayerMovement()pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end
+if baked then wBtn.Text="WORN";wBtn.BackgroundColor3=C.btn;wBtn.TextColor3=C.text;stroke(1,C.borderHi,wBtn);if UI.saveWardrobeData then task.defer(UI.saveWardrobeData)end end end end)
 mBtn.Activated:Connect(function()
-addNewEntryToMainOnly({name=w.name,assetName=w.rawName~=""and w.rawName or w.name,cat=w.cat,rhCat=toRhCatName(w.cat),img="",price="Worn"},false)
-mBtn.Text="ADDED";mBtn.BackgroundColor3=C.tabActive;mBtn.TextColor3=C.tabActTxt;mSt.Color=C.borderHi end)
+addNewEntryToMainOnly({name=w.name,assetName=w.rawName~=""and w.rawName or w.name,cat=w.cat,rhCat=toRhCatName(w.cat),img="",price="Worn",fromRemote=true},false,false)
+mBtn.Text="SAVED";mBtn.BackgroundColor3=C.tabActive;mBtn.TextColor3=C.tabActTxt;mSt.Color=C.borderHi end)
 if i%16==0 then task.wait()end end
 if#wMatches>showW and renderGen==myGen and rf and rf.Parent then
 local moreB=mk("TextButton",{Size=UDim2.new(1,-2,0,24),BackgroundColor3=C.btn,Text=string.format("LOAD MORE (%d remaining)",#wMatches-showW),TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7.4,BorderSizePixel=0,LayoutOrder=showW+1,AutoButtonColor=false,ZIndex=127},rSc)corner(4,moreB)stroke(1,C.borderHi,moreB)
@@ -4708,9 +4656,10 @@ local iconReq=0
 for i=1,showN do
 if renderGen~=myGen or not(rf and rf.Parent)then return end
 local e=shownEntries[i]
-local wornNow=isRemoteItemWorn(e)
-local row=mk("Frame",{Size=UDim2.new(1,-2,0,40),BackgroundColor3=wornNow and C.panel or C.card,BorderSizePixel=0,LayoutOrder=i,ZIndex=127},rSc)corner(4,row)
-local rSt=stroke(wornNow and 1.5 or 1,wornNow and C.accent or((e.isUnnamed or e.isHidden)and C.borderHi or C.border),row)
+local wornNow=(findBakedForRemote(e)~=nil)
+local prevNow=(not wornNow and isPreviewingRemote(e))
+local row=mk("Frame",{Size=UDim2.new(1,-2,0,40),BackgroundColor3=(wornNow or prevNow)and C.panel or C.card,BorderSizePixel=0,LayoutOrder=i,ZIndex=127},rSc)corner(4,row)
+local rSt=stroke((wornNow or prevNow)and 1.5 or 1,(wornNow or prevNow)and C.accent or((e.isUnnamed or e.isHidden)and C.borderHi or C.border),row)
 local icImg=e.img~=""and e.img or(UI._remScan.iconCache[e.assetName]or"")
 local imgL=mk("ImageLabel",{Size=UDim2.new(0,32,0,32),Position=UDim2.new(0,4,0,4),BackgroundColor3=C.btn,BorderSizePixel=0,ScaleType=Enum.ScaleType.Fit,Image=icImg,ZIndex=128},row)corner(3,imgL)
 if icImg==""and fetchIc and fetchIc:IsA("RemoteFunction")and iconReq<14 then
@@ -4733,32 +4682,46 @@ local subTxt=table.concat(flags," • ")
 if e.assetName~=e.name then subTxt=e.assetName.." • "..subTxt end
 mk("TextLabel",{Size=UDim2.new(1,-134,0,17),Position=UDim2.new(0,40,0,3),BackgroundTransparency=1,Text=e.name,TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
 mk("TextLabel",{Size=UDim2.new(1,-134,0,16),Position=UDim2.new(0,40,0,20),BackgroundTransparency=1,Text=subTxt,TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.7,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
-local tryB=mk("TextButton",{Size=UDim2.new(0,38,0,22),Position=UDim2.new(1,-89,0.5,-11),BackgroundColor3=wornNow and C.btn or C.tabActive,Text=wornNow and"OFF"or"TRY",TextColor3=wornNow and C.text or C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=7.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,tryB)
-local trySt=stroke(1,wornNow and C.borderHi or C.border,tryB)
+local tryB=mk("TextButton",{Size=UDim2.new(0,38,0,22),Position=UDim2.new(1,-89,0.5,-11),BackgroundColor3=wornNow and C.btn or C.tabActive,Text=wornNow and"OFF"or(prevNow and"LOCK"or"TRY"),TextColor3=wornNow and C.text or C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=7.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,tryB)
+local trySt=stroke(1,(wornNow or prevNow)and C.borderHi or C.border,tryB)
 local addB=mk("TextButton",{Size=UDim2.new(0,44,0,22),Position=UDim2.new(1,-47,0.5,-11),BackgroundColor3=e.inMain and C.panel or C.btn,Text=e.inMain and"MAIN"or"+MAIN",TextColor3=e.inMain and C.sub or C.text,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,addB)local addSt=stroke(1,e.inMain and C.borderHi or C.border,addB)
+local function syncRowBtn()
+if not(tryB and tryB.Parent)then return end
+local wM=findBakedForRemote(e)
+local pM=(not wM and isPreviewingRemote(e))
+tryB.Text=wM and"OFF"or(pM and"LOCK"or"TRY")
+tryB.BackgroundColor3=wM and C.btn or C.tabActive
+tryB.TextColor3=wM and C.text or C.tabActTxt
+trySt.Color=(wM or pM)and C.borderHi or C.border
+row.BackgroundColor3=(wM or pM)and C.panel or C.card
+rSt.Thickness=(wM or pM)and 1.5 or 1
+rSt.Color=(wM or pM)and C.accent or((e.isUnnamed or e.isHidden)and C.borderHi or C.border)end
 tryB.Activated:Connect(function()
 pcall(function()rSrch:ReleaseFocus()end)
-if isRemoteItemWorn(e)then
-unequipRemoteItem(e)
-tryB.Text="TRY";tryB.BackgroundColor3=C.tabActive;tryB.TextColor3=C.tabActTxt;trySt.Color=C.border
-row.BackgroundColor3=C.card;rSt.Thickness=1;rSt.Color=(e.isUnnamed or e.isHidden)and C.borderHi or C.border
-if statL and statL.Parent then statL.Text="Removed remote item: "..e.name end
+local obj={name=e.name,assetName=e.assetName,cat=e.cat,rhCat=e.rhCat,img=e.img or"",price=e.price~=""and e.price or"Remote",fromRemote=true}
+local wornMdl=findBakedForRemote(e)
+if wornMdl then
+unequipWornItem({name=obj.name,cat=obj.cat,slotKey=wornMdl.Name,bakedInst=wornMdl})
+pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end
+syncRowBtn()
+if statL and statL.Parent then statL.Text="Removed: "..e.name end
+return end
+if isPreviewingRemote(e)and confirmCloneRef then
+tryB.Text="..."
+task.spawn(function()pcall(confirmCloneRef,obj);task.wait(0.15);syncRowBtn()
+if statL and statL.Parent then statL.Text="Locked onto avatar: "..e.name end end)
 return end
 tryB.Text="..."
-if statL and statL.Parent then statL.Text="Fetching from live RH remote: "..tostring(e.assetName).."..."end
-equipRemoteOnly(e,function(okEq,msg)
-if tryB and tryB.Parent then
-tryB.Text=okEq and"OFF"or"TRY"
-tryB.BackgroundColor3=okEq and C.btn or C.tabActive
-tryB.TextColor3=okEq and C.text or C.tabActTxt
-trySt.Color=okEq and C.borderHi or C.border
-row.BackgroundColor3=okEq and C.panel or C.card
-rSt.Thickness=okEq and 1.5 or 1
-rSt.Color=okEq and C.accent or((e.isUnnamed or e.isHidden)and C.borderHi or C.border)end
-if statL and statL.Parent and msg then statL.Text=msg end end)end)
+if statL and statL.Parent then statL.Text="Trying on from live RH remote: "..e.name.."..."end
+if startPreviewRef then startPreviewRef(obj)end
+task.delay(0.45,syncRowBtn)
+task.delay(2.2,function()syncRowBtn()if statL and statL.Parent then
+if findBakedForRemote(e)then statL.Text="Equipped from remote: "..e.name
+elseif isPreviewingRemote(e)then statL.Text="Previewing "..e.name.." — use Toggles/Colors + Done (or tap LOCK)"end end end)end)
 addB.Activated:Connect(function()
-local _,addedNew=addNewEntryToMainOnly(e,false)
-addB.Text=addedNew and"ADDED"or"MAIN";addB.BackgroundColor3=C.tabActive;addB.TextColor3=C.tabActTxt;addSt.Color=C.borderHi
+local _,addedNew=addNewEntryToMainOnly(e,false,false)
+addB.Text=addedNew and"SAVED"or"MAIN";addB.BackgroundColor3=C.tabActive;addB.TextColor3=C.tabActTxt;addSt.Color=C.borderHi
+if statL and statL.Parent then statL.Text=(addedNew and"Added & saved to Main Closet ("..e.cat.."): "or"Already in Main Closet: ")..e.name end
 updateSecCounts(nil)end)
 if i%16==0 then task.wait()end end
 if totalS>showN and renderGen==myGen and rf and rf.Parent then
@@ -4787,24 +4750,24 @@ local k=normK(q)
 local ne=UI._remScan.byKey[k]
 if not ne then
 local isUn=UI.isUnnamedItemName and(UI.isUnnamedItemName(alias)or UI.isUnnamedItemName(q))or false
-ne={name=alias,assetName=q,cat=cat,rhCat=toRhCatName(cat,gotCat),img=ic,price=got and"Probed"or"Custom",creator=tostring(got and got.Creator or""),tags="probed",isHidden=(got~=nil),isOffSale=false,cantTryOn=false,isUnnamed=isUn,isNew=true,inMain=false,searchBlob=(alias.." "..q.." "..cat.." probed"..(isUn and" untitled unnamed"or"")):lower()}
+ne={name=alias,assetName=q,cat=cat,rhCat=toRhCatName(cat,gotCat),img=ic,price=got and"Probed"or"Custom",creator=tostring(got and got.Creator or""),tags="probed",isHidden=(got~=nil),isOffSale=false,cantTryOn=false,isUnnamed=isUn,isNew=true,inMain=false,fromRemote=true,searchBlob=(alias.." "..q.." "..cat.." probed"..(isUn and" untitled unnamed"or"")):lower()}
 UI._remScan.byKey[k]=ne;table.insert(UI._remScan.items,1,ne)
 UI._remScan.counts.total=#UI._remScan.items;if ne.isHidden then UI._remScan.counts.hidden=UI._remScan.counts.hidden+1 end;UI._remScan.counts.newCount=UI._remScan.counts.newCount+1 end
-if addToMainAfter then addNewEntryToMainOnly(ne,false)end
-if rf and rf.Parent then renderList(false)statL.Text=(addToMainAfter and"Added to Main ("..cat.."): "or"Probe FOUND: ")..alias end
+if addToMainAfter then addNewEntryToMainOnly(ne,false,false)end
+if rf and rf.Parent then renderList(false)statL.Text=(addToMainAfter and"Added & saved to Main ("..cat.."): "or"Probe FOUND: ")..alias end
 else if rf and rf.Parent then statL.Text='Not found in GetDetailedAsset: "'..q..'" (tap +MAIN to force add!)'end end end)end
 pBtn.Activated:Connect(function()local q=(rSrch.Text or""):gsub("^%s+",""):gsub("%s+$","")probeAssetByName(q,false)end)
 addSpecBtn.Activated:Connect(function()
 local q=(rSrch.Text or""):gsub("^%s+",""):gsub("%s+$","")
 if q==""then
 if shownEntries[1]then
-local e=shownEntries[1];addNewEntryToMainOnly(e,false);statL.Text="Added to Main ("..e.cat.."): "..e.name;renderList(true)
+local e=shownEntries[1];addNewEntryToMainOnly(e,false,false);statL.Text="Added & saved to Main ("..e.cat.."): "..e.name;renderList(true)
 else statL.Text="Type an item name in the search box first!"end return end
 local k=normK(q)local hit=UI._remScan.byKey[k]
 if not hit then for _,e in ipairs(UI._remScan.items or{})do if normK(e.name)==k or normK(e.assetName)==k then hit=e break end end end
 if hit then
-addNewEntryToMainOnly(hit,false)
-addSpecBtn.Text="OK";statL.Text="Added to Main ("..hit.cat.."): "..hit.name;renderList(true)
+addNewEntryToMainOnly(hit,false,false)
+addSpecBtn.Text="OK";statL.Text="Added & saved to Main ("..hit.cat.."): "..hit.name;renderList(true)
 task.delay(1.2,function()if addSpecBtn and addSpecBtn.Parent then addSpecBtn.Text="+MAIN"end end)
 else probeAssetByName(q,true)end end)
 addAllMainB.Activated:Connect(function()
@@ -4815,11 +4778,12 @@ if#todo==0 then addAllMainB.Text="ALL SHOWN ALREADY IN MAIN GUI";task.delay(1.6,
 bulkBusy=true
 task.spawn(function()
 for i,e in ipairs(todo)do
-addNewEntryToMainOnly(e,true)
+addNewEntryToMainOnly(e,true,true)
 if i%40==0 then if addAllMainB and addAllMainB.Parent then addAllMainB.Text=string.format("ADDING %d / %d...",i,#todo)end task.wait()end end
 pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end
+if UI.saveWardrobeData then pcall(UI.saveWardrobeData,false,true)end
 bulkBusy=false
-if addAllMainB and addAllMainB.Parent and curFlt~="Worn?"then addAllMainB.Text="ADDED "..tostring(#todo).." NEW TO MAIN GUI!"end
+if addAllMainB and addAllMainB.Parent and curFlt~="Worn?"then addAllMainB.Text="SAVED "..tostring(#todo).." NEW TO MAIN GUI!"end
 if rf and rf.Parent then renderList(true)end
 task.delay(2.0,function()if addAllMainB and addAllMainB.Parent and curFlt~="Worn?"then addAllMainB.Text="+ ADD SHOWN NEW ITEMS TO MAIN GUI"end end)end)end)
 addAllDuB.Activated:Connect(function()
@@ -4833,7 +4797,7 @@ UI.dressUpInv=UI.dressUpInv or{}
 for i,e in ipairs(allItems)do
 local dk=normK(e.name)local dak=normK(e.assetName)
 if dk~=""and not(UI.dressUpInv[dk]or(dak~=""and UI.dressUpInv[dak]))then
-local obj={name=e.name,assetName=e.assetName,cat=e.cat,img=e.img or"",price=e.price~=""and e.price or"Remote"}
+local obj={name=e.name,assetName=e.assetName,cat=e.cat,rhCat=e.rhCat,img=e.img or"",price=e.price~=""and e.price or"Remote",fromRemote=true}
 UI.dressUpInv[dk]={item=obj,qty=1,rhCat=toRhCatName(e.cat,e.rhCat)};added=added+1 end
 if i%50==0 then if addAllDuB and addAllDuB.Parent then addAllDuB.Text=string.format("ADDING TO DRESS UP %d / %d...",i,#allItems)end task.wait()end end
 if UI.syncAllShopQty then task.defer(function()pcall(UI.syncAllShopQty)end)end
@@ -4851,11 +4815,11 @@ fb.Activated:Connect(function()curFlt=fn;pageLim=70 for k2,b2 in pairs(fBtns)do 
 for fi,spec in ipairs({{"All",60},{"Hidden",68},{"New",62},{"Unnamed",74},{"Worn?",64}})do addFltBtn(fRow,fi,spec[1],spec[2])end
 for fi,spec in ipairs({{"Skirts",64},{"Heels",60},{"Accessories",84},{"Halos",58},{"Wings",62}})do addFltBtn(fRow2,fi,spec[1],spec[2])end
 rSrch:GetPropertyChangedSignal("Text"):Connect(function()pageLim=70;rSrchGen=rSrchGen+1 local g=rSrchGen task.delay(0.16,function()if rSrchGen==g then renderList(false)end end)end)
-rClr.Activated:Connect(function()
-clearAllRemoteWorn();unlockRemoteWalk()
-rClr.Text="OK";statL.Text="Cleared all remote-equipped items (Main Closet untouched!)"
-renderList(true)
-task.delay(1.4,function()if rClr and rClr.Parent then rClr.Text="CLEAR"end end)end)
+rUnlk.Activated:Connect(function()
+if exitPreviewRemote and serverPreviewActive then pcall(function()exitPreviewRemote:FireServer()end)end
+releasePlayerMovement();task.delay(0.18,releasePlayerMovement)
+rUnlk.Text="OK";statL.Text="Unlocked movement & cleared stuck preview!"
+task.delay(1.3,function()if rUnlk and rUnlk.Parent then rUnlk.Text="UNLOCK"end end)end)
 rCopy.Activated:Connect(function()
 local linesOut={}
 if curFlt=="Worn?"then
@@ -5283,11 +5247,11 @@ local tx=(d:IsA("MeshPart")and d.TextureID~=""and d.TextureID)or""local to=d:Fin
 local sa=d:FindFirstChildOfClass("SurfaceAppearance")if sa and sa.Color~=Color3.new(1,1,1)then dc=sa.Color end local sm=d:FindFirstChildOfClass("SpecialMesh")if sm and sm.VertexColor~=Vector3.new(1,1,1)then dc=Color3.new(math.clamp(sm.VertexColor.X,0,1),math.clamp(sm.VertexColor.Y,0,1),math.clamp(sm.VertexColor.Z,0,1))end local cArr={math.floor(dc.R*1000+0.5)/1000,math.floor(dc.G*1000+0.5)/1000,math.floor(dc.B*1000+0.5)/1000,tx}if g and g>=1 and g<=12 and not cols[tostring(g)]then cols[tostring(g)]=cArr elseif not pcols[d.Name]and pCnt<64 and not(g and cols[tostring(g)])then pcols[d.Name]=cArr;pCnt=pCnt+1 end end end end
 if b64~=""then
 for _,f in ipairs(ch:GetChildren())do if f:IsA("Folder")or f:IsA("Model")then
-local anyVis=false;local anyP=false for _,p in ipairs(f:GetDescendants())do if p:IsA("BasePart")and(p:GetAttribute("RH_OrigTransparency")or 0)<0.99 then anyP=true;if p.Transparency<0.99 then anyVis=true;break end end end if anyP and not anyVis then togs[f.Name]=false end end end end local hmSer=nil if cat=="Heels"and UI.activeHeelMotors then hmSer={}for mn,me in pairs(UI.activeHeelMotors)do hmSer[mn]={c0=packCF(me.c0),c1=packCF(me.c1)}end end local hhVal=ch:GetAttribute("RH_TargetHipHeight")local hAnims=ch:GetAttribute("RH_HoldAnimIds")table.insert(out,{name=tostring(nm),an=tostring(ch:GetAttribute("RH_AssetName")or nm),cat=cat,b64=b64,sk=sk,tn=ch:GetAttribute("RH_ToggleNum"),ta=ch:GetAttribute("RH_ToggleAsset"),anims=(type(hAnims)=="string"and hAnims~="")and hAnims or nil,hh=type(hhVal)=="number"and math.floor(hhVal*1000+0.5)/1000 or nil,hm=hmSer,cols=cols,glows=next(glows)~=nil and glows or nil,pcols=next(pcols)~=nil and pcols or nil,hid=next(hid)~=nil and hid or nil,togs=next(togs)~=nil and togs or nil})end end end return out end UI.savedOutfits=UI.savedOutfits or{}UI.saveReady=false UI.lastKnownWorn=nil local function saveWardrobeData(allowEmptyWorn,forceSave)if not writefile or not UI.saveReady then return end if not forceSave and UI.restoringOutfit then return end local okS,errS=pcall(function()local inv={}for k,e in pairs(UI.dressUpInv)do
+local anyVis=false;local anyP=false for _,p in ipairs(f:GetDescendants())do if p:IsA("BasePart")and(p:GetAttribute("RH_OrigTransparency")or 0)<0.99 then anyP=true;if p.Transparency<0.99 then anyVis=true;break end end end if anyP and not anyVis then togs[f.Name]=false end end end end local hmSer=nil if cat=="Heels"and UI.activeHeelMotors then hmSer={}for mn,me in pairs(UI.activeHeelMotors)do hmSer[mn]={c0=packCF(me.c0),c1=packCF(me.c1)}end end local hhVal=ch:GetAttribute("RH_TargetHipHeight")local hAnims=ch:GetAttribute("RH_HoldAnimIds")table.insert(out,{name=tostring(nm),an=tostring(ch:GetAttribute("RH_AssetName")or nm),cat=cat,b64=b64,sk=sk,fr=ch:GetAttribute("RH_FromRemote")==true or nil,tn=ch:GetAttribute("RH_ToggleNum"),ta=ch:GetAttribute("RH_ToggleAsset"),anims=(type(hAnims)=="string"and hAnims~="")and hAnims or nil,hh=type(hhVal)=="number"and math.floor(hhVal*1000+0.5)/1000 or nil,hm=hmSer,cols=cols,glows=next(glows)~=nil and glows or nil,pcols=next(pcols)~=nil and pcols or nil,hid=next(hid)~=nil and hid or nil,togs=next(togs)~=nil and togs or nil})end end end return out end UI.savedOutfits=UI.savedOutfits or{}UI.saveReady=false UI.lastKnownWorn=nil local function saveWardrobeData(allowEmptyWorn,forceSave)if not writefile or not UI.saveReady then return end if not forceSave and UI.restoringOutfit then return end local okS,errS=pcall(function()local inv={}for k,e in pairs(UI.dressUpInv)do
 inv[k]={name=e.item.name,assetName=e.item.assetName or e.item.name,cat=e.item.cat or"Accessories",img=e.item.img or"",qty=e.qty or 1}end
 local wl=getWornList()if#wl>0 then UI.lastKnownWorn=wl elseif not allowEmptyWorn and type(UI.lastKnownWorn)=="table"and#UI.lastKnownWorn>0 then wl=UI.lastKnownWorn end
 local ofList=UI.savedOutfits or{}
-writefile(SAVE_FILE,HS:JSONEncode({invVer=2,inv=inv,stats=UI.savedStats or{},worn=wl,outfits=ofList,nativeOutfits=UI.nativeOutfits or{},wonBadges=UI.wonBadges or{},pins=UI.pinnedItems or{}}))
+writefile(SAVE_FILE,HS:JSONEncode({invVer=2,inv=inv,stats=UI.savedStats or{},worn=wl,outfits=ofList,nativeOutfits=UI.nativeOutfits or{},wonBadges=UI.wonBadges or{},pins=UI.pinnedItems or{},addedCatalog=UI.addedCatalog or{}}))
 if#ofList>0 then pcall(function()writefile("RH_Wardrobe_Outfits_Backup.json",HS:JSONEncode(ofList))end)end end)if not okS then warn("[RH Wardrobe] Save error:",errS)end end
 UI.saveWardrobeData=saveWardrobeData
 local invByAsset={}local hookedShopObj=nil local hookedIqMod=false
@@ -5355,11 +5319,12 @@ if type(w)=="table"and w.name then
 local charNow=lp.Character;if not charNow then break end local it=findCatalogItemByName(w.name)if w.cat and w.cat~=""then it.cat=w.cat end local baseAn=(type(w.an)=="string"and w.an~="")and w.an or it.assetName or w.name
 local taStr=(type(w.ta)=="string"and w.ta~="")and w.ta or nil
 it.assetName=taStr or baseAn
-local mdl=nil if w.b64 and w.b64~=""and CUSTOM_RBXM_REGISTRY and CUSTOM_RBXM_REGISTRY[w.b64]and equipCustomRbxmItemRef then
+if w.fr then it.fromRemote=true end
+local mdl=nil if w.b64 and w.b64~=""and not w.fr and CUSTOM_RBXM_REGISTRY and CUSTOM_RBXM_REGISTRY[w.b64]and equipCustomRbxmItemRef then
 pcall(equipCustomRbxmItemRef,it,CUSTOM_RBXM_REGISTRY[w.b64],w.name,w.b64,false,w.tn)elseif it.cat=="Wings"then
 pcall(equipWings,it,false);task.wait(0.6)else
 local function restoreStdOnce()
-if it.cat~="Heels"then
+if it.cat~="Heels"and not it.fromRemote then
 local ckBase=((it.cat or"").."|"..(taStr or baseAn)):lower()
 local ckHit=(w.tn and clientItemCache[ckBase.."#"..tostring(w.tn)])or(not w.tn and clientItemCache[ckBase])
 if ckHit then local cc=deepClone(ckHit)if cc and countBaseParts(cc)>0 then UI.skipNextSavedColor=true;local okC,bC=pcall(bakeItemToAvatar,cc,it.cat,nil,it,false);UI.skipNextSavedColor=false if okC and bC then mdl=bC;return true end end end end
@@ -5571,10 +5536,13 @@ addOutfitsFrom(d.outfits)
 if type(d.nativeOutfits)=="table"then
 for _,sec in ipairs({"byName","byIdx","clientOnly"})do if type(d.nativeOutfits[sec])=="table"then UI.nativeOutfits[sec]=UI.nativeOutfits[sec]or{}for nk,nv in pairs(d.nativeOutfits[sec])do if UI.nativeOutfits[sec][nk]==nil then UI.nativeOutfits[sec][nk]=nv end end end end end
 if type(d.wonBadges)=="table"then UI.wonBadges=UI.wonBadges or{}for bk,bv in pairs(d.wonBadges)do if UI.wonBadges[bk]==nil then UI.wonBadges[bk]=bv end end end
+if type(d.addedCatalog)=="table"then UI.addedCatalog=UI.addedCatalog or{}for ak,av in pairs(d.addedCatalog)do if type(av)=="table"and UI.addedCatalog[ak]==nil then UI.addedCatalog[ak]=av end end end
 if type(d.pins)=="table"then for pk,pv in pairs(d.pins)do if pv and mergedPins[pk]==nil then mergedPins[pk]=true end end end
 if type(d.stats)=="table"then for sk,sv in pairs(d.stats)do if type(sv)=="string"and sv~=""and not mergedStats[sk]then mergedStats[sk]=sv end end end
 end end end
 if#mergedOutfits==0 and isfile("RH_Wardrobe_Outfits_Backup.json")then pcall(function()addOutfitsFrom(HS:JSONDecode(readfile("RH_Wardrobe_Outfits_Backup.json")))end)end end
+if type(UI.addedCatalog)=="table"and UI.addEntryToMainCloset then
+for _,av in pairs(UI.addedCatalog)do if type(av)=="table"and(av.name or av.assetName)then pcall(UI.addEntryToMainCloset,av,true,true)end end end
 local loadedWorn=nil local didAutoResetDu=false
 if next(mergedPins)~=nil then UI.pinnedItems=mergedPins end
 if#mergedOutfits>0 then UI.savedOutfits=mergedOutfits end
@@ -5598,7 +5566,7 @@ task.spawn(function()task.wait(0.5)pcall(hookShopFast);pcall(UI.syncNativeOutfit
 if next(mergedStats)~=nil and UI.applySavedStats then UI.applySavedStats(mergedStats)end
 if UI.refreshOutfitsBar then pcall(UI.refreshOutfitsBar);task.delay(0.5,function()pcall(UI.refreshOutfitsBar)end)end
 if loadedWorn and#loadedWorn>0 then applyOutfitList(loadedWorn,false)end
-if refreshGridRef then pcall(refreshGridRef)end end)end)() local lastSavedSnap=""task.spawn(function()local bgTick=0 while ScreenGui and ScreenGui.Parent do
+pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end end)end)() local lastSavedSnap=""task.spawn(function()local bgTick=0 while ScreenGui and ScreenGui.Parent do
 task.wait(4.5)bgTick=bgTick+1 pcall(hookShopFast)
 local ccGui=pg:FindFirstChild("CharacterCreation")
 if not hookedDuInner or(ccGui and ccGui:IsA("ScreenGui")and ccGui.Enabled)then pcall(syncDressUpGui);pcall(UI.syncNativeOutfits)end
