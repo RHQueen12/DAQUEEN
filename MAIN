@@ -1298,21 +1298,37 @@ hiddenBodyPartsBySlot={}bakedLayersBackup={}if char then pcall(function()RHRigCo
 local bfM=getBakedFolder(false)if bfM and bfM:FindFirstChild("Heels")and UI.activeHeelMotors then
 pcall(UI.applyLegMotors,char,UI.activeHeelMotors)elseif UI.origLegMotors and(not bfM or not bfM:FindFirstChild("Heels"))and not serverPreviewActive then
 pcall(UI.applyLegMotors,char,UI.origLegMotors)end end end)end if exitPreviewRemote then
-pcall(function()exitPreviewRemote:FireServer()end)end if UI.saveWardrobeData and not UI.restoringOutfit then task.defer(function()UI.saveWardrobeData(true)end)end if UI.syncDressUpGui then task.defer(function()pcall(UI.syncDressUpGui)end)end end local function getWornItemsList()local wornList={}local seen={}local char=lp.Character
+pcall(function()exitPreviewRemote:FireServer()end)end if UI.saveWardrobeData and not UI.restoringOutfit then task.defer(function()UI.saveWardrobeData(true)end)end if UI.syncDressUpGui then task.defer(function()pcall(UI.syncDressUpGui)end)end end UI.isUnnamedItemName=function(nm)
+local raw=tostring(nm or""):gsub("^%s+",""):gsub("%s+$","")
+if raw==""or#raw<=2 then return true end
+if raw:match("^[%d%p%s_]+$")then return true end
+local low=raw:lower()
+if low:find("untitled",1,true)or low:find("unnamed",1,true)or low:find("placeholder",1,true)or low:find("coming soon",1,true)or low:find("no name",1,true)or low:find("noname",1,true)or low:find("equipped item",1,true)then return true end
+local core=low:gsub("[%d%p%s_]+","")
+if core==""or#core<=2 then return true end
+local gen={untitled=true,unnamed=true,unknown=true,placeholder=true,wip=true,tbd=true,test=true,temp=true,tmp=true,new=true,old=true,item=true,model=true,folder=true,part=true,meshpart=true,mesh=true,accessory=true,accessories=true,skirt=true,skirts=true,dress=true,heels=true,heel=true,shoes=true,shoe=true,bodice=true,corset=true,wings=true,wing=true,halo=true,handle=true,copy=true,draft=true,sample=true,default=true,none=true,blank=true,secret=true,dev=true,debug=true,asset=true,object=true,rig=true,morph=true,custom=true,na=true}
+if gen[core]then return true end
+local firstW=low:match("^([a-z]+)")
+if firstW and(firstW=="untitled"or firstW=="unnamed"or firstW=="test"or firstW=="temp"or firstW=="wip"or firstW=="tbd"or firstW=="placeholder"or firstW=="copy"or firstW=="draft"or firstW=="debug"or firstW=="dev")then return true end
+return false end
+local function getWornItemsList()local wornList={}local seen={}local char=lp.Character
 if not char then return wornList end local function pushWornEntry(itemName,cat,slotKey,img,price,bakedInst,liveInst)itemName=tostring(itemName or slotKey or"Equipped Item")cat=tostring(cat or"Accessories")slotKey=tostring(slotKey or itemName)img=type(img)=="string"and img or""price=tostring(price or"")if img==""and findItemImage then
-pcall(function()img=findItemImage(itemName,cat)or""end)end local cleanKey=(cat.."_"..itemName):lower():gsub("%s+","")local slotL=slotKey:lower()if not seen[slotL]and not seen[cleanKey]then
+pcall(function()img=findItemImage(itemName,cat)or""end)end local isUn=UI.isUnnamedItemName(itemName)local cleanKey=(cat.."_"..itemName):lower():gsub("%s+","")local slotL=slotKey:lower()if(isUn and not seen[slotL])or(not seen[slotL]and not seen[cleanKey])then
 seen[slotL]=true
-seen[cleanKey]=true
-table.insert(wornList,{name=itemName,assetName=itemName,cat=cat,slotKey=slotKey,img=img,price=(price~=""and price)or"Equipped",isWorn=true,bakedInst=bakedInst,liveInst=liveInst})end end local bakedFolder=getBakedFolder(false)if bakedFolder then
+if not isUn then seen[cleanKey]=true end
+local dispNm=itemName==""and"[Unnamed]"or itemName
+table.insert(wornList,{name=isUn and(dispNm.." ["..cat.."]")or dispNm,assetName=itemName,cat=cat,slotKey=slotKey,img=img,price=(price~=""and price)or(isUn and"Unnamed"or"Equipped"),isWorn=true,isUnnamed=isUn,bakedInst=bakedInst,liveInst=liveInst})end end local bakedFolder=getBakedFolder(false)if bakedFolder then
 for _,clone in ipairs(bakedFolder:GetChildren())do
 pcall(function()local itemName=clone:GetAttribute("RH_ItemName")or clone.Name:gsub("^RH_Baked_","")local cat=clone:GetAttribute("RH_Category")or"Accessories"local slotKey=clone:GetAttribute("RH_SlotKey")or clone.Name
 local img=clone:GetAttribute("RH_Image")or""local price=clone:GetAttribute("RH_Price")or""pushWornEntry(itemName,cat,slotKey,img,price,clone,nil)end)end end for sk,bkp in pairs(bakedLayersBackup)do
-pcall(function()local itemName=bkp:GetAttribute("RH_ItemName")or tostring(sk)local cat=bkp:GetAttribute("RH_Category")or"Accessories"local slotKey=bkp:GetAttribute("RH_SlotKey")or tostring(sk)local img=bkp:GetAttribute("RH_Image")or""local price=bkp:GetAttribute("RH_Price")or""local liveClone=bakedFolder and bakedFolder:FindFirstChild(slotKey)pushWornEntry(itemName,cat,slotKey,img,price,liveClone or bkp,nil)end)end pcall(function()for _,info in ipairs(getEquippedFolders())do
+pcall(function()local itemName=bkp:GetAttribute("RH_ItemName")or tostring(sk)local cat=bkp:GetAttribute("RH_Category")or"Accessories"local slotKey=bkp:GetAttribute("RH_SlotKey")or tostring(sk)local img=bkp:GetAttribute("RH_Image")or""local price=bkp:GetAttribute("RH_Price")or""local liveClone=bakedFolder and bakedFolder:FindFirstChild(slotKey)pushWornEntry(itemName,cat,slotKey,img,price,liveClone or bkp,nil)end)end pcall(function()local uIdx=0 for _,info in ipairs(getEquippedFolders())do
 for _,child in ipairs(info.folder:GetChildren())do
 if not isBaseAvatarObject(child)then
-local cleanKey=(info.category.."_"..child.Name):lower():gsub("%s+","")if not seen[cleanKey]and not seen[child.Name:lower()]then
-seen[cleanKey]=true local img=""if findItemImage then pcall(function()img=findItemImage(child.Name,info.category)or""end)end
-table.insert(wornList,{name=child.Name,assetName=child.Name,cat=info.category,slotKey=info.category.."_"..child.Name,img=img,price="Live Try-On",isWorn=true,liveInst=child})end end end end end)local wingClone=char:FindFirstChild("Wings_TRYON")or char:FindFirstChild("CustomWingRight")or char:FindFirstChild("CustomWingLeft")if wingClone and not seen["wings"]then
+local cNm=tostring(child.Name or"")local isUn=UI.isUnnamedItemName(cNm)local cleanKey=(info.category.."_"..cNm):lower():gsub("%s+","")
+if isUn or(not seen[cleanKey]and not seen[cNm:lower()])then
+uIdx=uIdx+1 if not isUn then seen[cleanKey]=true end local img=""if findItemImage then pcall(function()img=findItemImage(cNm,info.category)or""end)end
+local disp=cNm==""and"[Unnamed]"or cNm
+table.insert(wornList,{name=isUn and(disp.." [Unnamed • "..info.category.."]")or disp,assetName=cNm,cat=info.category,slotKey=isUn and(info.category.."_UN_"..uIdx)or(info.category.."_"..cNm),img=img,price=isUn and"Unnamed Worn"or"Live Try-On",isWorn=true,isUnnamed=isUn,liveInst=child})end end end end end)local wingClone=char:FindFirstChild("Wings_TRYON")or char:FindFirstChild("CustomWingRight")or char:FindFirstChild("CustomWingLeft")if wingClone and not seen["wings"]then
 seen["wings"]=true local wName=wingClone:GetAttribute("RH_ItemName")or"Custom Wings"local img=""if findItemImage then pcall(function()img=findItemImage(wName,"Wings")or""end)end
 table.insert(wornList,{name=wName,assetName=wName,cat="Wings",slotKey="Wings",img=img,price="Equipped Wings",isWorn=true,bakedInst=wingClone})end return wornList end local isRestoringSlot={}local function restoreOrRepairSlot(slotKey,bkp)if not slotKey or not bkp or isRestoringSlot[slotKey]then return end local char=lp.Character
 if not char then return end
@@ -1459,7 +1475,52 @@ local pr=tostring(#it==3 and it[3]or it[4]):gsub("k$",",000"):gsub("h$",",500")a
 {"A","Prescription Glasses","S"},{"A","Color Changing Headphones","S"},{"A","Fashionista Sunglasses","S"},{"A","Cool Shadez","S"},{"A","Assorted Flower Crown","S"},{"A","Magical Flower","S"},{"A","Flip Hat","S"},{"A","Breathe Me Mask","S"},{"A","Trident","S"},{"A","Light Saber","S"},
 {"A","Mermaid Scepter","S"},{"A","Lovely Tiara","S"},{"A","Kingdom Earrings","S"},{"A","Fluffy Tail","S"},{"A","Designer Beret","S"},{"A","Bow Headband","S"},{"A","Ice Queen Crown","S"},{"A","Fashionista Hoop Earrings","S"},{"A","Sleeves of Roses","S"},{"A","Instant Printing Camera","Polaroid Camera","S"},
 {"A","Mech Goggles","S"},{"A","Magical Star Sparkles","S"},{"A","Royale High Helmet","S"},{"A","Pirate Hat","S"},{"A","Skater Beanie","S"},{"A","Affluent Aristocrat","S"},{"A","Peg Leg","S"},{"A","Eyepatch","S"},{"A","Tennis Visor","S"},{"A","Baseball Cap","S"},
-{"A","Lil Devil Headband","S"},{"A","Dapper Top Hat","S"},{"A","Candle","S"}}for _,it in ipairs(extraList)do local pr=tostring(#it==3 and it[3]or it[4]):gsub("k$",",000"):gsub("h$",",500")addOrUpdateCatalogItem(_cm[it[1]]or it[1],it[2],(#it==3 or it[3]=="")and it[2]or it[3],_pm[pr]or pr,it[5]or"",false)end end UI.classifyCatalogCat=function(alias,aStr,defCat,sub,pFn)
+{"A","Lil Devil Headband","S"},{"A","Dapper Top Hat","S"},{"A","Candle","S"},
+{"B","Chromae's Glacial Goddess Bodice","Chromae's Bodice","S"},{"S","Chromae's Sub-Zero Skirt","Chromae's Skirt","S"},{"H","Chromae's Crystalline Heels","Chromae's Heels","S"},{"A","Chromae's Fractal Cape","Chromae's Cape","S"},{"A","Chromae's Ice Queen Crown","Chromae's Crown","S"},{"A","Chromae's Cold Snap Gloves","Chromae's Gloves","S"},{"A","Chromae's Prismatic Nails","Chromae's Nails","S"},
+{"B","Fountain Girl Bodice","S"},{"S","Fountain Girl Skirt","S"},{"A","Fountain Girl Crown","S"},{"A","Fountain Girl Scepter","S"},
+{"W","Figure Skater","7k"},{"W","Mini Figure Skater","3k"},{"W","The Unfortunate","1,800"},{"A","Princess Starfrost Shooting Stars Cape","10k"},{"A","Princess Starfrost Crystal Scepter","15k"},{"A","Princess Starfrost Ribbon Bonnet","6h"},
+{"B","Cinder's Revelry Bodice","Cinders Bodice","S"},{"S","Cinder's Revelry Skirt","Cinders Skirt","S"},{"H","Cinder's Revelry Heels","Cinders Heels","S"},{"A","Cinder's Revelry Cape","Cinders Cape","S"},{"A","Cinder's Revelry Sleeves","Cinders Sleeves","S"},{"A","Cinder's Revelry Gloves","Cinders Gloves","S"},{"A","Cinder's Revelry Hat","Cinders Hat","S"},{"A","Cinder's Revelry Accessories","Cinders Accessories","S"},
+{"B","Seraphic Serenade Silky Bodice","S"},{"S","Seraphic Serenade Gleaming Ballgown","S"},{"H","Seraphic Serenade Heavenwalker Heels","S"},{"A","Seraphic Serenade Shining Sleeves","S"},{"A","Seraphic Serenade Heavenly Headpiece","S"},{"A","Seraphic Serenade Sparkling Lashes","S"},
+{"B","Breezy Meadow Bodice","S"},{"S","Breezy Meadow Skirt","S"},{"H","Breezy Meadow Sandals","S"},{"A","Breezy Meadow Sleeves","S"},{"A","Breezy Meadow Sunhat","S"},
+{"B","Avrilla's Bodice","S"},{"S","Avrilla's Skirt","S"},{"H","Avrilla's Heels","S"},{"B","Avrilla's Jacket","S"},{"A","Avrilla's Gloves","S"},{"A","Avrilla's Necklace","S"},
+{"B","Posey's Bodice","S"},{"S","Posey's Skirt","S"},{"H","Posey's Heels","S"},{"A","Posey's Crown","S"},{"A","Posey's Sleeves","S"},{"A","Posey's Butterfly","S"},
+{"S","Mermia's Dress","S"},{"H","Mermia's Heels","S"},{"A","Mermia's Headpiece","S"},{"A","Mermia's Necklace","S"},
+{"H","Kitty Klaws Paws Dark Fairy","Kitty Shoes","S"},{"H","Fortune Heels","S"},{"S","Fortune Skirt","S"},{"B","Fortune Bodice","S"},{"S","Fortune Dress","S"},{"H","Art Doll Shoes","S"},{"B","Locker Water Doll Bodice","S"},{"S","Locker Water Doll Skirt","S"},{"B","Light Painter Bodice","S"},{"S","Light Painter Skirt","S"},{"B","Water Fairy Two Piece","S"},{"A","Artsy Duffel","S"},{"A","Artsy Beret","S"},{"A","Cheer Bow","S"},
+{"H","Valkyrie Heels","S"},{"A","Valkyrie Wings","S"},{"A","Fallen Fae Sleeves","S"},{"A","Fallen Fae Crown","S"},{"A","Fallen Fae Wings","S"},{"H","Porcelain Doll Shoes","S"},{"A","Porcelain Doll Sleeves","S"},{"A","Porcelain Doll Mask","S"},{"A","Porcelain Doll Bonnet","S"},{"A","Porcelain Doll Beret","S"},{"A","Rave Party Glow Wands","S"},{"A","New Years 2026 Star Boppies","S"},{"A","Chocolate Lucky Coin","S"},{"A","Rainbow Pot o Gold Bag","S"},{"A","Hip Bag of Coins","S"},{"A","Bouquet of Clovers","S"},{"A","Lucky Top Hat","S"},{"A","Four Leaf Clover Ears","S"},{"A","Treasure Satchel","S"},
+{"A","Merry Marching Band Feathered Hat","S"},{"A","Merry Marching Band Drum","S"},{"B","Butler Bodice","S"},{"A","Lullaby Nickolai and Lauralai Gloves","S"},{"A","Lullaby Nickolai and Lauralai Collar","S"},{"A","Lullaby Nickolai and Lauralai Hat/Bow","S"},{"A","Summit Slayer Goggles","S"},
+{"A","Steampunk Hat","S"},{"A","Steampunk Sleeves & Gloves","S"},{"A","Steampunk Inventor Goggles","S"},{"H","Gothic Platform Boots","S"},{"A","Whimsy Witch Dark Sisters Coven Hat","S"},{"A","Gothicutie Earrings","S"},{"A","Royale Rebel Sheer Laced Gloves & Sleeves","S"},
+{"A","Royale Rebel Spiked Veil","S"},{"A","Shadow Empress Fallen Angel Sleeves","S"},{"A","Shadow Empress Jeweled Crown","S"},{"A","Starlight Cardigan","S"},{"A","Starlight Bow","S"},{"A","Starlight Hat","S"},{"A","Starlight Glasses","S"},
+{"A","Starlight Arm Warmers","S"},{"A","Starlight Purse","S"},{"A","Starlight Necklace","S"},{"A","Starlight Bracelets","S"},{"A","Snow Swan Faux Feathery Fashion Hat","S"},{"A","Snow Swan Adorned Ornamental Necklace and Earrings Set","S"},
+{"M","Goddess of Triumph Mermaid Potion","S"},{"A","Dragging Skirt Helper: Tilt-Be-Gone-o-Matic!","S"},{"A","Opposites Attract Fingerless Gloves (Sleeves)","S"},{"A","Mend My Heart Stitched Teddy","S"},{"A","Opposites Attract Headphones","S"},{"A","Darling Valentina Lace Cuffs","S"},{"A","Tidy Bowtie","S"},
+{"A","Special Someone Chocolate Box","S"},{"A","Divine Diamond Heart Ring & Bracelet","S"},{"A","Heavenly Harp","S"},{"A","Celestial Flower Bouquet","S"},{"A","Divine Diamond Heart Earrings","S"},{"A","Celestial Cathedral Veil","S"},{"A","Powder Heart Backpack","S"},
+{"A","My Teddy Bear","S"},{"A","Sparkly Heart Hoop Earrings","S"},{"A","Elegance Rose Corsage","S"},{"A","Elegance Rose Boutineer","S"},{"A","Elegance Butterfly Veil","S"},{"A","Crazy in Love Glasses","S"},{"A","Translucent Heart Sunglasses","S"},
+{"A","Archery Kit for Love Fairies","S"},{"A","Sailor Hat with Bow","S"},{"A","Magical Hair Ribbon","S"},{"A","Love Me Forever Handbag","S"},{"A","Aphrodite's Shoulder Bag","S"},{"A","December's Dream Earrings","S"},{"A","December's Dream Cossack Hat","S"},
+{"A","December's Dream Fur Muff","S"},{"A","December's Dream Sleeves","S"},{"A","Cute Carrot Nose","S"},{"A","Sparkly Candy Cane Ears","S"},{"A","Present Disguise","S"},{"A","Glittering Noel Bows","S"},{"A","Iced Gingerbread Earrings","S"},
+{"A","Father Christmas' Present Bag","S"},{"A","Gone with the Wind Bow Headband","S"},{"A","Sparkly Christmas Bells Earrings","S"},{"A","Flower Vines Arm Beauty","S"},{"A","Elf Helper Hat","S"},{"A","Peppermint Princess Sleeves","S"},{"A","Polar Bear Beret Cap","S"},
+{"A","Light-Up Ornament Necklace","S"},{"A","Magical Fairy Lights","S"},{"A","Warm Winter Lantern","S"},{"A","Personal Snow Flurry","S"},{"A","Santa Hat","S"},{"A","Snowman's Top Hat","S"},{"A","Out Shopping for Presents Reusable Bags","S"},
+{"A","Polar Cutie Bear Hat","S"},{"A","Christmas Window Shopping Top Hat","S"},{"A","Fuzzy Warm Frost Hat","S"},{"A","Baby Penguin","S"},{"A","Baby Star Bear","S"},{"A","Dashing Through the Snow Scarf","S"},{"A","Magical Winter Snowglobe","S"},
+{"A","TTYL Chick Snowball Puff Earrings","S"},{"A","Warm Glittering Cloak","S"},{"A","TTYL Chick Fave Sleeves","S"},{"A","Frozen Luggage","S"},{"A","Versailles Snow Powder Bonnet","S"},{"A","Woodland Faun Ears and Antlers","S"},{"A","Fuzzy Earmuffs","S"},
+{"A","Very Cozy Hat","S"},{"A","Jeweled Elven Ear Cuff","S"},{"A","Lace Snowflake Stole Scarf","S"},{"A","Good Tidings Shawl Cape","S"},{"A","Ice Prince Shawl Cape","S"},{"A","Very Cozy Mittens","S"},{"A","Reindeer Ride","S"},
+{"A","Runaway Damsel Candelabra","S"},{"A","Polar Cutie Fur Leg Warmers","S"},{"A","Aurora's Longsword","S"},{"A","Aurora's Battleaxe","S"},{"A","TTYL Chick Lip Gloss and Goss Plush Purse","S"},{"A","Glitterfrost Celebration Pearl Party Shawl","S"},{"A","Lolita Lovely Bow Lacey Scarf","S"},
+{"A","Huggly Snuggly Knitted Beanie Hat","S"},{"A","Reindeer Crossbody","S"},{"A","Frozen Royalty Crown","S"},{"A","Darling Academia Uniform Jacket and Skirt","S"},{"A","Fluttery Frozen Fan","S"},{"A","Fabulous Fur Boa","S"},{"A","Summer Fantasy Rings and Sleeves","S"},
+{"A","Summer Fantasy Mermaid Seashell Purse","S"},{"A","Summer Fantasy Goddess Veil","S"},{"A","Winter Guardian Enchanted Sleeves","S"},{"A","Winter Guardian Aura Antlers","S"},{"A","Maracas","S"},{"A","DotD Aromatic Head Flowers","S"},{"A","DotD Aromatic Chest Flowers","S"},
+{"A","DotD Aromatic Flower Crown","S"},{"A","DotD Ancestor's Celebration Skull","S"},{"A","Talented Guitarist","S"},{"A","Candy Bag 2026","S"},{"A","Pointed Ears","S"},{"A","Devil Horns","S"},{"A","Pirate Captain Hat","S"},
+{"A","Spider Fan","S"},{"A","Princess Cone Hat","S"},{"A","Duchess Cone Hat","S"},{"A","Jack-o'-Lantern Head","S"},{"A","Catty Glasses","S"},{"A","Distinguished Doctor Hat","S"},{"A","Distinguished Doctor Mask","S"},
+{"A","Grungy Gas Glaring Goggles","S"},{"A","Grungy Gas Muffs and Mask","S"},{"A","Arachnofabulous","S"},{"A","Pumpkin Autumn Earrings","S"},{"A","Ghost Head","S"},{"A","Pumpkin Costume","S"},{"A","Fancy Monocle Eyepiece","S"},
+{"A","Chamber Chains","S"},{"A","Pumpkin Beret","S"},{"A","Safety Pin Sweetheart Earrings","S"},{"A","Hot Head Plugs","S"},{"A","Windy Witch Hat","S"},{"A","Ghostie Transformation","S"},{"A","Vampiric Bat Heart Ring","S"},
+{"A","Crescent Moon Cloak","S"},{"A","Widow's PillBox Hat","S"},{"A","Too Cool for Skull Shoulder Bag","S"},{"A","Coffin Nails","S"},{"A","Claw Nails","S"},{"A","Vaudevillian Ballroom Mask","S"},{"A","Goth Lolita Purse","S"},
+{"A","Widow's Wiltered Bouquet","S"},{"A","Nightmare Cavern Lantern","S"},{"A","Candy Bag 2025","S"},{"A","Candy Bag 2024","S"},{"A","Fuzzy Monster Candy Bag Backpack 2023","S"},{"A","Kitty Candy Bag 2022","S"},{"A","Pumpkin Candy Bag 2019","S"},
+{"A","Bat Candy Bag 2019","S"},{"A","Pumpkin Candy Bag 2018","S"},{"A","Bat Candy Bag 2018","S"},{"A","Ruffle Collar","S"},{"A","Kitty Buns","S"},{"A","Sparkly Body Chain","S"},{"A","Glowing Pumpkin Wand","S"},
+{"A","Vampire's Heir","S"},{"A","Spider Friend","S"},{"A","Graveyard Lurker Collar","S"},{"A","Jack-o-Lantern Boppers","S"},{"A","Studded Rose Garters","S"},{"A","Cute Kitty Ears","S"},{"A","Sparkling Crow Crown","S"},
+{"A","Bat Earrings","S"},{"A","Supernatural Hoop Earrings","S"},{"A","Candy Explosion!!!","S"},{"A","Spinning Web Boppers","S"},{"A","Nomnom Chocolate Bar","S"},{"A","Spider's Masterpiece Purse","S"},{"A","Bat Tophat","S"},
+{"A","Skull Crown","S"},{"A","Witch's Little Pet Staff","S"},{"A","Babydoll Adorable Sleeves","S"},{"A","Surf Board","S"},{"A","Nomnom Frosted Donut Waist Floatie","S"},{"A","Nomnom Frosted Donut Arm Floaties","S"},{"A","Seashell Hair Clips","S"},
+{"A","Sea Star Pearl Bracelet","S"},{"A","Mermaid Glam Earrings","S"},{"A","Mermaid Royalty","S"},{"B","Cherry Blossom Kimono Bodice","S"},{"A","Cherry Blossom Kimono Sleeves","S"},{"A","Traditional Hand Fan","S"},{"A","Cherry Blossom Hairpins","S"},
+{"A","Traditional Back Bow","S"},{"A","Easter Egg Boppers","S"},{"A","Bunny Bonnet Headband","S"},{"A","Exquisite Easter Tie","S"},{"A","Spring Scramble Earrings","S"},{"A","Easter Egg Top Hat","S"},{"A","Trip to the Market Hat","S"},
+{"A","Sweet Bunny Hair Bows","S"},{"A","Baby Chick Backpack","S"},{"A","Baby Bunny Backpack","S"},{"A","Sweet Bunny Shoulder Bag","S"},{"A","Spring Queen Crown","S"},{"A","Lucky Bow Pin","S"},{"A","Don't Pick Me Please","S"},
+{"A","Rainbow Diamond Earrings","S"},{"A","Dangly Rainbow Earrings","S"},{"A","Mix Matched Striped Socks","S"},{"A","Boy's Leprechaun Belt","S"},{"A","Lucky Headband","S"},{"A","Ruffle Top Hat","S"},{"A","Over the Rainbow Sleeves","S"},
+{"A","Lucky Bowtie","S"},{"A","Rainbow Ears","S"},{"A","Rainbow Visor","S"},{"A","Rainbow Armlets","S"},{"A","Grand Duke Epaulette & Sash","S"},{"A","Princely Dueling Crown","S"},{"A","Swift Archer Set","S"},
+{"H","Kingly Kicks","S"},{"H","Sky Mission Boots","S"},{"B","Boy's Gold Lining Varsity Jacket","S"},{"A","Royal Sword of Strength","S"},{"A","Royal Shield of Protection","S"},{"A","Glorious Cape","S"},{"A","Sneaky Bandit","S"},
+{"A","Superhero Mask","S"},{"A","Dear Dollie Tea Party Bow","S"},{"A","Dear Dollie Laced Back Bow","S"}}for _,it in ipairs(extraList)do local pr=tostring(#it==3 and it[3]or it[4]):gsub("k$",",000"):gsub("h$",",500")addOrUpdateCatalogItem(_cm[it[1]]or it[1],it[2],(#it==3 or it[3]=="")and it[2]or it[3],_pm[pr]or pr,it[5]or"",false)end end UI.classifyCatalogCat=function(alias,aStr,defCat,sub,pFn)
 local al=(tostring(alias or"").." "..tostring(aStr or"").." "..tostring(sub or"")):lower()
 local pf=tostring(pFn or""):lower() local sb=tostring(sub or""):lower()
 if pf:find("body")or pf:find("package")or pf:find("hair")or pf:find("face")or pf:find("makeup")or pf:find("dorm")or pf:find("furniture")or al:find("dorm")or al:find("furniture")or al:find("poster")or al:find("sticker")or al:find("hair")or al:find("bangs")or al:find("face")or al:find("makeup")or al:find("pattern")or al:find("fabric")or al:find("package")or al:find("locker")or al:find("bed ")or al:find("chair")or al:find("table")or al:find("lamp")or al:find("rug")or al:find("badge")or al:find("emote")then return nil end
@@ -4342,6 +4403,338 @@ fb.Activated:Connect(function()curFlt=fn for k,b2 in pairs(fBtns)do b2.Backgroun
 bSrch:GetPropertyChangedSignal("Text"):Connect(fillBdgList)
 fillBdgList()end
 bdOpenBtn.Activated:Connect(UI.openClientBadgePicker)end
+do
+local rfRow=mk("Frame",{Size=UDim2.new(1,0,0,42),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=14},StatsScroll)corner(4,rfRow)stroke(1,C.border,rfRow)
+mk("TextLabel",{Size=UDim2.new(1,-58,0,14),Position=UDim2.new(0,6,0,3),BackgroundTransparency=1,Text="LIVE RH REMOTE ITEM FINDER",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=7.2,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=15},rfRow)
+local rfRescanS=mk("TextButton",{Size=UDim2.new(0,48,0,13),Position=UDim2.new(1,-54,0,2),BackgroundColor3=C.card,Text="Rescan",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=15},rfRow)corner(3,rfRescanS)
+local rfOpenBtn=mk("TextButton",{Size=UDim2.new(1,-12,0,18),Position=UDim2.new(0,6,0,19),BackgroundColor3=C.tabActive,Text="SCAN REMOTES FOR ITEMS & HIDDEN",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=7.1,BorderSizePixel=0,AutoButtonColor=false,ZIndex=15},rfRow)corner(3,rfOpenBtn)
+UI._remScan=UI._remScan or{items={},byKey={},iconCache={},scanning=false,scanned=false,counts={total=0,hidden=0,newCount=0}}
+local function normIconVal(ic)
+if type(ic)=="number"and ic>0 then return"rbxassetid://"..tostring(math.floor(ic))end
+if type(ic)=="string"then local s=ic:gsub("^%s+",""):gsub("%s+$","")if s:match("^%d+$")then return"rbxassetid://"..s end return s end
+return""end
+local function normK(s)return tostring(s or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")end
+local function buildExistingSet()
+local ex={}
+for _,list in pairs(categories or{})do if type(list)=="table"then
+for _,it in ipairs(list)do
+local k1=normK(it.name)if k1~=""then ex[k1]=true end
+local k2=normK(it.assetName)if k2~=""then ex[k2]=true end end end end
+return ex end
+local function classifyRemoteCat(rhCat,alias,assetName)
+local low=(tostring(alias or"").." "..tostring(assetName or"")):lower()
+if rhCat=="HeelMorphs"or rhCat=="Heels"then return"Heels"
+elseif rhCat=="Wings"then return"Wings"
+elseif rhCat=="Mermaid"or rhCat=="Tails"then return"Tails"
+elseif rhCat=="Skirts"then return"Skirts"
+elseif low:find("halo",1,true)then return"Halos"
+elseif low:find("bodice",1,true)or low:find("corset",1,true)then return"Bodices"
+elseif low:find("skirt",1,true)or low:find("dress",1,true)or low:find("gown",1,true)then return"Skirts"
+else return"Accessories"end end
+local function scanRhRemotes(force,onDone)
+if UI._remScan.scanning then return end
+if UI._remScan.scanned and not force then if onDone then onDone()end return end
+UI._remScan.scanning=true
+task.spawn(function()
+local ex=buildExistingSet()
+local byKey={}local list={}
+local function upsert(assetName,raw,rhCat)
+if type(assetName)~="string"or assetName==""then return end
+local k=normK(assetName)if k==""then return end
+local d=type(raw)=="table"and raw or{}
+local alias=tostring(d.Alias or d.Name or d.DisplayName or assetName)
+if alias==""then alias=assetName end
+local ic=normIconVal(d.Icon or d.Image or d.Thumbnail or d.IconId)
+local cat=classifyRemoteCat(rhCat or d.category or"Accessories",alias,assetName)
+local isHid=(d.Unlisted==true)
+local isOff=(d.Unavailable==true)
+local noTry=(d.CantTryOn==true)
+local noAlias=(d.Alias==nil or tostring(d.Alias):gsub("^%s+",""):gsub("%s+$","")=="")
+local isUn=(UI.isUnnamedItemName and(UI.isUnnamedItemName(alias)or UI.isUnnamedItemName(assetName)))or noAlias
+local pr=""
+if type(d.Price)=="number"and d.Price>0 then pr=tostring(d.Price).." D"
+elseif type(d.CandyPrice)=="number"and d.CandyPrice>0 then pr=tostring(d.CandyPrice).." C"
+elseif type(d.DailyLoginRewardsCurrencyPrice)=="number"and d.DailyLoginRewardsCurrencyPrice>0 then pr=tostring(d.DailyLoginRewardsCurrencyPrice).." CC"end
+local creator=tostring(d.Creator or d.Credits or"")
+local tagsStr=""
+if type(d.Tags)=="table"then local tp={}for tk,tv in pairs(d.Tags)do table.insert(tp,type(tv)=="string"and tv or tostring(tk))end tagsStr=table.concat(tp," ")end
+local old=byKey[k]
+if old then
+if old.img==""and ic~=""then old.img=ic end
+if old.name==old.assetName and alias~=assetName then old.name=alias end
+if isHid then old.isHidden=true end
+if isOff then old.isOffSale=true end
+if noTry then old.cantTryOn=true end
+if isUn then old.isUnnamed=true end
+if old.price==""and pr~=""then old.price=pr end
+if old.creator==""and creator~=""then old.creator=creator end
+if old.tags==""and tagsStr~=""then old.tags=tagsStr end
+old.searchBlob=(old.name.." "..old.assetName.." "..old.cat.." "..old.rhCat.." "..old.creator.." "..old.tags..(old.isUnnamed and" untitled unnamed"or"")):lower()
+else
+local isNew=not(ex[k]or ex[normK(alias)])
+local entry={name=alias,assetName=assetName,cat=cat,rhCat=rhCat or d.category or"Accessories",img=ic,price=pr,creator=creator,tags=tagsStr,isHidden=isHid,isOffSale=isOff,cantTryOn=noTry,isUnnamed=isUn,isNew=isNew,searchBlob=(alias.." "..assetName.." "..cat.." "..tostring(rhCat or"").." "..creator.." "..tagsStr..(isUn and" untitled unnamed"or"")):lower()}
+byKey[k]=entry;table.insert(list,entry)end end
+local net=ReplicatedStorage:FindFirstChild("Network")
+local fns=net and net:FindFirstChild("Functions")
+local guiF=fns and fns:FindFirstChild("Gui")
+local jobs={}
+if guiF then
+for _,spec in ipairs({{"Skirts","Skirts"},{"Accessories","Accessories"},{"HeelMorphs","HeelMorphs"},{"Wings","Wings"},{"Mermaid","Mermaid"}})do
+local sub=guiF:FindFirstChild(spec[1])local lf=sub and sub:FindFirstChild("List")
+if lf and lf:IsA("RemoteFunction")then table.insert(jobs,{fn=lf,rhCat=spec[2]})end end end
+local invF=ReplicatedStorage:FindFirstChild("Inventory")
+local gda=invF and invF:FindFirstChild("GetDetailedAssets")
+if gda and gda:IsA("RemoteFunction")then table.insert(jobs,{fn=gda,rhCat=nil,isDet=true})end
+local crF=ReplicatedStorage:FindFirstChild("Crowns")
+local crL=crF and crF:FindFirstChild("List")
+if crL and crL:IsA("RemoteFunction")then table.insert(jobs,{fn=crL,rhCat="Accessories",isCrown=true})end
+local left=#jobs
+if left==0 then UI._remScan.scanning=false;UI._remScan.scanned=true if onDone then onDone()end return end
+for _,jb in ipairs(jobs)do
+task.spawn(function()
+local ok,res=pcall(function()return jb.fn:InvokeServer()end)
+if ok and type(res)=="table"then
+for k2,v2 in pairs(res)do
+if type(v2)=="table"then
+local an=tostring(v2.AssetName or v2.Name or(type(k2)=="string"and k2)or"")
+if an~=""then upsert(an,v2,jb.rhCat or v2.category or"Accessories")end
+elseif type(k2)=="string"and type(v2)=="string"then upsert(k2,{Alias=v2},jb.rhCat or"Accessories")end end end
+left=left-1 end)end
+local t0=tick()while left>0 and tick()-t0<7.0 do task.wait(0.1)end
+table.sort(list,function(a,b)
+if a.isHidden~=b.isHidden then return a.isHidden end
+if a.isNew~=b.isNew then return a.isNew end
+return tostring(a.name):lower()<tostring(b.name):lower()end)
+local hc,nc=0,0
+local byAlias={}
+for _,e in ipairs(list)do
+if e.isHidden then hc=hc+1 end
+if e.isNew then nc=nc+1 end
+local ak=normK(e.name)if ak~=""and not byAlias[ak]then byAlias[ak]=e end end
+for _,cList in pairs(categories or{})do if type(cList)=="table"then
+for _,it in ipairs(cList)do
+local hit=byKey[normK(it.assetName or it.name)]or byAlias[normK(it.name)]
+if hit then
+if hit.assetName and hit.assetName~=""then it.assetName=hit.assetName end
+if(not it.img or it.img=="")and hit.img and hit.img~=""then it.img=hit.img end end end end end
+UI._remScan.items=list;UI._remScan.byKey=byKey;UI._remScan.counts={total=#list,hidden=hc,newCount=nc}
+UI._remScan.scanning=false;UI._remScan.scanned=true
+if onDone then pcall(onDone)end end)end
+local function ensureInCatalog(entry)
+local cName=entry.cat or"Accessories"
+categories[cName]=categories[cName]or{}
+local ek=normK(entry.assetName or entry.name)
+for _,it in ipairs(categories[cName])do if normK(it.assetName or it.name)==ek then return it end end
+local obj={name=entry.name,assetName=entry.assetName,cat=cName,img=entry.img or"",price=entry.price~=""and entry.price or"Remote"}
+table.insert(categories[cName],obj)
+entry.isNew=false
+return obj end
+UI.openRemoteItemFinder=function(forceScan)
+local oldF=ScreenGui:FindFirstChild("RH_RemoteItemFinder")if oldF then oldF:Destroy()if not forceScan then return end end
+local rf=mk("Frame",{Name="RH_RemoteItemFinder",Size=UDim2.new(0,348,0,392),Position=UDim2.new(0.5,-174,0.5,-196),BackgroundColor3=Color3.fromRGB(18,13,36),BorderSizePixel=0,ZIndex=125},ScreenGui)corner(8,rf)stroke(1.5,Color3.fromRGB(255,120,200),rf)
+mk("TextLabel",{Size=UDim2.new(1,-124,0,20),Position=UDim2.new(0,8,0,3),BackgroundTransparency=1,Text="LIVE RH REMOTE ITEM FINDER",TextColor3=Color3.fromRGB(255,160,220),Font=Enum.Font.GothamBold,TextSize=9.0,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=126},rf)
+local rCopy=mk("TextButton",{Size=UDim2.new(0,44,0,18),Position=UDim2.new(1,-118,0,4),BackgroundColor3=Color3.fromRGB(48,74,104),Text="Copy",TextColor3=Color3.fromRGB(165,240,255),Font=Enum.Font.GothamBold,TextSize=7.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rf)corner(4,rCopy)
+local rCls=mk("TextButton",{Size=UDim2.new(0,18,0,18),Position=UDim2.new(1,-22,0,4),BackgroundColor3=Color3.fromRGB(245,95,115),Text="X",TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextSize=8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rf)corner(4,rCls)
+rCls.Activated:Connect(function()rf:Destroy()end)
+local rRe=mk("TextButton",{Size=UDim2.new(0,44,0,18),Position=UDim2.new(1,-70,0,4),BackgroundColor3=Color3.fromRGB(52,34,92),Text="Rescan",TextColor3=Color3.fromRGB(255,180,230),Font=Enum.Font.GothamBold,TextSize=7.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rf)corner(4,rRe)
+local statL=mk("TextLabel",{Size=UDim2.new(1,-16,0,14),Position=UDim2.new(0,8,0,23),BackgroundTransparency=1,Text="Scanning Royale High live catalog remotes...",TextColor3=Color3.fromRGB(190,178,228),Font=Enum.Font.Gotham,TextSize=7.4,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=126},rf)
+local rSrch=mk("TextBox",{Size=UDim2.new(1,-68,0,20),Position=UDim2.new(0,8,0,40),BackgroundColor3=Color3.fromRGB(32,24,62),Text="",PlaceholderText="Search live (ice, skater, dress, halo, fairy...)",TextColor3=Color3.new(1,1,1),PlaceholderColor3=Color3.fromRGB(165,155,200),Font=Enum.Font.Gotham,TextSize=8,ClearTextOnFocus=false,BorderSizePixel=0,ZIndex=126},rf)corner(4,rSrch)
+local pBtn=mk("TextButton",{Size=UDim2.new(0,52,0,20),Position=UDim2.new(1,-60,0,40),BackgroundColor3=Color3.fromRGB(120,85,220),Text="Probe",TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextSize=7.6,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rf)corner(4,pBtn)
+local fRow=mk("Frame",{Size=UDim2.new(1,-16,0,18),Position=UDim2.new(0,8,0,63),BackgroundTransparency=1,ZIndex=126},rf)
+mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},fRow)
+local fRow2=mk("Frame",{Size=UDim2.new(1,-16,0,17),Position=UDim2.new(0,8,0,84),BackgroundTransparency=1,ZIndex=126},rf)
+mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},fRow2)
+local rSc=mk("ScrollingFrame",{Size=UDim2.new(1,-16,1,-135),Position=UDim2.new(0,8,0,105),BackgroundColor3=Color3.fromRGB(26,19,50),BorderSizePixel=0,ScrollBarThickness=4,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(0,0,0,0),ZIndex=126},rf)corner(5,rSc)
+mk("UIListLayout",{Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},rSc)
+mk("UIPadding",{PaddingTop=UDim.new(0,4),PaddingLeft=UDim.new(0,4),PaddingRight=UDim.new(0,4),PaddingBottom=UDim.new(0,4)},rSc)
+local addAllB=mk("TextButton",{Size=UDim2.new(1,-16,0,20),Position=UDim2.new(0,8,1,-25),BackgroundColor3=Color3.fromRGB(52,34,92),Text="+ Add Shown New Items to Wardrobe & Dress Up",TextColor3=Color3.fromRGB(150,245,195),Font=Enum.Font.GothamBold,TextSize=7.6,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rf)corner(4,addAllB)
+local curFlt="All" local wornOnlyUnnamed=true local fBtns={} local shownEntries={} local renderGen=0
+local function scanServerWornItems()
+local out={}
+local seenInst={}
+local function pushInst(inst,ownerNm,folderCat)
+if not inst or seenInst[inst]or isBaseAvatarObject(inst)then return end
+if not(inst:IsA("Model")or inst:IsA("Folder")or inst:IsA("Accessory")or inst:IsA("BasePart"))then return end
+if inst.Name=="RH_BakedWardrobe"or inst.Name=="EquippedStorage"or inst.Name=="WornItems"then return end
+local pCnt=countBaseParts(inst)if pCnt<=0 then return end
+seenInst[inst]=true
+local rawNm=tostring(inst:GetAttribute("RH_ItemName")or inst.Name or"")
+local isUn=UI.isUnnamedItemName and UI.isUnnamedItemName(rawNm)or(rawNm=="")
+local cat=normalizeRhCategory(tostring(inst:GetAttribute("RH_Category")or folderCat or"Accessories"))
+table.insert(out,{inst=inst,name=(rawNm==""and"[Unnamed]"or rawNm),rawName=rawNm,owner=ownerNm,cat=cat,parts=pCnt,isUnnamed=isUn,searchBlob=(rawNm.." "..ownerNm.." "..cat..(isUn and" untitled unnamed"or"")):lower()})end
+local plrs=game:GetService("Players"):GetPlayers()
+for _,p in ipairs(plrs)do
+local ch=p.Character if ch then
+local own=(p==lp)and"You"or("@"..p.Name)
+for _,fn in ipairs({"WornItems","EquippedStorage","RH_BakedWardrobe"})do
+local f=ch:FindFirstChild(fn)
+if f then
+for _,sub in ipairs(f:GetChildren())do
+if sub:IsA("Folder")and sub.Name~="RH_BakedWardrobe"then
+local fCat=sub.Name
+for _,it2 in ipairs(sub:GetChildren())do pushInst(it2,own,fCat)end
+else pushInst(sub,own,fn)end end end end
+for _,sub in ipairs(ch:GetChildren())do
+if sub:IsA("Model")and sub~=ch and not sub:FindFirstChildOfClass("Humanoid")then pushInst(sub,own,"Character")end end end end
+local safeBf=getBakedFolder and getBakedFolder(false)or nil
+if safeBf then for _,sub in ipairs(safeBf:GetChildren())do pushInst(sub,"You","Baked")end end
+table.sort(out,function(a,b)
+if a.isUnnamed~=b.isUnnamed then return a.isUnnamed end
+if(a.owner=="You")~=(b.owner=="You")then return a.owner=="You"end
+return a.name:lower()<b.name:lower()end)
+return out end
+local function renderList()
+renderGen=renderGen+1 local myGen=renderGen
+for _,ch in ipairs(rSc:GetChildren())do if ch:IsA("GuiObject")then ch:Destroy()end end
+shownEntries={}
+local q=(rSrch.Text or""):lower():gsub("^%s+",""):gsub("%s+$","")
+local words={}for w in q:gmatch("%S+")do table.insert(words,w)end
+if curFlt=="Worn?"then
+addAllB.Text=wornOnlyUnnamed and"Worn Filter: UNNAMED / UNTITLED ONLY (tap for All Worn)"or"Worn Filter: ALL WORN ITEMS (tap for Unnamed Only)"
+local wList=scanServerWornItems()
+local unC=0 for _,w in ipairs(wList)do if w.isUnnamed then unC=unC+1 end end
+statL.Text=string.format("Live Worn Scan: %d total worn  |  %d Unnamed / Untitled",#wList,unC)
+local ord=0
+for _,w in ipairs(wList)do
+if(not wornOnlyUnnamed or w.isUnnamed)then
+local mOk=true for _,wd in ipairs(words)do if not w.searchBlob:find(wd,1,true)then mOk=false break end end
+if mOk then
+ord=ord+1 if ord<=220 then
+local row=mk("Frame",{Size=UDim2.new(1,-4,0,40),BackgroundColor3=w.isUnnamed and Color3.fromRGB(58,34,84)or Color3.fromRGB(38,28,72),BorderSizePixel=0,LayoutOrder=ord,ZIndex=127},rSc)corner(5,row)
+if w.isUnnamed then stroke(1,Color3.fromRGB(110,235,255),row)end
+local badgeTxt=(w.isUnnamed and"UNNAMED WORN • "or"")..w.owner.." • "..w.cat.." • "..tostring(w.parts).." parts"
+mk("TextLabel",{Size=UDim2.new(1,-92,0,18),Position=UDim2.new(0,8,0,3),BackgroundTransparency=1,Text=w.name,TextColor3=w.isUnnamed and Color3.fromRGB(140,245,255)or Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextSize=8.4,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+mk("TextLabel",{Size=UDim2.new(1,-92,0,16),Position=UDim2.new(0,8,0,21),BackgroundTransparency=1,Text=badgeTxt,TextColor3=Color3.fromRGB(190,180,225),Font=Enum.Font.Gotham,TextSize=6.8,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+local wBtn=mk("TextButton",{Size=UDim2.new(0,74,0,22),Position=UDim2.new(1,-80,0.5,-11),BackgroundColor3=Color3.fromRGB(255,120,200),Text="Clone Wear",TextColor3=Color3.fromRGB(20,10,30),Font=Enum.Font.GothamBold,TextSize=7.4,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(4,wBtn)
+wBtn.Activated:Connect(function()
+if w.inst and w.inst.Parent then
+local cl=deepClone(w.inst)
+if cl then
+local itObj={name=w.name,assetName=w.rawName~=""and w.rawName or w.name,cat=w.cat,img="",price="Worn Clone"}
+local bOk=pcall(bakeItemToAvatar,cl,w.cat,nil,itObj,false)
+if bOk then wBtn.Text="Worn ✓";wBtn.BackgroundColor3=Color3.fromRGB(100,235,165)if updateTabCounts then pcall(updateTabCounts)end if refreshGridRef then pcall(refreshGridRef)end end end end end)end end end end
+if ord==0 then
+mk("TextLabel",{Size=UDim2.new(1,-8,0,38),BackgroundTransparency=1,Text=wornOnlyUnnamed and"No unnamed / Untitled worn items found in server right now! Tap below to show All Worn."or"No worn items found on characters in server.",TextColor3=Color3.fromRGB(185,172,220),Font=Enum.Font.Gotham,TextSize=8,TextWrapped=true,ZIndex=127},rSc)end
+return end
+addAllB.Text="+ Add Shown New Items to Wardrobe & Dress Up"
+if UI._remScan.scanning then
+statL.Text="Scanning Skirts, Accessories, Heels, Wings & DetailedAssets..."
+mk("TextLabel",{Size=UDim2.new(1,-8,0,28),BackgroundTransparency=1,Text="Querying Royale High remotes...",TextColor3=Color3.fromRGB(190,178,228),Font=Enum.Font.GothamBold,TextSize=8.5,ZIndex=127},rSc)return end
+local cnt=UI._remScan.counts or{total=0,hidden=0,newCount=0}
+local liveNew,liveUn=0,0 for _,e2 in ipairs(UI._remScan.items or{})do if e2.isNew then liveNew=liveNew+1 end if e2.isUnnamed then liveUn=liveUn+1 end end
+cnt.newCount=liveNew
+statL.Text=string.format("Found %d live  |  %d Hidden  |  %d New  |  %d Unnamed",cnt.total,cnt.hidden,cnt.newCount,liveUn)
+local cap=(q~="")and 350 or 180 local ord=0 local iconReq=0
+local fetchIc=ReplicatedStorage:FindFirstChild("FetchAssetIcon")
+for _,e in ipairs(UI._remScan.items or{})do
+local okF=(curFlt=="All")or(curFlt=="Hidden"and e.isHidden)or(curFlt=="New"and e.isNew)or(curFlt=="Unnamed"and e.isUnnamed)or(curFlt=="Skirts"and e.cat=="Skirts")or(curFlt=="Heels"and e.cat=="Heels")or(curFlt=="Accessories"and(e.cat=="Accessories"or e.cat=="Bodices"or e.cat=="Halos"))or(curFlt=="Wings"and e.cat=="Wings")
+if okF then
+local mOk=true
+for _,w in ipairs(words)do if not e.searchBlob:find(w,1,true)then mOk=false break end end
+if mOk then
+table.insert(shownEntries,e)
+ord=ord+1 if ord<=cap then
+local row=mk("Frame",{Size=UDim2.new(1,-4,0,42),BackgroundColor3=e.isUnnamed and Color3.fromRGB(40,48,86)or(e.isHidden and Color3.fromRGB(54,32,78)or Color3.fromRGB(38,28,72)),BorderSizePixel=0,LayoutOrder=ord,ZIndex=127},rSc)corner(5,row)
+if e.isUnnamed then stroke(1,Color3.fromRGB(110,235,255),row)elseif e.isHidden then stroke(1,Color3.fromRGB(255,195,90),row)elseif e.isNew then stroke(1,Color3.fromRGB(95,235,175),row)end
+local icImg=e.img~=""and e.img or(UI._remScan.iconCache[e.assetName]or"")
+local imgL=mk("ImageLabel",{Size=UDim2.new(0,34,0,34),Position=UDim2.new(0,4,0,4),BackgroundColor3=Color3.fromRGB(24,17,45),BorderSizePixel=0,ScaleType=Enum.ScaleType.Fit,Image=icImg,ZIndex=128},row)corner(4,imgL)
+if icImg==""and fetchIc and fetchIc:IsA("RemoteFunction")and iconReq<28 then
+iconReq=iconReq+1 local anCopy=e.assetName
+task.spawn(function()
+local okI,resI=pcall(function()return fetchIc:InvokeServer(anCopy)end)
+local ni=okI and normIconVal(resI)or""
+if ni~=""then UI._remScan.iconCache[anCopy]=ni;e.img=ni if renderGen==myGen and imgL and imgL.Parent then imgL.Image=ni end end end)end
+local flags={}
+if e.isUnnamed then table.insert(flags,"UNNAMED")end
+if e.isHidden then table.insert(flags,"HIDDEN")end
+if e.isNew then table.insert(flags,"NEW")end
+if e.cantTryOn then table.insert(flags,"NO-TRYON")end
+if e.isOffSale then table.insert(flags,"OFF-SALE")end
+table.insert(flags,e.cat)
+if e.price~=""then table.insert(flags,e.price)end
+if e.creator~=""then table.insert(flags,"by "..e.creator)end
+local subTxt=table.concat(flags," • ")
+if e.assetName~=e.name then subTxt=e.assetName.." • "..subTxt end
+mk("TextLabel",{Size=UDim2.new(1,-128,0,18),Position=UDim2.new(0,42,0,3),BackgroundTransparency=1,Text=e.name,TextColor3=e.isUnnamed and Color3.fromRGB(140,245,255)or Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextSize=8.2,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+mk("TextLabel",{Size=UDim2.new(1,-128,0,18),Position=UDim2.new(0,42,0,21),BackgroundTransparency=1,Text=subTxt,TextColor3=e.isHidden and Color3.fromRGB(255,215,125)or Color3.fromRGB(185,175,220),Font=Enum.Font.Gotham,TextSize=6.8,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+local tryB=mk("TextButton",{Size=UDim2.new(0,38,0,22),Position=UDim2.new(1,-82,0.5,-11),BackgroundColor3=Color3.fromRGB(255,120,200),Text="Try",TextColor3=Color3.fromRGB(20,10,30),Font=Enum.Font.GothamBold,TextSize=7.6,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(4,tryB)
+local addB=mk("TextButton",{Size=UDim2.new(0,38,0,22),Position=UDim2.new(1,-41,0.5,-11),BackgroundColor3=Color3.fromRGB(68,185,135),Text="+Inv",TextColor3=Color3.fromRGB(12,24,18),Font=Enum.Font.GothamBold,TextSize=7.4,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(4,addB)
+tryB.Activated:Connect(function()
+local obj=ensureInCatalog(e)
+tryB.Text="..."
+if startPreviewRef then task.spawn(function()pcall(startPreviewRef,obj)if tryB and tryB.Parent then tryB.Text="Try"end end)
+elseif equipItemRef then pcall(equipItemRef,obj);tryB.Text="Try"end end)
+addB.Activated:Connect(function()
+local obj=ensureInCatalog(e)
+if UI.addToDressUpInv then pcall(UI.addToDressUpInv,obj,1)end
+if refreshGridRef then pcall(refreshGridRef)end
+addB.Text="OK";addB.BackgroundColor3=Color3.fromRGB(120,240,175)end)end end end end
+if ord==0 then
+mk("TextLabel",{Size=UDim2.new(1,-8,0,34),BackgroundTransparency=1,Text="No matches. Try shorter keywords or tap Probe with an exact asset name!",TextColor3=Color3.fromRGB(185,172,220),Font=Enum.Font.Gotham,TextSize=8,TextWrapped=true,ZIndex=127},rSc)end end
+pBtn.Activated:Connect(function()
+local q=(rSrch.Text or""):gsub("^%s+",""):gsub("%s+$","")if q==""then return end
+statL.Text="Probing RH server for exact asset: "..q.."..."
+task.spawn(function()
+local invF=ReplicatedStorage:FindFirstChild("Inventory")
+local gda1=invF and invF:FindFirstChild("GetDetailedAsset")
+local got,gotCat=nil,nil
+if gda1 and gda1:IsA("RemoteFunction")then
+for _,cTry in ipairs({"","Skirts","Accessories","HeelMorphs","Wings"})do
+local okP,resP=pcall(function()return cTry~=""and gda1:InvokeServer(q,cTry)or gda1:InvokeServer(q)end)
+if okP and type(resP)=="table"and next(resP)~=nil then got=resP;gotCat=resP.category or cTry or"Accessories"break end end end
+local fIc=ReplicatedStorage:FindFirstChild("FetchAssetIcon")
+local icP=""
+if fIc and fIc:IsA("RemoteFunction")then local okI,rI=pcall(function()return fIc:InvokeServer(q)end)if okI then icP=normIconVal(rI)end end
+if got or icP~=""then
+local alias=tostring((got and(got.Alias or got.Name))or q)
+local cat=classifyRemoteCat(gotCat or"Accessories",alias,q)
+local ic=normIconVal(got and(got.Icon or got.Image))if ic==""then ic=icP end
+local k=normK(q)
+if not UI._remScan.byKey[k]then
+local isUn=UI.isUnnamedItemName and(UI.isUnnamedItemName(alias)or UI.isUnnamedItemName(q))or false
+local ne={name=alias,assetName=q,cat=cat,rhCat=gotCat or"Accessories",img=ic,price="Probed",creator=tostring(got and got.Creator or""),tags="probed",isHidden=true,isOffSale=false,isUnnamed=isUn,isNew=true,searchBlob=(alias.." "..q.." "..cat.." probed"..(isUn and" untitled unnamed"or"")):lower()}
+UI._remScan.byKey[k]=ne;table.insert(UI._remScan.items,1,ne)
+UI._remScan.counts.total=#UI._remScan.items;UI._remScan.counts.hidden=UI._remScan.counts.hidden+1;UI._remScan.counts.newCount=UI._remScan.counts.newCount+1 end
+if rf and rf.Parent then renderList()statL.Text="Probe FOUND: "..alias.." ("..q..")"end
+else if rf and rf.Parent then statL.Text='Not found in GetDetailedAsset: "'..q..'" (try partial words!)'end end end)end)
+addAllB.Activated:Connect(function()
+if curFlt=="Worn?"then wornOnlyUnnamed=not wornOnlyUnnamed;renderList()return end
+local added=0
+for _,e in ipairs(shownEntries)do if e.isNew then local obj=ensureInCatalog(e)if UI.addToDressUpInv then pcall(UI.addToDressUpInv,obj,1,true)end added=added+1 end end
+if added>0 then if UI.saveWardrobeData then task.defer(function()UI.saveWardrobeData(false,true)end)end if refreshGridRef then pcall(refreshGridRef)end end
+addAllB.Text=added>0 and("Added "..added.." new items to Wardrobe & Dress Up!")or"No new items in current filter"
+task.delay(1.8,function()if addAllB and addAllB.Parent and curFlt~="Worn?"then addAllB.Text="+ Add Shown New Items to Wardrobe & Dress Up"end end)
+renderList()end)
+local function addFltBtn(parentRow,fi,fn,w)
+local fb=mk("TextButton",{Size=UDim2.new(0,w,1,0),BackgroundColor3=(fn==curFlt)and Color3.fromRGB(255,120,200)or Color3.fromRGB(39,30,74),Text=fn,TextColor3=(fn==curFlt)and Color3.fromRGB(20,10,30)or Color3.fromRGB(185,172,220),Font=Enum.Font.GothamBold,TextSize=7.2,BorderSizePixel=0,LayoutOrder=fi,AutoButtonColor=false,ZIndex=127},parentRow)corner(4,fb)
+fBtns[fn]=fb
+fb.Activated:Connect(function()curFlt=fn for k2,b2 in pairs(fBtns)do b2.BackgroundColor3=(k2==fn)and Color3.fromRGB(255,120,200)or Color3.fromRGB(39,30,74);b2.TextColor3=(k2==fn)and Color3.fromRGB(20,10,30)or Color3.fromRGB(185,172,220)end renderList()end)end
+for fi,spec in ipairs({{"All",38},{"Hidden",58},{"New",42},{"Unnamed",82},{"Worn?",70}})do addFltBtn(fRow,fi,spec[1],spec[2])end
+for fi,spec in ipairs({{"Skirts",74},{"Heels",74},{"Accessories",96},{"Wings",74}})do addFltBtn(fRow2,fi,spec[1],spec[2])end
+rSrch:GetPropertyChangedSignal("Text"):Connect(renderList)
+rCopy.Activated:Connect(function()
+local linesOut={}
+if curFlt=="Worn?"then
+local wList=scanServerWornItems()
+for _,w in ipairs(wList)do
+if not wornOnlyUnnamed or w.isUnnamed then
+table.insert(linesOut,string.format("[%s] %s | Owner: %s | Parts: %d%s",w.cat,w.name,w.owner,w.parts,w.isUnnamed and" | UNNAMED"or""))end end
+else
+for _,e in ipairs(shownEntries)do
+table.insert(linesOut,string.format("[%s] %s | AssetName: %s%s%s%s",e.cat,e.name,e.assetName,e.isUnnamed and" | UNNAMED"or"",e.isHidden and" | HIDDEN"or"",e.isNew and" | NEW"or""))end end
+local dumpTxt=table.concat(linesOut,"\n")
+if dumpTxt==""then dumpTxt="(No items in current filter)"end
+pcall(function()local scb=(getgenv and getgenv().setclipboard)or _G.setclipboard if type(scb)=="function"then scb(dumpTxt)end end)
+pcall(function()if writefile then writefile("RH_Remote_Items_Dump.txt",dumpTxt)end end)
+rCopy.Text="Copied!"
+statL.Text=string.format("Copied %d item names (also saved RH_Remote_Items_Dump.txt)",#linesOut)
+task.delay(1.6,function()if rCopy and rCopy.Parent then rCopy.Text="Copy"end end)end)
+rRe.Activated:Connect(function()scanRhRemotes(true,function()if rf and rf.Parent then renderList()end end);renderList()end)
+scanRhRemotes(forceScan==true,function()if rf and rf.Parent then renderList()end end)
+renderList()end
+rfOpenBtn.Activated:Connect(function()UI.openRemoteItemFinder(false)end)
+rfRescanS.Activated:Connect(function()UI.openRemoteItemFinder(true)end)
+end
 UI.applySavedStats=function(st)if type(st)~="table"then return end
 local function applyNow(forceScan)if forceScan then pcall(rebuildStatLabelCache,true)end for k,v in pairs(st)do
 if type(v)=="string"and v~=""then
