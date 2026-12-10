@@ -4879,6 +4879,24 @@ renderList(false)end
 rfOpenBtn.Activated:Connect(function()UI.openRemoteItemFinder(false)end)
 rfRescanS.Activated:Connect(function()UI.openRemoteItemFinder(true)end)
 end
+do
+local duRRow=mk("Frame",{Size=UDim2.new(1,0,0,42),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=14},StatsScroll)corner(4,duRRow)stroke(1,C.border,duRRow)
+mk("TextLabel",{Size=UDim2.new(1,-12,0,14),Position=UDim2.new(0,6,0,3),BackgroundTransparency=1,Text="CLIENT DRESS UP INVENTORY",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=7.2,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=15},duRRow)
+local duRstBtn=mk("TextButton",{Size=UDim2.new(1,-12,0,18),Position=UDim2.new(0,6,0,19),BackgroundColor3=C.btn,Text="RESET DRESS UP INVENTORY",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7.1,BorderSizePixel=0,AutoButtonColor=false,ZIndex=15},duRRow)corner(3,duRstBtn)stroke(1,C.borderHi,duRstBtn)
+local duRstArm=0
+duRstBtn.Activated:Connect(function()
+local cnt=0 for _ in pairs(UI.dressUpInv or{})do cnt=cnt+1 end
+if tick()>duRstArm then
+duRstArm=tick()+3.5
+duRstBtn.Text=cnt>0 and("TAP AGAIN TO CLEAR "..tostring(cnt).." ITEMS")or"TAP AGAIN TO RESET DRESS UP"
+duRstBtn.BackgroundColor3=C.tabActive;duRstBtn.TextColor3=C.tabActTxt
+task.delay(3.6,function()if tick()>duRstArm and duRstBtn and duRstBtn.Parent then duRstBtn.Text="RESET DRESS UP INVENTORY";duRstBtn.BackgroundColor3=C.btn;duRstBtn.TextColor3=C.text end end)
+return end
+duRstArm=0;duRstBtn.BackgroundColor3=C.btn;duRstBtn.TextColor3=C.text
+if UI.resetDressUpInv then pcall(UI.resetDressUpInv)end
+duRstBtn.Text="DRESS UP RESET! (0 ITEMS)"
+task.delay(2.0,function()if duRstBtn and duRstBtn.Parent then duRstBtn.Text="RESET DRESS UP INVENTORY"end end)end)
+end
 UI.applySavedStats=function(st)if type(st)~="table"then return end
 local function applyNow(forceScan)if forceScan then pcall(rebuildStatLabelCache,true)end for k,v in pairs(st)do
 if type(v)=="string"and v~=""then
@@ -5269,7 +5287,7 @@ local anyVis=false;local anyP=false for _,p in ipairs(f:GetDescendants())do if p
 inv[k]={name=e.item.name,assetName=e.item.assetName or e.item.name,cat=e.item.cat or"Accessories",img=e.item.img or"",qty=e.qty or 1}end
 local wl=getWornList()if#wl>0 then UI.lastKnownWorn=wl elseif not allowEmptyWorn and type(UI.lastKnownWorn)=="table"and#UI.lastKnownWorn>0 then wl=UI.lastKnownWorn end
 local ofList=UI.savedOutfits or{}
-writefile(SAVE_FILE,HS:JSONEncode({inv=inv,stats=UI.savedStats or{},worn=wl,outfits=ofList,nativeOutfits=UI.nativeOutfits or{},wonBadges=UI.wonBadges or{},pins=UI.pinnedItems or{}}))
+writefile(SAVE_FILE,HS:JSONEncode({invVer=2,inv=inv,stats=UI.savedStats or{},worn=wl,outfits=ofList,nativeOutfits=UI.nativeOutfits or{},wonBadges=UI.wonBadges or{},pins=UI.pinnedItems or{}}))
 if#ofList>0 then pcall(function()writefile("RH_Wardrobe_Outfits_Backup.json",HS:JSONEncode(ofList))end)end end)if not okS then warn("[RH Wardrobe] Save error:",errS)end end
 UI.saveWardrobeData=saveWardrobeData
 local invByAsset={}local hookedShopObj=nil local hookedIqMod=false
@@ -5305,6 +5323,32 @@ e={item=item,qty=(addQty or 1),rhCat=mapToRhCat(item.cat,item.name,item.assetNam
 invByAsset[key]=e
 if UI._du and UI._du.fetchMeta then UI._du.fetchMeta(item,e.rhCat)end
 pcall(syncAllShopQty)pcall(syncDressUpGui)if not skipSave then saveWardrobeData()end return e.qty end
+UI.resetDressUpInv=function()
+UI.dressUpInv={}
+for k,_ in pairs(invByAsset)do invByAsset[k]=nil end
+if UI._du then UI._du.meta={};UI._du.fetching={};UI._du.inFlight=0 end
+pcall(function()
+local inner=findDressUpInner()
+if inner then
+UI._du.destroying=true
+for _,ch in ipairs(inner:GetChildren())do if ch.Name:find("^RH_CustomInv_")then pcall(function()ch:Destroy()end)end end
+UI._du.destroying=false end end)
+pcall(function()
+local sh=pg:FindFirstChild("Shop")
+if sh then
+for _,d in ipairs(sh:GetDescendants())do
+if d:IsA("TextLabel")and d:GetAttribute("RH_OrigTemplate")~=nil then
+d:SetAttribute("RH_SettingQty",true);d.Text=tostring(d:GetAttribute("RH_OrigTemplate"));d:SetAttribute("RH_SettingQty",nil)
+d:SetAttribute("RH_QtyKey",nil);d:SetAttribute("RH_BaseQty",nil)end end
+local iq=sh:FindFirstChild("InventoryQuantitiesLocalModule",true)
+local u=iq and iq:FindFirstChild("Updated")if u and u:IsA("BindableEvent")then u:Fire()end end end)
+pcall(function()
+local altSave="RH_Wardrobe_Save_"..tostring(lp.UserId)..".json"
+if isfile and readfile and writefile and isfile(altSave)then
+local okA,dA=pcall(function()return HS:JSONDecode(readfile(altSave))end)
+if okA and type(dA)=="table"then dA.inv={};dA.invVer=2;writefile(altSave,HS:JSONEncode(dA))end end end)
+saveWardrobeData(false,true)
+pcall(syncDressUpGui)end
 local function applyOutfitList(wornArr,clearFirst)if type(wornArr)~="table"or#wornArr==0 or UI.restoringOutfit then return end
 UI.restoringOutfit=true task.spawn(function()pcall(function()if clearFirst then pcall(clearAllWornLayers);task.wait(0.2)end local cWait=lp.Character or lp.CharacterAdded:Wait()cWait:WaitForChild("HumanoidRootPart",15)cWait:WaitForChild("UpperTorso",10)cWait:WaitForChild("Humanoid",10)local rWait=tick()while not previewItemRemote and tick()-rWait<10 do task.wait(0.2)end if not clearFirst then task.wait(0.8)end RHRigColor.snapshotOrigHipHeight(cWait)snapshotOrigLegMotors(cWait)local function waitExitPrev()if exitPreviewRemote and serverPreviewActive then pcall(function()exitPreviewRemote:FireServer()end)end local ew=tick()while serverPreviewActive and tick()-ew<1.4 do task.wait(0.05)end;task.wait(0.16)end for _,w in ipairs(wornArr)do
 if type(w)=="table"and w.name then
@@ -5531,18 +5575,25 @@ if type(d.pins)=="table"then for pk,pv in pairs(d.pins)do if pv and mergedPins[p
 if type(d.stats)=="table"then for sk,sv in pairs(d.stats)do if type(sv)=="string"and sv~=""and not mergedStats[sk]then mergedStats[sk]=sv end end end
 end end end
 if#mergedOutfits==0 and isfile("RH_Wardrobe_Outfits_Backup.json")then pcall(function()addOutfitsFrom(HS:JSONDecode(readfile("RH_Wardrobe_Outfits_Backup.json")))end)end end
-local loadedWorn=nil
+local loadedWorn=nil local didAutoResetDu=false
 if next(mergedPins)~=nil then UI.pinnedItems=mergedPins end
 if#mergedOutfits>0 then UI.savedOutfits=mergedOutfits end
 if type(bestData)=="table"then
 pcall(function()local d=bestData
-if type(d.inv)=="table"then
+if d.invVer==2 and type(d.inv)=="table"then
 for _,it in pairs(d.inv)do
 if type(it)=="table"and it.name then
 local cIt=findCatalogItemByName(it.name)if it.cat and cIt.price=="Shop"then cIt.cat=it.cat end if it.img and it.img~=""and(not cIt.img or cIt.img=="")then cIt.img=it.img end
-UI.addToDressUpInv(cIt,tonumber(it.qty)or 1,true)end end end
+local key=tostring(cIt.name or cIt.assetName or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")
+if key~=""then
+local e={item=cIt,qty=tonumber(it.qty)or 1,rhCat=mapToRhCat(cIt.cat,cIt.name,cIt.assetName)}
+UI.dressUpInv[key]=e;invByAsset[key]=e
+local ak=tostring(cIt.assetName or cIt.name or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")
+if ak~=""then invByAsset[ak]=e end end end end
+elseif type(d.inv)=="table"and next(d.inv)~=nil then didAutoResetDu=true end
 if type(d.worn)=="table"and#d.worn>0 then loadedWorn=d.worn;UI.lastKnownWorn=d.worn end end)end
 UI.saveReady=true
+if didAutoResetDu and UI.resetDressUpInv then pcall(UI.resetDressUpInv)end
 task.spawn(function()task.wait(0.5)pcall(hookShopFast);pcall(UI.syncNativeOutfits);if UI.syncNativeBadges then pcall(UI.syncNativeBadges)end
 if next(mergedStats)~=nil and UI.applySavedStats then UI.applySavedStats(mergedStats)end
 if UI.refreshOutfitsBar then pcall(UI.refreshOutfitsBar);task.delay(0.5,function()pcall(UI.refreshOutfitsBar)end)end
