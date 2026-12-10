@@ -108,9 +108,9 @@ tr.Priority=Enum.AnimationPriority.Action
 tr:Play(0.15)activeCustomFlyTrack=tr
 activeCustomFlyAnimId=targetAnim.AnimationId
 end end end local lastUnanchorTick=0 local activePreviewItem=nil
-RunService.Heartbeat:Connect(function()if UI.playingHaloWin then return end local now=tick()local dt=(serverPreviewActive or activePreviewItem)and 0.15 or 0.5 if now - lastUnanchorTick<dt then return end
+RunService.Heartbeat:Connect(function()if UI.playingHaloWin then return end local now=tick()local dt=(serverPreviewActive or activePreviewItem)and 0.15 or 1.2 if now - lastUnanchorTick<dt then return end
 lastUnanchorTick=now
-unanchorCharacter()pcall(updateCustomFlyAnimations)end)UserInputService.InputBegan:Connect(function(input,gpe)if not UI.playingHaloWin and(serverPreviewActive or activePreviewItem)and(input.UserInputType==Enum.UserInputType.Touch
+unanchorCharacter()local bfF=getBakedFolder and getBakedFolder(false)if bfF and#bfF:GetChildren()>0 then pcall(updateCustomFlyAnimations)end end)UserInputService.InputBegan:Connect(function(input,gpe)if not UI.playingHaloWin and(serverPreviewActive or activePreviewItem)and(input.UserInputType==Enum.UserInputType.Touch
 or input.KeyCode==Enum.KeyCode.W or input.KeyCode==Enum.KeyCode.A
 or input.KeyCode==Enum.KeyCode.S or input.KeyCode==Enum.KeyCode.D
 or input.KeyCode==Enum.KeyCode.Space)then
@@ -1345,12 +1345,13 @@ local targetL=resolveCharLimb(char,savedLimbName)if targetL and w.Part1 and w.Pa
 local savedC0=w:GetAttribute("RH_SavedC0")w.Part0=targetL
 if w:IsA("Weld")and typeof(savedC0)=="CFrame"then
 w.C0=savedC0
-w.Part1.CFrame=targetL.CFrame*savedC0 end end end end end end end end)isRestoringSlot[slotKey]=nil end task.spawn(function()while task.wait(1.5)do
+w.Part1.CFrame=targetL.CFrame*savedC0 end end end end end end end end)isRestoringSlot[slotKey]=nil end task.spawn(function()while task.wait(4.0)do
 local char=lp.Character
 if char then
-if next(bakedLayersBackup)~=nil then
-for slotKey,bkp in pairs(bakedLayersBackup)do
-restoreOrRepairSlot(slotKey,bkp)end end pcall(enforceHiddenBodyParts)if RHRigColor.ensureClonedAnimsPlaying then pcall(RHRigColor.ensureClonedAnimsPlaying,char)end end end end)lp.CharacterAdded:Connect(function(newChar)RHRigColor.origHipHeight=nil
+local hasB=(next(bakedLayersBackup)~=nil)
+if hasB then for slotKey,bkp in pairs(bakedLayersBackup)do restoreOrRepairSlot(slotKey,bkp)end end
+if next(hiddenBodyPartsBySlot)~=nil then pcall(enforceHiddenBodyParts)end
+if hasB and RHRigColor.ensureClonedAnimsPlaying then pcall(RHRigColor.ensureClonedAnimsPlaying,char)end end end end)lp.CharacterAdded:Connect(function(newChar)RHRigColor.origHipHeight=nil
 RHRigColor.appliedHipHeight=nil if RHRigColor.stopClonedAnims then RHRigColor.stopClonedAnims(nil)end if RHRigColor.clearSlotConns then RHRigColor.clearSlotConns(nil)end task.wait(1.0)pcall(registerDefaultAvatar)newChar:WaitForChild("Humanoid",10)RHRigColor.snapshotOrigHipHeight(newChar)local prevR=UI.restoringOutfit;UI.restoringOutfit=true for slotKey,bkp in pairs(bakedLayersBackup)do
 pcall(function()local bKey=bkp:GetAttribute("RH_CustomB64Key")local cat=bkp:GetAttribute("RH_Category")or"Accessories"local iName=bkp:GetAttribute("RH_ItemName")or slotKey
 local iImg=bkp:GetAttribute("RH_Image")or""local iPrice=bkp:GetAttribute("RH_Price")or""if bKey and CUSTOM_RBXM_REGISTRY and CUSTOM_RBXM_REGISTRY[bKey]and equipCustomRbxmItemRef then
@@ -1564,8 +1565,8 @@ local cat=UI.classifyCatalogCat(alias,aStr,defCat,sub,"")
 if cat then
 addOrUpdateCatalogItem(cat,alias,aStr,pr,img,true)end end end)end
 pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end end end)end)end end end
-task.delay(2.5,function()pcall(syncShopNewItems);pcall(updateTabCounts)end)task.delay(6.0,function()pcall(syncShopNewItems);pcall(updateTabCounts)end)
-task.spawn(function()task.wait(3.0)local addedAny=false for _,root in ipairs({pg,ReplicatedStorage})do
+task.delay(4.0,function()pcall(syncShopNewItems);pcall(updateTabCounts)end)
+task.spawn(function()task.wait(3.5)local addedAny=false local rootsA={pg} local invR=ReplicatedStorage:FindFirstChild("Inventory")if invR then table.insert(rootsA,invR)end local shR=ReplicatedStorage:FindFirstChild("Shop")if shR then table.insert(rootsA,shR)end for _,root in ipairs(rootsA)do
 for _,bf in ipairs(root:GetDescendants())do
 if bf:IsA("BindableFunction")and bf.Name=="AssetList"then
 local okL,res=pcall(function()return bf:Invoke()end)
@@ -1582,13 +1583,17 @@ local k1=aStr:lower():gsub("[^%w]","")local k2=alias:lower():gsub("[^%w]","")
 if not catalogItemByKey[aStr:lower()]and not catalogItemByKey[k1]and not catalogItemByKey[k2]then
 addOrUpdateCatalogItem(cat,alias,aStr,pr,img,true);addedAny=true end end end end)end end end end end
 if addedAny then pcall(updateTabCounts);if refreshGridRef then pcall(refreshGridRef)end end end)
-task.spawn(function()task.wait(1.5)local inv=ReplicatedStorage:FindFirstChild("Inventory")local gd=inv and inv:FindFirstChild("GetDetailedAsset")if gd and gd:IsA("RemoteFunction")then
+task.spawn(function()task.wait(2.5)local fIc=ReplicatedStorage:FindFirstChild("FetchAssetIcon")local inv=ReplicatedStorage:FindFirstChild("Inventory")local gd=inv and inv:FindFirstChild("GetDetailedAsset")if(fIc and fIc:IsA("RemoteFunction"))or(gd and gd:IsA("RemoteFunction"))then
+local fetchedN=0
 for _,catNm in ipairs({"Halos","Tails","Heels","Skirts","Bodices","Accessories"})do for _,it in ipairs(categories[catNm]or{})do
-if not it.img or it.img==""then
-local tries={it.assetName or it.name}if findCustomRbxmSpecRef then local sp=findCustomRbxmSpecRef(it)if sp and sp.model and sp.model~=tries[1]then table.insert(tries,sp.model)end end
-for _,qName in ipairs(tries)do if it.img and it.img~=""then break end
-pcall(function()local det=gd:InvokeServer(qName,nil,true)if type(det)=="table"then local u=det.Icon or(type(det.Icons)=="table"and det.Icons[1])or det.Image or""if type(u)=="number"and u>0 then u="rbxassetid://"..tostring(u)elseif type(u)=="string"and u~=""and not u:find("://",1,true)and tonumber(u)then u="rbxassetid://"..u end if type(u)=="string"and u~=""then it.img=u end end end)end
-task.wait(0.06)end end end pcall(updateTabCounts);if refreshGridRef then pcall(refreshGridRef)end end end)
+if(not it.img or it.img=="")and fetchedN<45 then
+local qName=it.assetName or it.name
+if type(qName)=="string"and qName~=""then fetchedN=fetchedN+1
+pcall(function()local u=""
+if fIc and fIc:IsA("RemoteFunction")then local rI=fIc:InvokeServer(qName)if type(rI)=="number"and rI>0 then u="rbxassetid://"..tostring(math.floor(rI))elseif type(rI)=="string"and rI~=""then u=rI:match("^%d+$")and("rbxassetid://"..rI)or rI end end
+if u==""and gd and gd:IsA("RemoteFunction")then local det=gd:InvokeServer(qName)if type(det)=="table"then local r=det.Icon or(type(det.Icons)=="table"and det.Icons[1])or det.Image or""if type(r)=="number"and r>0 then u="rbxassetid://"..tostring(math.floor(r))elseif type(r)=="string"and r~=""then u=r:match("^%d+$")and("rbxassetid://"..r)or r end end end
+if u~=""then it.img=u end end)
+task.wait(0.14)end end end end pcall(updateTabCounts);if refreshGridRef then pcall(refreshGridRef)end end end)
 task.spawn(function()local sh=pg:WaitForChild("Shop",15)if sh and sh:IsA("ScreenGui")then sh:GetPropertyChangedSignal("Enabled"):Connect(function()if sh.Enabled then task.delay(0.6,syncShopNewItems)end end)end end)
 task.spawn(function()
 pcall(function()local _env=getgenv and getgenv()or _G local _hm,_gnm=hookmetamethod or rawget(_env,"hookmetamethod"),rawget(_env,"getnamecallmethod")if type(_hm)=="function"and type(_gnm)=="function"then
@@ -3130,7 +3135,7 @@ ToggleBtn.TextColor3=C.text
 end end local closeInspRef=nil local lastToggleTick=0 local function toggleMain()local now=tick()if now - lastToggleTick<0.25 then return end
 lastToggleTick=now
 Main.Visible=not Main.Visible
-updateToggleBtnState()end
+updateToggleBtnState()if Main.Visible and UI._gridDirty and refreshGridRef then UI._gridDirty=false;task.defer(refreshGridRef)end end
 ToggleBtn.Activated:Connect(toggleMain)do
 local dragging,dragStart,startPos
 Main.InputBegan:Connect(function(input)if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
@@ -3173,10 +3178,10 @@ if nl:find("diamondamount")or nl:find("diamondcount")or((nl:find("diamond")or pn
 table.insert(cachedStatLabels.Diamonds,d)elseif nl:find("candyamount")or nl:find("candycount")or((nl:find("candy")or pn:find("candy"))and(isNumTxt or isLoadTxt))then
 table.insert(cachedStatLabels.Candy,d)elseif nl:find("cashamount")or nl:find("cloudcash")or nl:find("dailyloginrewardscurrency")or((nl:find("cash")or pn:find("cloudcash")or pn:find("cloud cash")or pn:find("dailylogin"))and(isNumTxt or isLoadTxt)and tl~="cloud cash")then
 table.insert(cachedStatLabels.Cash,d)elseif(nl:find("level")or nl:find("lvl")or pn:find("level")or fn:find("level")or tl:find("level%s*:?%s*%d")or tl:find("lvl%.?%s*%d"))and not fn:find("quality")and not fn:find("volume")and not fn:find("unlock")and not fn:find("lighting")and not fn:find("graphics")and tl~="level"and(isNumTxt or isLoadTxt or tl:find("level")or tl:find("lvl"))then
-table.insert(cachedStatLabels.Level,d)end end end end end end task.spawn(function()task.wait(0.8)pcall(rebuildStatLabelCache,true)task.wait(2.5)pcall(rebuildStatLabelCache,true)task.wait(5.0)pcall(rebuildStatLabelCache,true)end)local function updateDiamonds(val)if not val or val==""then return end
+table.insert(cachedStatLabels.Level,d)end end end end end end task.spawn(function()task.wait(2.5)if next(activeSpoofs)~=nil then pcall(rebuildStatLabelCache,true)end end)local function updateDiamonds(val)if not val or val==""then return end
 rebuildStatLabelCache(#cachedStatLabels.Diamonds==0)local num=tonumber((val:gsub("[^%d]","")))pcall(function()pg.Shop.Header.diamondamount.Text=val end)pcall(function()pg.HUD.Frame.Middle.DiamondsFrame.DiamondAmount.Text=val end)pcall(function()pg.MermaidShopDiamondCount.Frame.DiamondAmount.Text=val end)for _,d in ipairs(cachedStatLabels.Diamonds)do
 if d and d.Parent then pcall(function()d.Text=val end)end end if num then
-pcall(function()local ls=lp:FindFirstChild("leaderstats")if ls and ls:FindFirstChild("Diamonds")then ls.Diamonds.Value=num end end)end end local lastCharLvlTick=0
+pcall(function()local ls=lp:FindFirstChild("leaderstats")if ls and ls:FindFirstChild("Diamonds")then ls.Diamonds.Value=num end end)end end local lastCharLvlTick=0 local lastHudLvlTick=0
 local function applyLvlToObj(d,val,rawNumStr)if not d or not d.Parent then return end
 local txt=d.Text or""local plain=txt:gsub("<[^>]+>","")local pl=plain:lower()local nextTxt=nil
 if plain:match("^Grade Level:%s*[%d,]+")then nextTxt=txt:gsub("(Grade Level:%s*)[%d,]+","%1"..rawNumStr,1)
@@ -3191,8 +3196,8 @@ local function updateLevel(val)if not val or val==""then return end
 rebuildStatLabelCache(#cachedStatLabels.Level==0)local rawNumStr=val:gsub("[^%d]","")local num=tonumber(rawNumStr)if num then
 pcall(function()local ls=lp:FindFirstChild("leaderstats")if ls and ls:FindFirstChild("Level")then ls.Level.Value=num end end)end for _,d in ipairs(cachedStatLabels.Level)do
 applyLvlToObj(d,val,rawNumStr)end
-pcall(function()local hud=pg:FindFirstChild("HUD")if hud then for _,d in ipairs(hud:GetDescendants())do if(d:IsA("TextLabel")or d:IsA("TextButton"))then local pl=(d.Text or""):gsub("<[^>]+>",""):lower()if pl:find("level%s*:?%s*%d")or pl:find("lvl%.?%s*%d")then applyLvlToObj(d,val,rawNumStr)end end end end end)
-if lp.Character and(tick()-lastCharLvlTick)>=2.0 then lastCharLvlTick=tick()
+if(tick()-lastHudLvlTick)>=15.0 then lastHudLvlTick=tick()pcall(function()local hud=pg:FindFirstChild("HUD")if hud then for _,d in ipairs(hud:GetDescendants())do if(d:IsA("TextLabel")or d:IsA("TextButton"))then local pl=(d.Text or""):gsub("<[^>]+>",""):lower()if pl:find("level%s*:?%s*%d")or pl:find("lvl%.?%s*%d")then applyLvlToObj(d,val,rawNumStr)end end end end end)end
+if lp.Character and(tick()-lastCharLvlTick)>=15.0 then lastCharLvlTick=tick()
 for _,d in ipairs(lp.Character:GetDescendants())do
 if d:IsA("TextLabel")then
 local nl=d.Name:lower()local txt=d.Text or""if(nl:find("level")or(d.Parent and d.Parent.Name:lower():find("level"))or txt:lower():find("level%s*:?%s*%d"))and tonumber(txt:gsub("[^%d]",""))then
@@ -3474,11 +3479,14 @@ if tt and tt:IsA("TextLabel")then tt.Text=tostring(b.name or b.halo or"Royale Hi
 if dt and dt:IsA("TextLabel")then dt.Text=fmtBadgeDate(b.date)end
 if rl and rl:IsA("TextLabel")then if bInfoMap[rar]then rl.Text=bInfoMap[rar].Name or rar;if bInfoMap[rar].TextColor then rl.TextColor3=bInfoMap[rar].TextColor end local stR=rl:FindFirstChildOfClass("UIStroke")if stR and bInfoMap[rar].StrokeColor then stR.Color=bInfoMap[rar].StrokeColor end end local gSrc=rGrads and rGrads:FindFirstChild(rar)if gSrc then local oldG=rl:FindFirstChildOfClass("UIGradient")if oldG then oldG:Destroy()end gSrc:Clone().Parent=rl end end
 local origSz=tbg.Size local mvConn=nil
+local function hideBdgTip()pcall(function()if mvConn then mvConn:Disconnect();mvConn=nil end if tbg and tbg.Parent then tbg.Visible=false;if card and card.Parent then tbg.Parent=card;tbg.Size=origSz end end end)end
+card.AncestryChanged:Connect(function(_,par)if not par then hideBdgTip()end end)
+dg:GetPropertyChangedSignal("Enabled"):Connect(function()if not dg.Enabled then hideBdgTip()end end)
 card.MouseEnter:Connect(function(mx,my)pcall(function()if tbg.Parent~=dg then origSz=tbg.Size;tbg.Size=UDim2.new(0,math.max(150,tbg.AbsoluteSize.X*3),0,math.max(60,tbg.AbsoluteSize.Y*2));tbg.Parent=dg end
 local ins=game:GetService("GuiService"):GetGuiInset();tbg.Position=UDim2.fromOffset(mx,my-ins.Y+10);tbg.Visible=true
 if mvConn then pcall(function()mvConn:Disconnect()end)end
 mvConn=UserInputService.InputChanged:Connect(function(inp)if inp.UserInputType==Enum.UserInputType.MouseMovement or inp.UserInputType==Enum.UserInputType.Touch then tbg.Position=UDim2.fromOffset(inp.Position.X,inp.Position.Y+10)end end)end)end)
-card.MouseLeave:Connect(function()pcall(function()if mvConn then mvConn:Disconnect();mvConn=nil end tbg.Visible=false;tbg.Parent=card;tbg.Size=origSz end)end)end
+card.MouseLeave:Connect(hideBdgTip)end
 card.Parent=bsf end end end end end
 local hwF=dg:FindFirstChild("HalosWonFrame",true)local hwL=hwF and hwF:FindFirstChild("HalosWon")
 if hwL and hwL:IsA("TextLabel")and addedHaloCount>0 then
@@ -3489,7 +3497,7 @@ local lb=pg:FindFirstChild("LeaderboardandBadges")local bPanel=lb and lb:FindFir
 if bPanel and bInner then
 if UI._bdg.lbHooked~=bPanel then UI._bdg.lbHooked=bPanel
 bPanel:GetPropertyChangedSignal("Visible"):Connect(function()if bPanel.Visible then task.delay(0.25,function()pcall(UI.syncNativeBadges)end);task.delay(1.0,function()pcall(UI.syncNativeBadges)end)end end)
-bInner.ChildAdded:Connect(function()task.delay(0.15,function()pcall(UI.syncNativeBadges)end)end)
+bInner.ChildAdded:Connect(function()if UI._bdg.lbQueued then return end UI._bdg.lbQueued=true;task.delay(0.25,function()UI._bdg.lbQueued=false;pcall(UI.syncNativeBadges)end)end)
 local sf=bPanel:FindFirstChild("SortingFrame")if sf then for _,ch in ipairs(sf:GetChildren())do local tb=ch:FindFirstChildWhichIsA("GuiButton")if tb then local fn=ch.Name tb.Activated:Connect(function()UI._bdg.lbFilter=fn;task.delay(0.1,function()pcall(UI.syncNativeBadges)end)end)end end end end
 for _,row in ipairs(bInner:GetChildren())do
 if row:IsA("GuiObject")and tonumber(row.Name)then
@@ -4878,7 +4886,7 @@ activeSpoofs[k]=v;if statBoxes[k]and statBoxes[k].Text~=v then statBoxes[k].Text
 if k=="Diamonds"then updateDiamonds(v)elseif k=="Level"then updateLevel(v)elseif k=="Candy"then updateCandy(v)elseif k=="Cloud Cash"then updateCash(v)end end end end
 applyNow(true);task.delay(2.0,function()applyNow(true)end);task.delay(5.0,function()applyNow(true)end);task.delay(9.0,function()applyNow(true)end)end
 task.spawn(function()while ScreenGui and ScreenGui.Parent do
-task.wait(2.0)if activeSpoofs["Diamonds"]then updateDiamonds(activeSpoofs["Diamonds"])end if activeSpoofs["Level"]then updateLevel(activeSpoofs["Level"])end if activeSpoofs["Candy"]then updateCandy(activeSpoofs["Candy"])end if activeSpoofs["Cloud Cash"]then updateCash(activeSpoofs["Cloud Cash"])end end end)task.spawn(function()local hookedPurchaseGui=false while not hookedPurchaseGui do
+task.wait(5.0)if next(activeSpoofs)~=nil then if activeSpoofs["Diamonds"]then updateDiamonds(activeSpoofs["Diamonds"])end if activeSpoofs["Level"]then updateLevel(activeSpoofs["Level"])end if activeSpoofs["Candy"]then updateCandy(activeSpoofs["Candy"])end if activeSpoofs["Cloud Cash"]then updateCash(activeSpoofs["Cloud Cash"])end end end end)task.spawn(function()local hookedPurchaseGui=false while not hookedPurchaseGui do
 local pGuiRoot=pg:FindFirstChild("PurchaseGui")local pFailedDiag=pGuiRoot and pGuiRoot:FindFirstChild("PurchaseFailed",true)local pGui=pFailedDiag and pFailedDiag.Parent
 if pGui then
 hookedPurchaseGui=true UI.lastPurAsset=UI.lastPurAsset or""UI.lastPurName=UI.lastPurName or""pcall(function()local po=pGui.Parent local iv=po and po:FindFirstChild("ItemName")if iv and iv:IsA("StringValue")then if iv.Value~=""then UI.lastPurAsset=iv.Value end iv:GetPropertyChangedSignal("Value"):Connect(function()if iv.Value~=""then UI.lastPurAsset=iv.Value;if UI.syncAllShopQty then task.defer(UI.syncAllShopQty);task.delay(0.15,UI.syncAllShopQty)end end end)end
@@ -5048,10 +5056,10 @@ pendingDuClone=nil task.delay(0.12,function()if confirmCloneRef then pcall(confi
 d:SetAttribute("RH_DoneHooked",true)d.Activated:Connect(function()UI.activeColorCb=nil;UI.cancelledPreview=true;UI.liveSnap=nil;UI.liveSnapAnims=nil;pendingDuClone=nil;activePreviewItem=nil;clearPreviewStage()if exitPreviewRemote and serverPreviewActive then pcall(function()exitPreviewRemote:FireServer()end)end end)end end end end
 UI.hookColorsDoneBtn=hookColorsDoneBtn
 task.spawn(function()while ScreenGui and ScreenGui.Parent do
-task.wait(activePreviewItem and 1.2 or 3.0)if activePreviewItem then pcall(function()for _,gui in ipairs(pg:GetChildren())do
-if gui.Name~="RH_Wardrobe_v55"and gui:IsA("ScreenGui")and gui.Enabled then
-local isTogGui=(gui:FindFirstChild("PreviewTogglesFrame",true)~=nil)if not isTogGui then for _,t in ipairs(gui:GetDescendants())do if t:IsA("TextLabel")and(t.Text=="Turn Features On/Off"or t.Text=="Cycle Through Variations")then isTogGui=true break end end end if isTogGui then
-for _,b in ipairs(gui:GetDescendants())do if b:IsA("GuiButton")and not b:GetAttribute("RH_OgTogWatch")then
+task.wait(activePreviewItem and 1.5 or 4.0)if activePreviewItem then pcall(function()for _,gn in ipairs({"PreviewToggles","HUD","Shop","CharacterCreation"})do
+local gui=pg:FindFirstChild(gn)if gui and gui:IsA("ScreenGui")and gui.Enabled then
+local ptfW=gui:FindFirstChild("PreviewTogglesFrame",true)if ptfW and ptfW.Visible then
+for _,b in ipairs(ptfW:GetDescendants())do if b:IsA("GuiButton")and not b:GetAttribute("RH_OgTogWatch")then
 local tn=b:GetAttribute("ToggleNumber")if not tn then
 for _,lb in ipairs(b:GetChildren())do if lb:IsA("TextLabel")and lb.Text:match("^%d+$")then tn=tonumber(lb.Text)break end end if not tn and b:IsA("TextButton")and b.Text:match("^%d+$")then tn=tonumber(b.Text)end end if tn and tonumber(tn)>=1 and tonumber(tn)<=40 then
 b:SetAttribute("RH_OgTogWatch",true)b.Activated:Connect(function()local ta=b:GetAttribute("ActualToggleAsset")or""UI.lastTogglePick={num=tonumber(tn),actual=ta,t=tick()}end)end end end end end end end)end end end)local hookedDuInner=nil local syncQueued=false local function setNativeQty(btn,inner,qty)local ql=btn:FindFirstChild("QuantityLabel",true)or btn:FindFirstChild("Quantity",true)if not ql then
@@ -5102,7 +5110,8 @@ gb.Activated:Connect(doGiveAsset)
 tb.FocusLost:Connect(function(enterPressed)if enterPressed then doGiveAsset()end end)end
 UI._du.fetchMeta=function(item,hintCat)if not item then return end local an=tostring(item.assetName or item.name or"")if an==""then return end
 local mkKey=an:lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")if mkKey==""or UI._du.meta[mkKey]or UI._du.fetching[mkKey]then return end
-UI._du.fetching[mkKey]=true
+UI._du.inFlight=UI._du.inFlight or 0 if UI._du.inFlight>=6 then return end
+UI._du.fetching[mkKey]=true;UI._du.inFlight=UI._du.inFlight+1
 task.spawn(function()pcall(function()
 local inv=ReplicatedStorage:FindFirstChild("Inventory")local gd=inv and inv:FindFirstChild("GetDetailedAsset")if not(gd and gd:IsA("RemoteFunction"))then return end
 local ok,res=pcall(function()return gd:InvokeServer(an,hintCat)end)
@@ -5115,7 +5124,7 @@ local catR=(type(res.category)=="string"and res.category~="")and res.category or
 UI._du.meta[mkKey]={category=catR,tags=tags,season=sea,icon=ico,alias=(type(res.Alias)=="string"and res.Alias~=""and res.Alias)or nil,creator=(type(res.Creator)=="string"and res.Creator~=""and res.Creator)or nil}
 if ico~=""and(not item.img or item.img=="")then item.img=ico end
 if UI.syncDressUpGui then task.defer(function()pcall(UI.syncDressUpGui)end)end
-else UI._du.meta[mkKey]={_miss=true}end end)end)end
+else UI._du.meta[mkKey]={_miss=true}end end)UI._du.inFlight=math.max(0,(UI._du.inFlight or 1)-1)end)end
 local function syncDressUpGui()local inner,tmpl=findDressUpInner()if not inner or not tmpl then return end local duRoot=inner.Parent;pcall(ensureClientGiveAsset,duRoot)
 if hookedDuInner~=inner then
 hookedDuInner=inner
@@ -5175,6 +5184,7 @@ local function passesActiveFilter(cardObj)if curRhCat~="Accessories"and curRhCat
 local st,tg=UI._du.sortType,UI._du.sortTag if not st or not tg then return true end
 if st=="Season"then local sv=cardObj:FindFirstChild("Season")return sv and sv.Value==tg elseif st=="Equips"then local tf=cardObj:FindFirstChild("Tags")return tf and tf:FindFirstChild(tg)~=nil end return true end
 local sq=(UI._du.search or""):lower()
+local duNewCnt=0 local duHitCap=false
 for key,entry in pairs(mergedDu)do
 local btnName="RH_CustomInv_"..key
 local existing=inner:FindFirstChild(btnName)
@@ -5187,6 +5197,8 @@ local matchMermaid=(curRhCat=="Mermaid"and(entry.rhCat=="Mermaid"or dispNm:lower
 local matchSearch=(curRhCat=="Search"and sq~=""and(dispNm:lower():find(sq,1,true)or an:lower():find(sq,1,true)))
 local shouldShow=(not alreadyNative)and((curRhCat=="Currently Equipped"and entry.isWornNow)or((not entry.onlyEq)and(matchSearch or curRhCat=="ALL"or curRhCat=="Show All"or curRhCat==entry.rhCat or matchMermaid)))
 if shouldShow then
+if not existing then duNewCnt=duNewCnt+1 if duNewCnt>36 then duHitCap=true end end
+if existing or duNewCnt<=36 then
 local card=existing
 if not card then
 local ok,b=pcall(function()return tmpl:Clone()end)if ok and b then
@@ -5235,9 +5247,10 @@ card:SetAttribute("RH_CredHooked",true)local ct=duRoot.CreditTooltip local crNam
 card.MouseEnter:Connect(function(mx,my)pcall(function()ct.Text="Created by "..crName;local sg=duRoot:FindFirstAncestorOfClass("ScreenGui")local bx=ct.TextBounds.X/2;local px=math.max(mx,bx)-ct.Parent.AbsolutePosition.X;local by=(sg and sg.AbsoluteSize.Y or 800)-ct.TextBounds.Y/2;local py=math.min(my,by)-ct.Parent.AbsolutePosition.Y;ct.Position=UDim2.new(0,px,0,py);ct.Visible=true;local lt=ct:FindFirstChild("LastTarget")if lt then lt.Value=card end end)end)
 card.MouseLeave:Connect(function()pcall(function()local lt=ct:FindFirstChild("LastTarget")if lt and lt.Value==card then ct.Visible=false end end)end)end
 local remB=card:FindFirstChild("RemoveButton")if remB and remB:IsA("GuiObject")then remB.Visible=(curRhCat=="Currently Equipped"and entry.isWornNow==true)end
-card.Visible=passesActiveFilter(card)end
+card.Visible=passesActiveFilter(card)end end
 elseif existing then
-UI._du.destroying=true;pcall(function()existing:Destroy()end);UI._du.destroying=false end end end
+UI._du.destroying=true;pcall(function()existing:Destroy()end);UI._du.destroying=false end end
+if duHitCap and not syncQueued then syncQueued=true;task.delay(0.08,function()syncQueued=false;pcall(syncDressUpGui)end)end end
 UI.syncDressUpGui=syncDressUpGui local SAVE_FILE="RH_Wardrobe_Save.json"local HS=game:GetService("HttpService")local function packCF(cf)local c={cf:GetComponents()}for i=1,12 do local v=c[i]if type(v)~="number"or v~=v or math.abs(v)==math.huge then v=0 end c[i]=math.floor(v*1000+0.5)/1000 end return c end local function unpackCF(t)if type(t)=="table"and#t>=12 then return CFrame.new(t[1],t[2],t[3],t[4],t[5],t[6],t[7],t[8],t[9],t[10],t[11],t[12])end return nil end local function partVisKey(d)local mid=(d:IsA("MeshPart")and d.MeshId~="")and d.MeshId:sub(-10)or""return d.Name.."|"..mid end local function getWornList()local out={}local bf=getBakedFolder and getBakedFolder(false)if bf then
 for _,ch in ipairs(bf:GetChildren())do
 local nm=ch:GetAttribute("RH_ItemName")if nm and nm~=""then
@@ -5280,7 +5293,8 @@ m.GetQuantityData=function(a1,a2,...)local base=orig(a1,a2,...)local nm=(type(a1
 if nm then local k=nm:lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")local e=k~=""and(invByAsset[k]or UI.dressUpInv[k])or nil if e and(e.qty or 0)>0 then if type(base)=="number"then return base+e.qty elseif type(base)=="table"then local cp={}for bk,bv in pairs(base)do cp[bk]=bv end for _,f in ipairs({"Quantity","quantity","Count","count","Amount","amount","Owned","owned"})do if type(cp[f])=="number"then cp[f]=cp[f]+e.qty end end return cp elseif base==nil then return e.qty end end
 elseif type(base)=="table"then local cp={}for bk,bv in pairs(base)do cp[bk]=bv end for _,e in pairs(UI.dressUpInv)do if(e.qty or 0)>0 and e.item then for _,n in ipairs({e.item.assetName,e.item.name})do if n and n~=""then cp[n]=(type(cp[n])=="number"and cp[n]or 0)+e.qty end end end end return cp end return base end
 local u=iq:FindFirstChild("Updated")if u and u:IsA("BindableEvent")then pcall(function()u:Fire()end)end end end)end
-local function syncAllShopQty()hookIqMod()for _,gui in ipairs(pg:GetChildren())do if gui:IsA("ScreenGui")and gui.Name~="RH_Wardrobe_v55"and gui.Name~="RH_VisualStats_Standalone"then local gn=gui.Name:lower()if gn=="shop"or gn=="purchasegui"or gn:find("shop")or gn:find("purchase")or gn:find("dailylogin")or gn:find("reward")or gn:find("cloud")then pcall(function()for _,d in ipairs(gui:GetDescendants())do if d.Name=="AssetName"and d:IsA("StringValue")and d.Parent then applyQtyToCard(d.Parent,d)elseif isQtyLbl(d)then applyQtyStandalone(d)end end end)end end end end
+local function syncAllShopQty()hookIqMod()if next(UI.dressUpInv or{})==nil then return end local nowS=tick()if nowS-(UI._lastShopQtyTick or 0)<0.6 then return end UI._lastShopQtyTick=nowS
+for _,gui in ipairs(pg:GetChildren())do if gui:IsA("ScreenGui")and gui.Enabled and gui.Name~="RH_Wardrobe_v55"and gui.Name~="RH_VisualStats_Standalone"then local gn=gui.Name:lower()if gn=="shop"or gn=="purchasegui"or gn:find("shop")or gn:find("purchase")or gn:find("dailylogin")or gn:find("reward")or gn:find("cloud")then pcall(function()for _,d in ipairs(gui:GetDescendants())do if d.Name=="AssetName"and d:IsA("StringValue")and d.Parent then applyQtyToCard(d.Parent,d)elseif isQtyLbl(d)then applyQtyStandalone(d)end end end)end end end end
 UI.syncAllShopQty=syncAllShopQty local function hookShopFast()local sh=pg:FindFirstChild("Shop")if not sh or hookedShopObj==sh then return end
 hookedShopObj=sh;hookIqMod()
 if sh:IsA("ScreenGui")then sh:GetPropertyChangedSignal("Enabled"):Connect(function()if sh.Enabled then task.defer(function()pcall(syncAllShopQty)end);task.delay(0.35,function()pcall(syncAllShopQty)end);task.delay(0.9,function()pcall(syncAllShopQty)end)end end)end
@@ -5533,10 +5547,17 @@ task.spawn(function()task.wait(0.5)pcall(hookShopFast);pcall(UI.syncNativeOutfit
 if next(mergedStats)~=nil and UI.applySavedStats then UI.applySavedStats(mergedStats)end
 if UI.refreshOutfitsBar then pcall(UI.refreshOutfitsBar);task.delay(0.5,function()pcall(UI.refreshOutfitsBar)end)end
 if loadedWorn and#loadedWorn>0 then applyOutfitList(loadedWorn,false)end
-if refreshGridRef then pcall(refreshGridRef)end end)end)() local lastSavedSnap=""task.spawn(function()while ScreenGui and ScreenGui.Parent do
-task.wait(2.5)pcall(hookShopFast)pcall(syncDressUpGui)pcall(UI.syncNativeOutfits)if UI.syncNativeBadges then pcall(UI.syncNativeBadges)end if UI.hookRiggedFountain then pcall(UI.hookRiggedFountain)end pcall(hideTryOnOverlays)if UI.saveReady and not UI.restoringOutfit then pcall(function()local wl=getWornList()if#wl==0 and next(UI.savedStats or{})==nil then return end local snap=HS:JSONEncode({s=UI.savedStats or{},w=wl})if snap~=lastSavedSnap then lastSavedSnap=snap;saveWardrobeData(false)end end)end end end)end local currentCat="Heels"local currentSearch=""local cardInstances={}local function makeCard(item,order,parentOverride)local card=mk("Frame",{Name="Card_"..tostring(item.name or"Item"):sub(1,10),Size=UDim2.new(0,58,0,68),BackgroundColor3=C.card,BorderSizePixel=0,LayoutOrder=order,ZIndex=13},parentOverride or GridScroll)corner(4,card)stroke(1,C.border,card)local img=mk("ImageLabel",{Size=UDim2.new(1,-6,0,38),Position=UDim2.new(0,3,0,3),BackgroundColor3=C.btn,BorderSizePixel=0,ScaleType=Enum.ScaleType.Fit,Image=item.img or"",ZIndex=14},card)corner(3,img)if item.cat=="Wings"then
+if refreshGridRef then pcall(refreshGridRef)end end)end)() local lastSavedSnap=""task.spawn(function()local bgTick=0 while ScreenGui and ScreenGui.Parent do
+task.wait(4.5)bgTick=bgTick+1 pcall(hookShopFast)
+local ccGui=pg:FindFirstChild("CharacterCreation")
+if not hookedDuInner or(ccGui and ccGui:IsA("ScreenGui")and ccGui.Enabled)then pcall(syncDressUpGui);pcall(UI.syncNativeOutfits)end
+if UI.syncNativeBadges then local dgGui=pg:FindFirstChild("DiaryGui")local lbGui=pg:FindFirstChild("LeaderboardandBadges")local lbB=lbGui and lbGui:FindFirstChild("Badges")if(not UI._bdg.diaryHooked or not UI._bdg.lbHooked)or(dgGui and dgGui:IsA("ScreenGui")and dgGui.Enabled)or(lbB and lbB:IsA("GuiObject")and lbB.Visible)then pcall(UI.syncNativeBadges)end end
+if UI.hookRiggedFountain and not UI._rigFntGuiHooked then pcall(UI.hookRiggedFountain)end
+if serverPreviewActive or(tick()-lastExitClientTick)<8 then pcall(hideTryOnOverlays)end
+if bgTick%3==0 and UI.saveReady and not UI.restoringOutfit then pcall(function()local wl=getWornList()if#wl==0 and next(UI.savedStats or{})==nil then return end local snap=HS:JSONEncode({s=UI.savedStats or{},w=wl})if snap~=lastSavedSnap then lastSavedSnap=snap;saveWardrobeData(false)end end)end end end)end local currentCat="Heels"local currentSearch=""local cardInstances={}local function makeCard(item,order,parentOverride)local card=mk("Frame",{Name="Card_"..tostring(item.name or"Item"):sub(1,10),Size=UDim2.new(0,58,0,68),BackgroundColor3=C.card,BorderSizePixel=0,LayoutOrder=order,ZIndex=13},parentOverride or GridScroll)corner(4,card)stroke(1,C.border,card)local img=mk("ImageLabel",{Size=UDim2.new(1,-6,0,38),Position=UDim2.new(0,3,0,3),BackgroundColor3=C.btn,BorderSizePixel=0,ScaleType=Enum.ScaleType.Fit,Image=item.img or"",ZIndex=14},card)corner(3,img)if item.cat=="Wings"then
 img.Image=""_G.RH_WingModelCache=_G.RH_WingModelCache or{}local phLbl=mk("TextLabel",{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Text="...",TextColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=7,ZIndex=15},img)task.spawn(function()local wingKey=item.assetName or item.name
 local tmpl=_G.RH_WingModelCache[wingKey]if tmpl==nil then
+task.wait(math.min((tonumber(order)or 1)*0.03,2.5))if not(img and img.Parent)then return end
 local getWingFn=ReplicatedStorage:FindFirstChild("GetWingModel")if getWingFn and getWingFn:IsA("RemoteFunction")then
 local ok,res=pcall(function()return getWingFn:InvokeServer(wingKey)end)tmpl=(ok and typeof(res)=="Instance")and res or false
 _G.RH_WingModelCache[wingKey]=tmpl
@@ -5574,7 +5595,10 @@ elseif s:find("cape")or s:find("cloak")or s:find("backpack")or s:find("batpack")
 elseif s:find("belt")or s:find("waist")or s:find("sash")or s:find("apron")or s:find("floatie")or s:find("bustle")then return"Waist",8
 elseif s:find("leg")or s:find("sock")or s:find("garter")or s:find("warmer")or s:find("slipper")or s:find("flipper")or s:find("stocking")or s:find("tights")then return"Legs",9
 else return"Other",10 end end
-local function refreshGrid()for _,card in pairs(cardInstances)do pcall(function()card:Destroy()end)end
+local function refreshGrid()
+if not Main.Visible then UI._gridDirty=true return end
+UI._gridDirty=false;UI._gridGen=(UI._gridGen or 0)+1 local myGridGen=UI._gridGen
+for _,card in pairs(cardInstances)do pcall(function()card:Destroy()end)end
 cardInstances={}for _,ch in ipairs(GridScroll:GetChildren())do
 if ch:IsA("GuiObject")then ch:Destroy()end end if currentCat=="Stats"then return end
 UI.gridLayout=UI.gridLayout or GridScroll:FindFirstChildOfClass("UIGridLayout")
@@ -5644,19 +5668,21 @@ if currentCat=="Accessories"then
 local _,ga=UI.classifyAccSub(a.name or a.assetName)local _,gb=UI.classifyAccSub(b.name or b.assetName)
 if ga~=gb then return ga<gb end end
 local aHas=(a.img and a.img~="")and 1 or 0 local bHas=(b.img and b.img~="")and 1 or 0 if aHas~=bHas then
-return aHas>bHas end return tostring(a.name or""):lower()<tostring(b.name or""):lower()end)end local madeCount=0 local firstErr=nil
-for order,item in ipairs(filtered)do
-local okC,errC=pcall(makeCard,item,order)if okC then
-madeCount=madeCount+1 elseif not firstErr then
-firstErr=tostring(errC)end end
-GridScroll.CanvasSize=UDim2.new(0,0,0,math.ceil(math.max(1,madeCount)/3)*71+12)if firstErr then
-pcall(function()SearchBox.PlaceholderText="ERR: "..firstErr:sub(1,24)end)else
-pcall(function()SearchBox.PlaceholderText="Search... ("..tostring(madeCount)..")"end)end end
+return aHas>bHas end return tostring(a.name or""):lower()<tostring(b.name or""):lower()end)end local totalF=#filtered
+GridScroll.CanvasSize=UDim2.new(0,0,0,math.ceil(math.max(1,totalF)/3)*71+12)
+pcall(function()SearchBox.PlaceholderText="Search... ("..tostring(totalF)..")"end)
+if totalF<=24 then
+for order,item in ipairs(filtered)do pcall(makeCard,item,order)end
+else
+task.spawn(function()for order=1,totalF do
+if UI._gridGen~=myGridGen or not Main.Visible then return end
+pcall(makeCard,filtered[order],order)
+if order%20==0 then task.wait()end end end)end end
 UI.updateTabCounts=updateTabCounts
 refreshGridRef=function(targetCat)if not targetCat or targetCat==currentCat then
 refreshGrid()end end
 UI.refreshGrid=refreshGridRef
-RunService.Heartbeat:Connect(function()if UI.playingHaloWin or not(ScreenGui and ScreenGui.Parent)then return end local char=lp.Character;local hrp=char and char:FindFirstChild("HumanoidRootPart")if not hrp then return end local bv=hrp:FindFirstChildOfClass("BodyVelocity")local lv=hrp:FindFirstChildOfClass("LinearVelocity")local fg=hrp:FindFirstChild("FlightGyro")local isFly=(bv or lv or fg)~=nil
+RunService.Heartbeat:Connect(function()if UI.playingHaloWin or not(ScreenGui and ScreenGui.Parent)then return end local nowF=tick()if not UI._wasFly and(nowF-(UI._lastFlyChk or 0))<0.20 then return end UI._lastFlyChk=nowF local char=lp.Character;local hrp=char and char:FindFirstChild("HumanoidRootPart")if not hrp then UI._wasFly=false return end local bv=hrp:FindFirstChildOfClass("BodyVelocity")local lv=hrp:FindFirstChildOfClass("LinearVelocity")local fg=hrp:FindFirstChild("FlightGyro")local isFly=(bv or lv or fg)~=nil UI._wasFly=isFly
 if UI._du and UI._du.hideWingsGrounded~=nil then local bfW=getBakedFolder and getBakedFolder(false)local wm=bfW and bfW:FindFirstChild("Wings")if wm then local wantV=(isFly or not UI._du.hideWingsGrounded)if wm:GetAttribute("RH_WingsVis")~=wantV then wm:SetAttribute("RH_WingsVis",wantV)for _,d in ipairs(wm:GetDescendants())do if d:IsA("BasePart")then d.Transparency=wantV and(d:GetAttribute("RH_OrigTransparency")or 0)or 1 elseif d:IsA("ParticleEmitter")or d:IsA("Light")or d:IsA("Beam")or d:IsA("Trail")then d.Enabled=wantV end end end end end
 if not isFly then return end local spd=78 if bv then local v=bv.Velocity;if v.Magnitude>1.5 then bv.MaxForce=Vector3.new(1e6,1e6,1e6);bv.Velocity=v.Unit*spd end elseif lv then local v=lv.VectorVelocity;if v.Magnitude>1.5 then lv.VectorVelocity=v.Unit*spd end end end)local OutfitsBar=mk("Frame",{Size=UDim2.new(1,-74,0,54),Position=UDim2.new(0,70,0,2),BackgroundColor3=C.panel,BorderSizePixel=0,Visible=false,ZIndex=13},ContentArea)corner(4,OutfitsBar)stroke(1,C.border,OutfitsBar)
 local OutfitNameBox=mk("TextBox",{Size=UDim2.new(1,-50,0,20),Position=UDim2.new(0,3,0,3),BackgroundColor3=C.card,PlaceholderText="Outfit name...",Text="",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=7.5,BorderSizePixel=0,ClearTextOnFocus=false,ZIndex=14},OutfitsBar)corner(3,OutfitNameBox)stroke(1,C.border,OutfitNameBox)
