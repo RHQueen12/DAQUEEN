@@ -4,7 +4,7 @@ local savedColorsBySlot={}local clientItemCache={}local UI={}local C={bg=Color3.
 pcall(function()previewItemRemote.OnClientEvent:Connect(function(_,targetPlayer,rawCat,actualAsset)if targetPlayer==lp or targetPlayer==nil then
 serverPreviewActive=true
 serverPreviewTick=tick()serverPreviewAsset=tostring(actualAsset or"")
-if UI.hideTryOnOverlays then UI.hideTryOnOverlays();task.defer(UI.hideTryOnOverlays);task.delay(0.15,UI.hideTryOnOverlays);task.delay(0.5,UI.hideTryOnOverlays)end end end)end)end if exitPreviewRemote then
+if UI.hideTryOnOverlays then UI.hideTryOnOverlays();task.defer(UI.hideTryOnOverlays)end end end)end)end if exitPreviewRemote then
 pcall(function()exitPreviewRemote.OnClientEvent:Connect(function()serverPreviewActive=false
 lastExitClientTick=tick()if UI.onServerExitPreview then task.defer(UI.onServerExitPreview)end end)end)end
 task.spawn(function()pcall(function()local chh=ReplicatedStorage:WaitForChild("Network",8):WaitForChild("Events",5):WaitForChild("Player",5):WaitForChild("HeelMorphs",5):WaitForChild("CorrectHipHeight",5)if chh and chh:IsA("RemoteEvent")then chh.OnClientEvent:Connect(function(hh)if type(hh)=="number"then
@@ -53,56 +53,40 @@ if(o:IsA("ImageLabel")or o:IsA("ImageButton"))and tostring(o.Image or""):find("1
 if(o:IsA("TextLabel")or o:IsA("TextButton"))then local tl=(o.Text or""):lower()if tl:find("try on",1,true)or tl:find("try-on",1,true)or tl:find("trying on",1,true)or tl:find("tryon",1,true)or tl:find("preview mode",1,true)then return true end end return false end
 if matchOne(inst)or matchOne(bb)then return true end
 for _,d in ipairs(bb:GetDescendants())do if matchOne(d)then return true end end return false end
-UI._isTryOnGui=function(ch)if not ch or not ch:IsA("GuiObject")then return false end
-if ch.Name=="RH_Wardrobe_v55"or ch:FindFirstAncestor("RH_Wardrobe_v55")or ch:FindFirstAncestor("PreviewTogglesFrame")then return false end
-local nl=ch.Name:lower()if nl:find("previewtoggles",1,true)then return false end
-if nl:find("exittryon",1,true)or nl:find("tryonmode",1,true)or nl:find("tryonbanner",1,true)or nl:find("tryonframe",1,true)or nl:find("tryongui",1,true)then return true end
-if(ch:IsA("TextLabel")or ch:IsA("TextButton"))then local tl=(ch.Text or""):lower()if tl:find("try on mode",1,true)or tl:find("exit try on",1,true)or tl:find("exit try-on",1,true)or tl:find("trying on",1,true)then return true end end return false end
-UI._killTryOnGui=function(ch)if not UI._isTryOnGui(ch)then return end suppressGuiObj(ch)
-local par=ch.Parent if par and par:IsA("GuiObject")and not par:IsA("ScreenGui")and not par:FindFirstAncestor("PreviewTogglesFrame")then
-local pnl=par.Name:lower()if pnl:find("tryon",1,true)or pnl:find("exittry",1,true)or pnl:find("try_on",1,true)or pnl:find("try on",1,true)then suppressGuiObj(par)end end end
 local function hideTryOnOverlays()pcall(function()
-for _,sg in ipairs(pg:GetChildren())do
-if sg.Name~="RH_Wardrobe_v55"then
-if sg:IsA("BillboardGui")or sg:IsA("SurfaceGui")then if isOverheadTryOnBillboard(sg)then suppressGuiObj(sg)end
-elseif sg:IsA("ScreenGui")or sg:IsA("Folder")then
-local sgn=sg.Name:lower()if sgn:find("exittryon",1,true)or sgn:find("tryonmode",1,true)then suppressGuiObj(sg)end
-for _,ch in ipairs(sg:GetDescendants())do
-if ch:IsA("BillboardGui")or ch:IsA("SurfaceGui")then if isOverheadTryOnBillboard(ch)then suppressGuiObj(ch)end
-elseif ch:IsA("GuiObject")and UI._isTryOnGui(ch)then UI._killTryOnGui(ch)end end end end end
-local char=lp.Character
-if char then
-for _,d in ipairs(char:GetDescendants())do
-if d:IsA("BillboardGui")or d:IsA("SurfaceGui")then if isOverheadTryOnBillboard(d)then suppressGuiObj(d)end
-elseif d.Name:lower()=="previewicon"or((d:IsA("ImageLabel")or d:IsA("ImageButton"))and tostring(d.Image or""):find("10729599786",1,true))then
-local bb=d:FindFirstAncestorWhichIsA("BillboardGui")or d:FindFirstAncestorWhichIsA("SurfaceGui")
-if bb then suppressGuiObj(bb)elseif d:IsA("GuiObject")then suppressGuiObj(d)end end end end end)end
-UI.hideTryOnOverlays=hideTryOnOverlays
-disableFreezeOnlyConnections()hideTryOnOverlays()
-pcall(function()pg.DescendantAdded:Connect(function(ch)
+local hud=pg:FindFirstChild("HUD")
+if hud then
+for _,ch in ipairs(hud:GetChildren())do
 if ch:IsA("GuiObject")then
 local nl=ch.Name:lower()
-if nl:find("exittryon",1,true)or nl:find("tryonmode",1,true)or nl:find("tryonbanner",1,true)or nl:find("tryonframe",1,true)then
-UI._killTryOnGui(ch);task.defer(function()if ch and ch.Parent then UI._killTryOnGui(ch)end end)
-elseif ch:IsA("TextLabel")or ch:IsA("TextButton")then
-task.defer(function()if ch and ch.Parent and UI._isTryOnGui(ch)then UI._killTryOnGui(ch)end end)end
-elseif ch:IsA("BillboardGui")or ch:IsA("SurfaceGui")then
-task.defer(function()if ch and ch.Parent and isOverheadTryOnBillboard(ch)then suppressGuiObj(ch)end end)end end)end)
-local function hookCharOverheadTryOn(char)if not char then return end local function checkDesc(p)if not(p and p.Parent)then return end
-if p:IsA("BillboardGui")or p:IsA("SurfaceGui")then
-if isOverheadTryOnBillboard(p)then suppressGuiObj(p)end
-task.defer(function()if p and p.Parent and isOverheadTryOnBillboard(p)then suppressGuiObj(p)end end)
-elseif p.Name:lower()=="previewicon"or((p:IsA("ImageLabel")or p:IsA("ImageButton"))and tostring(p.Image or""):find("10729599786",1,true))or((p:IsA("TextLabel")or p:IsA("TextButton"))and(p.Text or""):lower():find("try on",1,true))then
-local bb=p:FindFirstAncestorWhichIsA("BillboardGui")or p:FindFirstAncestorWhichIsA("SurfaceGui")
-if bb then suppressGuiObj(bb)elseif p:IsA("GuiObject")then suppressGuiObj(p)end end end
-char.DescendantAdded:Connect(checkDesc)
-for _,d in ipairs(char:GetDescendants())do checkDesc(d)end end if lp.Character then pcall(hookCharOverheadTryOn,lp.Character)end
+if nl:find("exittryon",1,true)or nl:find("tryonmode",1,true)or nl:find("tryonbanner",1,true)then suppressGuiObj(ch)end end end end
+local shop=pg:FindFirstChild("Shop")
+if shop then
+local ex=shop:FindFirstChild("ExitTryOnNonWings")or shop:FindFirstChild("ExitTryOn")
+if ex and ex:IsA("GuiObject")then suppressGuiObj(ex)end end
+local char=lp.Character
+if char then
+local hd=char:FindFirstChild("Head")
+if hd then for _,d in ipairs(hd:GetChildren())do
+if(d:IsA("BillboardGui")or d:IsA("SurfaceGui"))and isOverheadTryOnBillboard(d)then suppressGuiObj(d)
+elseif d.Name:lower()=="previewicon"and d:IsA("GuiObject")then suppressGuiObj(d)end end end
+for _,d in ipairs(char:GetChildren())do
+if(d:IsA("BillboardGui")or d:IsA("SurfaceGui"))and isOverheadTryOnBillboard(d)then suppressGuiObj(d)end end end end)end
+UI.hideTryOnOverlays=hideTryOnOverlays
+disableFreezeOnlyConnections()hideTryOnOverlays()
+task.spawn(function()local hud=pg:WaitForChild("HUD",10)if hud then
+hud.ChildAdded:Connect(function(ch)if ch:IsA("GuiObject")then local nl=ch.Name:lower()if nl:find("exittryon",1,true)or nl:find("tryonmode",1,true)or nl:find("tryonbanner",1,true)then suppressGuiObj(ch);task.defer(function()if ch and ch.Parent then suppressGuiObj(ch)end end)end end end)end end)
+local function hookCharOverheadTryOn(char)if not char then return end
+local function checkB(p)if p and p.Parent and(p:IsA("BillboardGui")or p:IsA("SurfaceGui"))then
+if isOverheadTryOnBillboard(p)then suppressGuiObj(p)else task.defer(function()if p and p.Parent and isOverheadTryOnBillboard(p)then suppressGuiObj(p)end end)end end end
+char.ChildAdded:Connect(checkB)
+for _,ch in ipairs(char:GetChildren())do checkB(ch)end
+local hd=char:FindFirstChild("Head")
+if hd then hd.ChildAdded:Connect(checkB)for _,ch in ipairs(hd:GetChildren())do checkB(ch)end
+else task.spawn(function()local hd2=char:WaitForChild("Head",8)if hd2 then hd2.ChildAdded:Connect(checkB)for _,ch in ipairs(hd2:GetChildren())do checkB(ch)end end end)end end if lp.Character then pcall(hookCharOverheadTryOn,lp.Character)end
 lp.CharacterAdded:Connect(hookCharOverheadTryOn)local standardBodyParts={HumanoidRootPart=true,Head=true,Torso=true,UpperTorso=true,LowerTorso=true,["Left Arm"]=true,["Right Arm"]=true,["Left Leg"]=true,["Right Leg"]=true,LeftUpperArm=true,LeftLowerArm=true,LeftHand=true,RightUpperArm=true,RightLowerArm=true,RightHand=true,LeftUpperLeg=true,LeftLowerLeg=true,LeftFoot=true,RightUpperLeg=true,RightLowerLeg=true,RightFoot=true}local function releasePlayerMovement()if UI.playingHaloWin then return end local char=lp.Character
 if not char then return end local pp=char.PrimaryPart or char:FindFirstChild("HumanoidRootPart")if pp and pp.Anchored then pp.Anchored=false end local hrp=char:FindFirstChild("HumanoidRootPart")if hrp and hrp.Anchored then hrp.Anchored=false end
-local function unanchTree(root)if not root then return end for _,part in ipairs(root:GetDescendants())do if part:IsA("BasePart")and part.Anchored then part.Anchored=false end end end
-unanchTree(char)
-pcall(function()local es=workspace:FindFirstChild("EquippedStorage")local myEs=es and(es:FindFirstChild(lp.Name)or es:FindFirstChild(tostring(lp.UserId)))if myEs then unanchTree(myEs)end end)
-pcall(function()if getPreviewFolder then unanchTree(getPreviewFolder(false))end if getBakedFolder then unanchTree(getBakedFolder(false))end end)
+for _,part in ipairs(char:GetChildren())do if part:IsA("BasePart")and part.Anchored then part.Anchored=false end end
 local hum=char:FindFirstChildOfClass("Humanoid")if hum then
 local isActFly=hrp and(hrp:FindFirstChildWhichIsA("BodyVelocity")~=nil or hrp:FindFirstChildWhichIsA("LinearVelocity")~=nil or hrp:FindFirstChildWhichIsA("BodyPosition")~=nil or hrp:FindFirstChildWhichIsA("AlignPosition")~=nil)
 if hum.PlatformStand and not isActFly then hum.PlatformStand=false end if hum.Sit then hum.Sit=false end if hum.WalkSpeed<16 then hum.WalkSpeed=16 end if hum.JumpPower and hum.JumpPower<50 then hum.JumpPower=50 end if hum.JumpHeight and hum.JumpHeight<7.2 then hum.JumpHeight=7.2 end
@@ -163,7 +147,8 @@ unanchorCharacter()local bfF=getBakedFolder and getBakedFolder(false)if bfF and#
 or input.KeyCode==Enum.KeyCode.W or input.KeyCode==Enum.KeyCode.A
 or input.KeyCode==Enum.KeyCode.S or input.KeyCode==Enum.KeyCode.D
 or input.KeyCode==Enum.KeyCode.Space)then
-releasePlayerMovement()end end)task.spawn(function()while task.wait(4.0)do
+unanchorCharacter()
+local now=tick()if now-(UI._lastMoveRel or 0)>=3.0 then UI._lastMoveRel=now;releasePlayerMovement()end end end)task.spawn(function()while task.wait(4.0)do
 if not UI.playingHaloWin and(serverPreviewActive or activePreviewItem)then
 disableFreezeOnlyConnections()pcall(function()ContextActionService:UnbindAction("FreezeMovement")ContextActionService:UnbindAction("ShopFreeze")ContextActionService:UnbindAction("TryOnFreeze")ContextActionService:UnbindAction("DisableMovement")ContextActionService:UnbindAction("CharacterCreationFreeze")ContextActionService:UnbindAction("TryOnControl")ContextActionService:UnbindAction("ControlsDisabled")ContextActionService:UnbindAction("RH3CutsceneControlsDisabled")end)end end end)local bakedLayersBackup={}local defaultAvatarInstances={}local activeHaloBobConns={}local CUSTOM_RBXM_REGISTRY=nil local findItemImage=nil
 local setStatusRef=nil local equipItemRef=nil local equipCustomRbxmItemRef=nil local findCustomRbxmSpecRef=nil local notifyToastRef=nil local previewBeforeSet={}local startPreviewRef=nil local confirmCloneRef=nil local updateInspBtnRef=nil local hideCustomToggleBarRef=nil local restoreUnhiddenBodyParts=nil
@@ -4750,10 +4735,8 @@ local RW=math.floor(math.clamp(camVP.X-24,264,306))
 local RH=math.floor(math.clamp(camVP.Y-34,252,312))
 local rf=mk("Frame",{Name="RH_RemoteItemFinder",Size=UDim2.new(0,RW,0,RH),Position=UDim2.new(0.5,-RW/2,0.5,-RH/2),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=125},ScreenGui)corner(8,rf)stroke(1,C.border,rf)
 local rTitle=mk("Frame",{Size=UDim2.new(1,0,0,24),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},rf)corner(6,rTitle)
-mk("TextLabel",{Size=UDim2.new(1,-166,1,0),Position=UDim2.new(0,7,0,0),BackgroundTransparency=1,Text="RH REMOTES",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8.5,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=127},rTitle)
-local rUnlk=mk("TextButton",{Size=UDim2.new(0,38,0,16),Position=UDim2.new(1,-160,0,4),BackgroundColor3=C.btn,Text="UNLOCK",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rUnlk)stroke(1,C.border,rUnlk)
-local rCopy=mk("TextButton",{Size=UDim2.new(0,32,0,16),Position=UDim2.new(1,-119,0,4),BackgroundColor3=C.btn,Text="COPY",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.3,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rCopy)stroke(1,C.border,rCopy)
-local rRe=mk("TextButton",{Size=UDim2.new(0,40,0,16),Position=UDim2.new(1,-84,0,4),BackgroundColor3=C.btn,Text="RESCAN",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.3,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rRe)stroke(1,C.border,rRe)
+mk("TextLabel",{Size=UDim2.new(1,-92,1,0),Position=UDim2.new(0,7,0,0),BackgroundTransparency=1,Text="RH REMOTES",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8.5,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=127},rTitle)
+local rRe=mk("TextButton",{Size=UDim2.new(0,38,0,16),Position=UDim2.new(1,-83,0,4),BackgroundColor3=C.btn,Text="RESCAN",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rRe)stroke(1,C.border,rRe)
 local rMin=mk("TextButton",{Size=UDim2.new(0,18,0,16),Position=UDim2.new(1,-41,0,4),BackgroundColor3=C.btn,Text="_",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rMin)stroke(1,C.border,rMin)
 local rCls=mk("TextButton",{Size=UDim2.new(0,18,0,16),Position=UDim2.new(1,-20,0,4),BackgroundColor3=C.btn,Text="X",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rCls)stroke(1,C.border,rCls)
 makeWinDrag(rf,rTitle)
@@ -4761,31 +4744,23 @@ local rBody=mk("Frame",{Size=UDim2.new(1,0,1,-24),Position=UDim2.new(0,0,0,24),B
 local rMinSt=false rMin.Activated:Connect(function()rMinSt=not rMinSt;rBody.Visible=not rMinSt;rf.Size=rMinSt and UDim2.new(0,RW,0,24)or UDim2.new(0,RW,0,RH)end)
 rCls.Activated:Connect(function()rf:Destroy()end)
 local statL=mk("TextLabel",{Size=UDim2.new(1,-10,0,12),Position=UDim2.new(0,5,0,3),BackgroundTransparency=1,Text="Scanning Royale High live catalog remotes...",TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.6,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=126},rBody)
-local rSrchF=mk("Frame",{Size=UDim2.new(1,-94,0,20),Position=UDim2.new(0,5,0,16),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},rBody)corner(4,rSrchF)stroke(1,C.border,rSrchF)
-local rSrch=mk("TextBox",{Size=UDim2.new(1,-8,1,0),Position=UDim2.new(0,4,0,0),BackgroundTransparency=1,Text="",PlaceholderText="Search or type item...",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=7.6,ClearTextOnFocus=false,BorderSizePixel=0,ZIndex=127},rSrchF)
-local pBtn=mk("TextButton",{Size=UDim2.new(0,40,0,20),Position=UDim2.new(1,-86,0,16),BackgroundColor3=C.btn,Text="PROBE",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,pBtn)stroke(1,C.borderHi,pBtn)
-local addSpecBtn=mk("TextButton",{Size=UDim2.new(0,38,0,20),Position=UDim2.new(1,-43,0,16),BackgroundColor3=C.tabActive,Text="+MAIN",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,addSpecBtn)
+local rSrchF=mk("Frame",{Size=UDim2.new(1,-10,0,20),Position=UDim2.new(0,5,0,16),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},rBody)corner(4,rSrchF)stroke(1,C.border,rSrchF)
+local rSrch=mk("TextBox",{Size=UDim2.new(1,-8,1,0),Position=UDim2.new(0,4,0,0),BackgroundTransparency=1,Text="",PlaceholderText="Search remote items...",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=7.6,ClearTextOnFocus=false,BorderSizePixel=0,ZIndex=127},rSrchF)
 local fRow=mk("Frame",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,0,39),BackgroundTransparency=1,ZIndex=126},rBody)
 mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},fRow)
 local fRow2=mk("Frame",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,0,60),BackgroundTransparency=1,ZIndex=126},rBody)
 mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},fRow2)
-local rSc=mk("ScrollingFrame",{Size=UDim2.new(1,-10,1,-148),Position=UDim2.new(0,5,0,81),BackgroundColor3=C.panel,BorderSizePixel=0,ScrollBarThickness=2,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(0,0,0,0),ZIndex=126},rBody)corner(4,rSc)stroke(1,C.border,rSc)
+local rSc=mk("ScrollingFrame",{Size=UDim2.new(1,-10,1,-106),Position=UDim2.new(0,5,0,81),BackgroundColor3=C.panel,BorderSizePixel=0,ScrollBarThickness=2,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(0,0,0,0),ZIndex=126},rBody)corner(4,rSc)stroke(1,C.border,rSc)
 mk("UIListLayout",{Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},rSc)
 mk("UIPadding",{PaddingTop=UDim.new(0,3),PaddingLeft=UDim.new(0,3),PaddingRight=UDim.new(0,3),PaddingBottom=UDim.new(0,5)},rSc)
-local feBar=mk("Frame",{Size=UDim2.new(1,-10,0,20),Position=UDim2.new(0,5,1,-64),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},rBody)corner(4,feBar)local feBarSt=stroke(1,C.borderHi,feBar)
-local feBarL=mk("TextLabel",{Size=UDim2.new(1,-114,1,0),Position=UDim2.new(0,5,0,0),BackgroundTransparency=1,Text=UI._fe.statusTxt or"FE: OFF (tap FE on any items)",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.4,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=127},feBar)
-local feCycB=mk("TextButton",{Size=UDim2.new(0,40,0,15),Position=UDim2.new(1,-108,0,2),BackgroundColor3=UI._fe.cycling and C.tabActive or C.btn,Text=UI._fe.cycling and("CYC "..tostring(UI._fe.cycleSec).."s")or"CYCLE",TextColor3=UI._fe.cycling and C.tabActTxt or C.text,Font=Enum.Font.GothamBold,TextSize=6.1,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},feBar)corner(3,feCycB)stroke(1,C.border,feCycB)
-local feNextB=mk("TextButton",{Size=UDim2.new(0,32,0,15),Position=UDim2.new(1,-65,0,2),BackgroundColor3=C.btn,Text="NEXT",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.1,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},feBar)corner(3,feNextB)stroke(1,C.border,feNextB)
-local feEndB=mk("TextButton",{Size=UDim2.new(0,29,0,15),Position=UDim2.new(1,-31,0,2),BackgroundColor3=C.btn,Text="END",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.1,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},feBar)corner(3,feEndB)stroke(1,C.border,feEndB)
+local addAllDuB=mk("TextButton",{Size=UDim2.new(0.68,-7,0,19),Position=UDim2.new(0,5,1,-22),BackgroundColor3=C.tabActive,Text="+ ADD ALL TO DRESS UP",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.6,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,addAllDuB)
+local feEndB=mk("TextButton",{Size=UDim2.new(0.32,-6,0,19),Position=UDim2.new(0.68,1,1,-22),BackgroundColor3=UI._fe.liveOk and C.panel or C.btn,Text=UI._fe.liveOk and"STOP FE (ON)"or"STOP FE",TextColor3=UI._fe.liveOk and C.text or C.sub,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,feEndB)local feEndSt=stroke(1,UI._fe.liveOk and C.accent or C.border,feEndB)
 local function syncFeBar()
-if not(feBarL and feBarL.Parent)then return end
-feBarL.Text=UI._fe.statusTxt or"FE: OFF (tap FE on any items)"
-feBarSt.Color=UI._fe.liveOk and C.accent or C.borderHi
-feCycB.Text=UI._fe.cycling and("CYC "..tostring(UI._fe.cycleSec).."s")or"CYCLE"
-feCycB.BackgroundColor3=UI._fe.cycling and C.tabActive or C.btn
-feCycB.TextColor3=UI._fe.cycling and C.tabActTxt or C.text end
-local addAllMainB=mk("TextButton",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,1,-41),BackgroundColor3=C.btn,Text="+ ADD SHOWN NEW ITEMS TO MAIN GUI",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.7,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,addAllMainB)stroke(1,C.border,addAllMainB)
-local addAllDuB=mk("TextButton",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,1,-20),BackgroundColor3=C.tabActive,Text="+ ADD NEW REMOTES TO DRESS UP",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,addAllDuB)
+if not(feEndB and feEndB.Parent)then return end
+feEndB.Text=UI._fe.liveOk and"STOP FE (ON)"or"STOP FE"
+feEndB.BackgroundColor3=UI._fe.liveOk and C.panel or C.btn
+feEndB.TextColor3=UI._fe.liveOk and C.text or C.sub
+feEndSt.Color=UI._fe.liveOk and C.accent or C.border end
 local curFlt="All" local wornOnlyUnnamed=true local fBtns={} local fStks={} local shownEntries={} local renderGen=0 local rSrchGen=0 local pageLim=70 local bulkBusy=false
 local function scanServerWornItems()
 local out={} local seenInst={}
@@ -4846,7 +4821,7 @@ shownEntries={}
 local q=(rSrch.Text or""):lower():gsub("^%s+",""):gsub("%s+$","")
 local words={}for w in q:gmatch("%S+")do table.insert(words,w)end
 if curFlt=="Worn?"then
-addAllMainB.Text=wornOnlyUnnamed and"WORN: UNNAMED ONLY (TAP FOR ALL WORN)"or"WORN: ALL WORN (TAP FOR UNNAMED ONLY)"
+addAllDuB.Text=wornOnlyUnnamed and"WORN: UNNAMED ONLY (TAP ALL)"or"WORN: ALL WORN (TAP UNNAMED)"
 local wList=scanServerWornItems()
 updateSecCounts(#wList)
 local unC=0 local wMatches={}
@@ -4895,7 +4870,7 @@ if#wMatches>showW and renderGen==myGen and rf and rf.Parent then
 local moreB=mk("TextButton",{Size=UDim2.new(1,-2,0,24),BackgroundColor3=C.btn,Text=string.format("LOAD MORE (%d remaining)",#wMatches-showW),TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7.4,BorderSizePixel=0,LayoutOrder=showW+1,AutoButtonColor=false,ZIndex=127},rSc)corner(4,moreB)stroke(1,C.borderHi,moreB)
 moreB.Activated:Connect(function()pageLim=pageLim+70;renderList(true)end)end end)
 return end
-addAllMainB.Text="+ ADD SHOWN NEW ITEMS TO MAIN GUI"
+addAllDuB.Text="+ ADD ALL TO DRESS UP"
 if UI._remScan.scanning then
 statL.Text="Scanning Skirts, Accessories, Heels, Wings & DetailedAssets..."
 mk("TextLabel",{Size=UDim2.new(1,-8,0,28),BackgroundTransparency=1,Text="Querying Royale High remotes...",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=8,ZIndex=127},rSc)return end
@@ -4911,7 +4886,7 @@ if mOk then table.insert(shownEntries,e)end end end
 local totalS=#shownEntries local showN=math.min(totalS,pageLim)
 statL.Text=string.format("%d live  |  %d Hidden  |  %d New  |  %d Unnamed  (%d/%d)",cnt.total,cnt.hidden,cnt.newCount,liveUn,showN,totalS)
 if totalS==0 then
-mk("TextLabel",{Size=UDim2.new(1,-8,0,38),BackgroundTransparency=1,Text="No matches in "..curFlt..". Try shorter keywords, or type an item name and tap PROBE or +MAIN!",TextColor3=C.muted,Font=Enum.Font.Gotham,TextSize=7.6,TextWrapped=true,ZIndex=127},rSc)return end
+mk("TextLabel",{Size=UDim2.new(1,-8,0,38),BackgroundTransparency=1,Text="No matches in "..curFlt..". Try shorter keywords or press Enter to probe server.",TextColor3=C.muted,Font=Enum.Font.Gotham,TextSize=7.6,TextWrapped=true,ZIndex=127},rSc)return end
 local fetchIc=ReplicatedStorage:FindFirstChild("FetchAssetIcon")
 task.spawn(function()
 local iconReq=0
@@ -4952,27 +4927,21 @@ local cObj={name=e.name,assetName=e.assetName,cat=e.cat,rhCat=e.rhCat,slotKey=wM
 if openItemColorAndToggles then pcall(openItemColorAndToggles,cObj)end
 if statL and statL.Parent then statL.Text="Opened Toggles & Colors for: "..e.name end end end)
 local ekFe=normK(e.assetName or e.name)
-local feQi=feQueueIndex(ekFe)
 local feIsOn=(UI._fe.activeKey==ekFe and UI._fe.liveOk)
-local feB=mk("TextButton",{Size=UDim2.new(0,24,0,21),Position=UDim2.new(1,-106,0.5,-10),BackgroundColor3=feIsOn and C.tabActive or(feQi and C.panel or C.btn),Text=feIsOn and"ON"or(feQi and("Q"..tostring(feQi))or"FE"),TextColor3=feIsOn and C.tabActTxt or(feQi and C.text or C.sub),Font=Enum.Font.GothamBold,TextSize=6.3,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,feB)
-local feSt=stroke(1,(feIsOn or feQi)and C.borderHi or C.border,feB)
+local feB=mk("TextButton",{Size=UDim2.new(0,24,0,21),Position=UDim2.new(1,-106,0.5,-10),BackgroundColor3=feIsOn and C.tabActive or C.btn,Text=feIsOn and"ON"or"FE",TextColor3=feIsOn and C.tabActTxt or C.sub,Font=Enum.Font.GothamBold,TextSize=6.3,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,feB)
+local feSt=stroke(1,feIsOn and C.borderHi or C.border,feB)
 local tryB=mk("TextButton",{Size=UDim2.new(0,34,0,21),Position=UDim2.new(1,-79,0.5,-10),BackgroundColor3=wornNow and C.btn or C.tabActive,Text=wornNow and"OFF"or(prevNow and"LOCK"or"TRY"),TextColor3=wornNow and C.text or C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.6,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,tryB)
 local trySt=stroke(1,(wornNow or prevNow)and C.borderHi or C.border,tryB)
 local addB=mk("TextButton",{Size=UDim2.new(0,40,0,21),Position=UDim2.new(1,-42,0.5,-10),BackgroundColor3=e.inMain and C.panel or C.btn,Text=e.inMain and"MAIN"or"+MAIN",TextColor3=e.inMain and C.sub or C.text,Font=Enum.Font.GothamBold,TextSize=6.4,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,addB)local addSt=stroke(1,e.inMain and C.borderHi or C.border,addB)
 feB.Activated:Connect(function()
 pcall(function()rSrch:ReleaseFocus()end)
-local qIdx=feQueueIndex(ekFe)
-if UI._fe.activeKey==ekFe and UI._fe.liveOk and qIdx then
-table.remove(UI._fe.queue,qIdx);UI._fe.byKey[ekFe]=nil
-if#UI._fe.queue==0 then stopPublicFE(true)else
-local nxt=UI._fe.queue[math.min(qIdx,#UI._fe.queue)]
-firePublicFE(nxt,function()syncFeBar();if rf and rf.Parent then renderList(true)end end)end
-syncFeBar();if rf and rf.Parent then renderList(true)end
+if UI._fe.activeKey==ekFe and UI._fe.liveOk then
+stopPublicFE(true);syncFeBar();if rf and rf.Parent then renderList(true)end
 return end
 feB.Text="..."
 firePublicFE(e,function(okSrv)
 syncFeBar()
-if statL and statL.Parent then statL.Text=okSrv and("FE LIVE (visible to everyone!): "..e.name.."  |  Queued: "..#UI._fe.queue)or("RH server blocked FE Try-On for "..e.name.." — tap TRY for client-only!")end
+if statL and statL.Parent then statL.Text=okSrv and("FE LIVE (1-slot RH limit): "..e.name)or("Server blocked FE for "..e.name.." — tap TRY")end
 if rf and rf.Parent then renderList(true)end end)end)
 local function syncRowBtn()
 if not(tryB and tryB.Parent)then return end
@@ -5045,37 +5014,12 @@ UI._remScan.counts.total=#UI._remScan.items;if ne.isHidden then UI._remScan.coun
 if addToMainAfter then addNewEntryToMainOnly(ne,false,false)end
 if rf and rf.Parent then renderList(false)statL.Text=(addToMainAfter and"Added & saved to Main ("..cat.."): "or"Probe FOUND: ")..alias end
 else if rf and rf.Parent then statL.Text='Not found in GetDetailedAsset: "'..q..'" (tap +MAIN to force add!)'end end end)end
-pBtn.Activated:Connect(function()local q=(rSrch.Text or""):gsub("^%s+",""):gsub("%s+$","")probeAssetByName(q,false)end)
-addSpecBtn.Activated:Connect(function()
+rSrch.FocusLost:Connect(function(enterP)
+if enterP and#shownEntries==0 then
 local q=(rSrch.Text or""):gsub("^%s+",""):gsub("%s+$","")
-if q==""then
-if shownEntries[1]then
-local e=shownEntries[1];addNewEntryToMainOnly(e,false,false);statL.Text="Added & saved to Main ("..e.cat.."): "..e.name;renderList(true)
-else statL.Text="Type an item name in the search box first!"end return end
-local k=normK(q)local hit=UI._remScan.byKey[k]
-if not hit then for _,e in ipairs(UI._remScan.items or{})do if normK(e.name)==k or normK(e.assetName)==k then hit=e break end end end
-if hit then
-addNewEntryToMainOnly(hit,false,false)
-addSpecBtn.Text="OK";statL.Text="Added & saved to Main ("..hit.cat.."): "..hit.name;renderList(true)
-task.delay(1.2,function()if addSpecBtn and addSpecBtn.Parent then addSpecBtn.Text="+MAIN"end end)
-else probeAssetByName(q,true)end end)
-addAllMainB.Activated:Connect(function()
-if curFlt=="Worn?"then wornOnlyUnnamed=not wornOnlyUnnamed;pageLim=70;renderList(false)return end
-if bulkBusy then return end
-local todo={} for _,e in ipairs(shownEntries)do if not e.inMain then table.insert(todo,e)end end
-if#todo==0 then addAllMainB.Text="ALL SHOWN ALREADY IN MAIN GUI";task.delay(1.6,function()if addAllMainB and addAllMainB.Parent and curFlt~="Worn?"then addAllMainB.Text="+ ADD SHOWN NEW ITEMS TO MAIN GUI"end end)return end
-bulkBusy=true
-task.spawn(function()
-for i,e in ipairs(todo)do
-addNewEntryToMainOnly(e,true,true)
-if i%40==0 then if addAllMainB and addAllMainB.Parent then addAllMainB.Text=string.format("ADDING %d / %d...",i,#todo)end task.wait()end end
-pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end
-if UI.saveWardrobeData then pcall(UI.saveWardrobeData,false,true)end
-bulkBusy=false
-if addAllMainB and addAllMainB.Parent and curFlt~="Worn?"then addAllMainB.Text="SAVED "..tostring(#todo).." NEW TO MAIN GUI!"end
-if rf and rf.Parent then renderList(true)end
-task.delay(2.0,function()if addAllMainB and addAllMainB.Parent and curFlt~="Worn?"then addAllMainB.Text="+ ADD SHOWN NEW ITEMS TO MAIN GUI"end end)end)end)
+if q~=""then probeAssetByName(q,false)end end end)
 addAllDuB.Activated:Connect(function()
+if curFlt=="Worn?"then wornOnlyUnnamed=not wornOnlyUnnamed;pageLim=70;renderList(false)return end
 if bulkBusy then return end
 local allItems=UI._remScan.items or{}
 if#allItems==0 then statL.Text="Wait for remote scan to finish first!"return end
@@ -5088,14 +5032,14 @@ local dk=normK(e.name)local dak=normK(e.assetName)
 if dk~=""and not(UI.dressUpInv[dk]or(dak~=""and UI.dressUpInv[dak]))then
 local obj={name=e.name,assetName=e.assetName,cat=e.cat,rhCat=e.rhCat,img=e.img or"",price=e.price~=""and e.price or"Remote",fromRemote=true}
 UI.dressUpInv[dk]={item=obj,qty=1,rhCat=toRhCatName(e.cat,e.rhCat)};added=added+1 end
-if i%50==0 then if addAllDuB and addAllDuB.Parent then addAllDuB.Text=string.format("ADDING TO DRESS UP %d / %d...",i,#allItems)end task.wait()end end
+if i%50==0 then if addAllDuB and addAllDuB.Parent then addAllDuB.Text=string.format("ADDING %d / %d...",i,#allItems)end task.wait()end end
 if UI.syncAllShopQty then task.defer(function()pcall(UI.syncAllShopQty)end)end
 if UI.syncDressUpGui then task.defer(function()pcall(UI.syncDressUpGui)end)end
 if UI.saveWardrobeData then task.defer(function()UI.saveWardrobeData(false,true)end)end
 bulkBusy=false
-if addAllDuB and addAllDuB.Parent then addAllDuB.Text=added>0 and("ADDED "..added.." ITEMS TO DRESS UP!")or"ALL REMOTE ITEMS ALREADY IN DRESS UP!"end
+if addAllDuB and addAllDuB.Parent then addAllDuB.Text=added>0 and("ADDED "..added.." TO DRESS UP!")or"ALREADY IN DRESS UP!"end
 if rf and rf.Parent then statL.Text=string.format("Synced %d remote items into Dress Up!",#allItems)end
-task.delay(2.2,function()if addAllDuB and addAllDuB.Parent then addAllDuB.Text="+ ADD NEW REMOTES TO DRESS UP"end end)end)end)
+task.delay(2.2,function()if addAllDuB and addAllDuB.Parent and curFlt~="Worn?"then addAllDuB.Text="+ ADD ALL TO DRESS UP"end end)end)end)
 local function addFltBtn(parentRow,fi,fn,scW)
 local fb=mk("TextButton",{Size=UDim2.new(scW,-3,1,0),BackgroundColor3=(fn==curFlt)and C.tabActive or C.tabInact,Text=fn,TextColor3=(fn==curFlt)and C.tabActTxt or C.tabInaTxt,Font=Enum.Font.GothamBold,TextSize=6.2,TextTruncate=Enum.TextTruncate.AtEnd,BorderSizePixel=0,LayoutOrder=fi,AutoButtonColor=false,ZIndex=127},parentRow)corner(4,fb)
 fStks[fn]=stroke(1,(fn==curFlt)and C.borderHi or C.border,fb)
@@ -5104,54 +5048,10 @@ fb.Activated:Connect(function()curFlt=fn;pageLim=70 for k2,b2 in pairs(fBtns)do 
 for fi,spec in ipairs({{"All",0.175},{"Hidden",0.21},{"New",0.18},{"Unnamed",0.235},{"Worn?",0.2}})do addFltBtn(fRow,fi,spec[1],spec[2])end
 for fi,spec in ipairs({{"Skirts",0.19},{"Heels",0.185},{"Accessories",0.265},{"Halos",0.18},{"Wings",0.18}})do addFltBtn(fRow2,fi,spec[1],spec[2])end
 rSrch:GetPropertyChangedSignal("Text"):Connect(function()pageLim=70;rSrchGen=rSrchGen+1 local g=rSrchGen task.delay(0.16,function()if rSrchGen==g then renderList(false)end end)end)
-feCycB.Activated:Connect(function()
-if#UI._fe.queue<2 then statL.Text="Tap FE on 2+ items first to auto-cycle them publicly!";return end
-if not UI._fe.cycling then UI._fe.cycling=true;UI._fe.cycleSec=2.5
-elseif UI._fe.cycleSec==2.5 then UI._fe.cycleSec=4.5
-else UI._fe.cycling=false end
-UI._fe.cycleGen=(UI._fe.cycleGen or 0)+1 local myCGen=UI._fe.cycleGen
-syncFeBar()
-if UI._fe.cycling then
-statL.Text=string.format("FE Auto-Cycle ON (%ss across %d queued items)!",tostring(UI._fe.cycleSec),#UI._fe.queue)
-task.spawn(function()
-while UI._fe.cycling and UI._fe.cycleGen==myCGen and#UI._fe.queue>=2 do
-UI._fe.cycleIdx=(UI._fe.cycleIdx%#UI._fe.queue)+1
-local pick=UI._fe.queue[UI._fe.cycleIdx]
-if pick then firePublicFE(pick,function()syncFeBar()end)end
-local waitS=UI._fe.cycleSec or 3.0
-local tW=tick()while tick()-tW<waitS and UI._fe.cycling and UI._fe.cycleGen==myCGen do task.wait(0.15)end end end)
-else statL.Text="FE Auto-Cycle stopped (current item stays live until END)."end end)
-feNextB.Activated:Connect(function()
-if#UI._fe.queue==0 then statL.Text="No items in FE queue yet — tap FE on items above!";return end
-UI._fe.cycleIdx=(UI._fe.cycleIdx%#UI._fe.queue)+1
-local pick=UI._fe.queue[UI._fe.cycleIdx]
-if pick then firePublicFE(pick,function()syncFeBar();if rf and rf.Parent then renderList(true)end end)end end)
 feEndB.Activated:Connect(function()
 stopPublicFE(true);syncFeBar()
-statL.Text="Ended Public FE Try-On & cleared FE queue!"
+statL.Text="Stopped Public FE Try-On."
 if rf and rf.Parent then renderList(true)end end)
-rUnlk.Activated:Connect(function()
-if exitPreviewRemote and serverPreviewActive then pcall(function()exitPreviewRemote:FireServer()end)end
-releasePlayerMovement();task.delay(0.18,releasePlayerMovement)
-rUnlk.Text="OK";statL.Text="Unlocked movement & cleared stuck preview!"
-task.delay(1.3,function()if rUnlk and rUnlk.Parent then rUnlk.Text="UNLOCK"end end)end)
-rCopy.Activated:Connect(function()
-local linesOut={}
-if curFlt=="Worn?"then
-local wList=scanServerWornItems()
-for _,w in ipairs(wList)do
-if not wornOnlyUnnamed or w.isUnnamed then
-table.insert(linesOut,string.format("[%s] %s | Owner: %s | Parts: %d%s",w.cat,w.name,w.owner,w.parts,w.isUnnamed and" | UNNAMED"or""))end end
-else
-for _,e in ipairs(shownEntries)do
-table.insert(linesOut,string.format("[%s] %s | AssetName: %s%s%s%s",e.cat,e.name,e.assetName,e.isUnnamed and" | UNNAMED"or"",e.isHidden and" | HIDDEN"or"",e.isNew and" | NEW"or""))end end
-local dumpTxt=table.concat(linesOut,"\n")
-if dumpTxt==""then dumpTxt="(No items in current filter)"end
-pcall(function()local scb=(getgenv and getgenv().setclipboard)or _G.setclipboard if type(scb)=="function"then scb(dumpTxt)end end)
-pcall(function()if writefile then writefile("RH_Remote_Items_Dump.txt",dumpTxt)end end)
-rCopy.Text="OK"
-statL.Text=string.format("Copied %d item names (also saved RH_Remote_Items_Dump.txt)",#linesOut)
-task.delay(1.6,function()if rCopy and rCopy.Parent then rCopy.Text="COPY"end end)end)
 rRe.Activated:Connect(function()UI._remScan.scanning=false;scanRhRemotes(true,function()if rf and rf.Parent then renderList(false)end end);renderList(false)end)
 scanRhRemotes(forceScan==true,function()if rf and rf.Parent then renderList(false)end end)
 renderList(false)end
