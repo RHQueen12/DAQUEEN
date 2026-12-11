@@ -3,7 +3,8 @@ local pg=lp:WaitForChild("PlayerGui",20)local VIM=nil pcall(function()VIM=game:G
 local savedColorsBySlot={}local clientItemCache={}local UI={}local C={bg=Color3.fromRGB(12,12,12),panel=Color3.fromRGB(20,20,20),card=Color3.fromRGB(28,28,28),border=Color3.fromRGB(48,48,48),borderHi=Color3.fromRGB(90,90,90),text=Color3.fromRGB(240,240,240),sub=Color3.fromRGB(160,160,160),muted=Color3.fromRGB(85,85,85),accent=Color3.fromRGB(240,240,240),accentTxt=Color3.fromRGB(12,12,12),btn=Color3.fromRGB(34,34,34),btnHi=Color3.fromRGB(240,240,240),btnTextHi=Color3.fromRGB(12,12,12),tabActive=Color3.fromRGB(235,235,235),tabInact=Color3.fromRGB(20,20,20),tabActTxt=Color3.fromRGB(12,12,12),tabInaTxt=Color3.fromRGB(150,150,150)}local RHRigColor={origHipHeight=nil,appliedHipHeight=nil,applyingHipHeight=false,detailedAssetCache={}}if previewItemRemote then
 pcall(function()previewItemRemote.OnClientEvent:Connect(function(_,targetPlayer,rawCat,actualAsset)if targetPlayer==lp or targetPlayer==nil then
 serverPreviewActive=true
-serverPreviewTick=tick()serverPreviewAsset=tostring(actualAsset or"")end end)end)end if exitPreviewRemote then
+serverPreviewTick=tick()serverPreviewAsset=tostring(actualAsset or"")
+if UI.hideTryOnOverlays then UI.hideTryOnOverlays();task.defer(UI.hideTryOnOverlays);task.delay(0.15,UI.hideTryOnOverlays);task.delay(0.5,UI.hideTryOnOverlays)end end end)end)end if exitPreviewRemote then
 pcall(function()exitPreviewRemote.OnClientEvent:Connect(function()serverPreviewActive=false
 lastExitClientTick=tick()if UI.onServerExitPreview then task.defer(UI.onServerExitPreview)end end)end)end
 task.spawn(function()pcall(function()local chh=ReplicatedStorage:WaitForChild("Network",8):WaitForChild("Events",5):WaitForChild("Player",5):WaitForChild("HeelMorphs",5):WaitForChild("CorrectHipHeight",5)if chh and chh:IsA("RemoteEvent")then chh.OnClientEvent:Connect(function(hh)if type(hh)=="number"then
@@ -23,39 +24,79 @@ lp.CharacterAdded:Connect(bindHrpAntiAnchor)local function getGuiParent()if geth
 pcall(function()local old=getGuiParent():FindFirstChild(name)if old then old:Destroy()end end)pcall(function()local old2=pg:FindFirstChild(name)if old2 then old2:Destroy()end end)end local function disableFreezeOnlyConnections()if getconnections and previewItemRemote then
 pcall(function()for _,conn in ipairs(getconnections(previewItemRemote.OnClientEvent))do
 pcall(function()local fn=conn.Function
-local isFreeze=false if getconstants and fn then
+local isFreeze=false local isTog=false
+if getconstants and fn then
 for _,c in ipairs(getconstants(fn))do
-if c=="ExitTryOnNonWings"or c=="PrimaryPart"or c=="Anchored"then
-isFreeze=true
-break
-end end end if isFreeze then
-conn:Disable()end end)end end)end end local function suppressGuiObj(desc)if not desc then return end if desc:IsA("BillboardGui")or desc:IsA("SurfaceGui")or desc:IsA("ScreenGui")then
-desc.Enabled=false if not desc:GetAttribute("RH_Suppressed")then
-desc:SetAttribute("RH_Suppressed",true)pcall(function()desc:GetPropertyChangedSignal("Enabled"):Connect(function()if desc.Enabled then desc.Enabled=false end end)end)end elseif desc:IsA("GuiObject")then
-desc.Visible=false if not desc:GetAttribute("RH_Suppressed")then
-desc:SetAttribute("RH_Suppressed",true)pcall(function()desc:GetPropertyChangedSignal("Visible"):Connect(function()if desc.Visible then desc.Visible=false end end)end)end end end local function isOverheadTryOnBillboard(inst)if not inst then return false end local bb=(inst:IsA("BillboardGui")or inst:IsA("SurfaceGui"))and inst or inst:FindFirstAncestorWhichIsA("BillboardGui")or inst:FindFirstAncestorWhichIsA("SurfaceGui")if not bb then return false end local nl=inst.Name:lower()if nl:find("tryon")or nl:find("try_on")or nl:find("try on")or nl:find("try%-on")or nl:find("preview")or nl=="previewicon"then return true end
-if(inst:IsA("TextLabel")or inst:IsA("TextButton"))then
-local tl=(inst.Text or""):lower()if tl:find("try on")or tl:find("try%-on")or tl:find("trying on")or tl:find("tryon")or tl:find("preview mode")then return true end end return false end local function hideTryOnOverlays()pcall(function()local hud=pg:FindFirstChild("HUD")if hud then
-for _,ch in ipairs(hud:GetDescendants())do
-if ch:IsA("GuiObject")then
-local nl=ch.Name:lower()local isTryBanner=nl:find("exittryon")or nl:find("tryonmode")if not isTryBanner and(ch:IsA("TextLabel")or ch:IsA("TextButton"))then
-local tl=(ch.Text or""):lower()if tl:find("try on mode")or tl:find("exit try on")then
-isTryBanner=true end end if isTryBanner then
-suppressGuiObj(ch)end end end end local shop=pg:FindFirstChild("Shop")if shop then
-local ex=shop:FindFirstChild("ExitTryOnNonWings",true)if ex and ex:IsA("GuiObject")then suppressGuiObj(ex)end end local char=lp.Character
+if c=="OpenToggleOptions"or c=="HasToggles"or c=="PreviewTogglesFrame"then isTog=true end
+if c=="ExitTryOnNonWings"or c=="ExitTryOn"or c=="PrimaryPart"or c=="Anchored"or c=="PLAYER PREVIEWING FOR CHAR"or c=="HeelMorphs"then isFreeze=true end end end
+if not isFreeze and not isTog and fn then
+local guv=debug and debug.getupvalues
+if guv then pcall(function()for _,uv in pairs(guv(fn))do
+if typeof(uv)=="Instance"and uv:IsA("GuiObject")and uv.Name:lower():find("exittryon",1,true)then isFreeze=true break end end end)end end
+if isFreeze and not isTog then conn:Disable()end end)end end)end end local function suppressGuiObj(desc)if not desc or desc.Name=="RH_Wardrobe_v55"or desc:FindFirstAncestor("RH_Wardrobe_v55")then return end if desc:IsA("BillboardGui")or desc:IsA("SurfaceGui")or desc:IsA("ScreenGui")then
+desc.Enabled=false
+if desc:IsA("BillboardGui")then pcall(function()desc.Size=UDim2.new(0,0,0,0);desc.MaxDistance=0.001 end)for _,sub in ipairs(desc:GetDescendants())do if sub:IsA("GuiObject")then pcall(function()sub.Visible=false end)end end end
+if not desc:GetAttribute("RH_Suppressed")then
+desc:SetAttribute("RH_Suppressed",true)
+pcall(function()desc:GetPropertyChangedSignal("Enabled"):Connect(function()if desc.Enabled then desc.Enabled=false;task.defer(function()if desc and desc.Parent then desc.Enabled=false end end)end end)end)
+if desc:IsA("BillboardGui")then pcall(function()desc:GetPropertyChangedSignal("Size"):Connect(function()if desc.Size~=UDim2.new(0,0,0,0)then desc.Size=UDim2.new(0,0,0,0)end end)end)end end elseif desc:IsA("GuiObject")then
+desc.Visible=false;pcall(function()desc.Active=false;desc.Size=UDim2.new(0,0,0,0);desc.Position=UDim2.new(10,0,10,0)end)
+if not desc:GetAttribute("RH_Suppressed")then
+desc:SetAttribute("RH_Suppressed",true)
+local function killG()if not(desc and desc.Parent)then return end if desc.Visible then desc.Visible=false end pcall(function()desc.Active=false;desc.Size=UDim2.new(0,0,0,0);desc.Position=UDim2.new(10,0,10,0)end)end
+pcall(function()desc:GetPropertyChangedSignal("Visible"):Connect(function()if desc.Visible then killG();task.defer(killG)end end)end)
+pcall(function()desc:GetPropertyChangedSignal("Size"):Connect(function()if desc.Size~=UDim2.new(0,0,0,0)then killG();task.defer(killG)end end)end)
+pcall(function()desc:GetPropertyChangedSignal("Position"):Connect(function()if desc.Position~=UDim2.new(10,0,10,0)then killG();task.defer(killG)end end)end)end end end local function isOverheadTryOnBillboard(inst)if not inst then return false end local bb=(inst:IsA("BillboardGui")or inst:IsA("SurfaceGui"))and inst or inst:FindFirstAncestorWhichIsA("BillboardGui")or inst:FindFirstAncestorWhichIsA("SurfaceGui")if not bb then return false end
+local function matchOne(o)local nl=o.Name:lower()
+if nl:find("tryon",1,true)or nl:find("try_on",1,true)or nl:find("try on",1,true)or nl:find("try-on",1,true)or nl=="previewicon"or nl:find("previewicon",1,true)or nl:find("previewmode",1,true)then return true end
+if(o:IsA("ImageLabel")or o:IsA("ImageButton"))and tostring(o.Image or""):find("10729599786",1,true)then return true end
+if(o:IsA("TextLabel")or o:IsA("TextButton"))then local tl=(o.Text or""):lower()if tl:find("try on",1,true)or tl:find("try-on",1,true)or tl:find("trying on",1,true)or tl:find("tryon",1,true)or tl:find("preview mode",1,true)then return true end end return false end
+if matchOne(inst)or matchOne(bb)then return true end
+for _,d in ipairs(bb:GetDescendants())do if matchOne(d)then return true end end return false end
+UI._isTryOnGui=function(ch)if not ch or not ch:IsA("GuiObject")then return false end
+if ch.Name=="RH_Wardrobe_v55"or ch:FindFirstAncestor("RH_Wardrobe_v55")or ch:FindFirstAncestor("PreviewTogglesFrame")then return false end
+local nl=ch.Name:lower()if nl:find("previewtoggles",1,true)then return false end
+if nl:find("exittryon",1,true)or nl:find("tryonmode",1,true)or nl:find("tryonbanner",1,true)or nl:find("tryonframe",1,true)or nl:find("tryongui",1,true)then return true end
+if(ch:IsA("TextLabel")or ch:IsA("TextButton"))then local tl=(ch.Text or""):lower()if tl:find("try on mode",1,true)or tl:find("exit try on",1,true)or tl:find("exit try-on",1,true)or tl:find("trying on",1,true)then return true end end return false end
+UI._killTryOnGui=function(ch)if not UI._isTryOnGui(ch)then return end suppressGuiObj(ch)
+local par=ch.Parent if par and par:IsA("GuiObject")and not par:IsA("ScreenGui")and not par:FindFirstAncestor("PreviewTogglesFrame")then
+local pnl=par.Name:lower()if pnl:find("tryon",1,true)or pnl:find("exittry",1,true)or pnl:find("try_on",1,true)or pnl:find("try on",1,true)then suppressGuiObj(par)end end end
+local function hideTryOnOverlays()pcall(function()
+for _,sg in ipairs(pg:GetChildren())do
+if sg.Name~="RH_Wardrobe_v55"then
+if sg:IsA("BillboardGui")or sg:IsA("SurfaceGui")then if isOverheadTryOnBillboard(sg)then suppressGuiObj(sg)end
+elseif sg:IsA("ScreenGui")or sg:IsA("Folder")then
+local sgn=sg.Name:lower()if sgn:find("exittryon",1,true)or sgn:find("tryonmode",1,true)then suppressGuiObj(sg)end
+for _,ch in ipairs(sg:GetDescendants())do
+if ch:IsA("BillboardGui")or ch:IsA("SurfaceGui")then if isOverheadTryOnBillboard(ch)then suppressGuiObj(ch)end
+elseif ch:IsA("GuiObject")and UI._isTryOnGui(ch)then UI._killTryOnGui(ch)end end end end end
+local char=lp.Character
 if char then
-local pi=char:FindFirstChild("PreviewIcon",true)if pi and pi:IsA("BillboardGui")then suppressGuiObj(pi);pcall(function()pi.Size=UDim2.new(0,0,0,0)end)end local hd=char:FindFirstChild("Head")if hd then
-for _,d in ipairs(hd:GetChildren())do
-if d:IsA("BillboardGui")and isOverheadTryOnBillboard(d)then
-suppressGuiObj(d);pcall(function()d.Size=UDim2.new(0,0,0,0)end)end end end end end)end
-disableFreezeOnlyConnections()hideTryOnOverlays()task.spawn(function()local hud=pg:WaitForChild("HUD",10)if hud then
-hud.ChildAdded:Connect(function(ch)if ch:IsA("GuiObject")and ch.Name:find("ExitTryOn")then
-suppressGuiObj(ch)end end)end end)local function hookCharOverheadTryOn(char)if not char then return end local function checkPart(p)if p:IsA("BillboardGui")or p:IsA("SurfaceGui")then
-task.defer(function()if isOverheadTryOnBillboard(p)then suppressGuiObj(p)return end for _,d in ipairs(p:GetDescendants())do
-if isOverheadTryOnBillboard(d)then suppressGuiObj(p)break end end end)end end
-char.ChildAdded:Connect(checkPart)for _,limbName in ipairs({"Head","UpperTorso","Torso","HumanoidRootPart"})do
-local limb=char:FindFirstChild(limbName)if limb then
-limb.ChildAdded:Connect(checkPart)for _,ch in ipairs(limb:GetChildren())do checkPart(ch)end end end end if lp.Character then pcall(hookCharOverheadTryOn,lp.Character)end
+for _,d in ipairs(char:GetDescendants())do
+if d:IsA("BillboardGui")or d:IsA("SurfaceGui")then if isOverheadTryOnBillboard(d)then suppressGuiObj(d)end
+elseif d.Name:lower()=="previewicon"or((d:IsA("ImageLabel")or d:IsA("ImageButton"))and tostring(d.Image or""):find("10729599786",1,true))then
+local bb=d:FindFirstAncestorWhichIsA("BillboardGui")or d:FindFirstAncestorWhichIsA("SurfaceGui")
+if bb then suppressGuiObj(bb)elseif d:IsA("GuiObject")then suppressGuiObj(d)end end end end end)end
+UI.hideTryOnOverlays=hideTryOnOverlays
+disableFreezeOnlyConnections()hideTryOnOverlays()
+pcall(function()pg.DescendantAdded:Connect(function(ch)
+if ch:IsA("GuiObject")then
+local nl=ch.Name:lower()
+if nl:find("exittryon",1,true)or nl:find("tryonmode",1,true)or nl:find("tryonbanner",1,true)or nl:find("tryonframe",1,true)then
+UI._killTryOnGui(ch);task.defer(function()if ch and ch.Parent then UI._killTryOnGui(ch)end end)
+elseif ch:IsA("TextLabel")or ch:IsA("TextButton")then
+task.defer(function()if ch and ch.Parent and UI._isTryOnGui(ch)then UI._killTryOnGui(ch)end end)end
+elseif ch:IsA("BillboardGui")or ch:IsA("SurfaceGui")then
+task.defer(function()if ch and ch.Parent and isOverheadTryOnBillboard(ch)then suppressGuiObj(ch)end end)end end)end)
+local function hookCharOverheadTryOn(char)if not char then return end local function checkDesc(p)if not(p and p.Parent)then return end
+if p:IsA("BillboardGui")or p:IsA("SurfaceGui")then
+if isOverheadTryOnBillboard(p)then suppressGuiObj(p)end
+task.defer(function()if p and p.Parent and isOverheadTryOnBillboard(p)then suppressGuiObj(p)end end)
+elseif p.Name:lower()=="previewicon"or((p:IsA("ImageLabel")or p:IsA("ImageButton"))and tostring(p.Image or""):find("10729599786",1,true))or((p:IsA("TextLabel")or p:IsA("TextButton"))and(p.Text or""):lower():find("try on",1,true))then
+local bb=p:FindFirstAncestorWhichIsA("BillboardGui")or p:FindFirstAncestorWhichIsA("SurfaceGui")
+if bb then suppressGuiObj(bb)elseif p:IsA("GuiObject")then suppressGuiObj(p)end end end
+char.DescendantAdded:Connect(checkDesc)
+for _,d in ipairs(char:GetDescendants())do checkDesc(d)end end if lp.Character then pcall(hookCharOverheadTryOn,lp.Character)end
 lp.CharacterAdded:Connect(hookCharOverheadTryOn)local standardBodyParts={HumanoidRootPart=true,Head=true,Torso=true,UpperTorso=true,LowerTorso=true,["Left Arm"]=true,["Right Arm"]=true,["Left Leg"]=true,["Right Leg"]=true,LeftUpperArm=true,LeftLowerArm=true,LeftHand=true,RightUpperArm=true,RightLowerArm=true,RightHand=true,LeftUpperLeg=true,LeftLowerLeg=true,LeftFoot=true,RightUpperLeg=true,RightLowerLeg=true,RightFoot=true}local function releasePlayerMovement()if UI.playingHaloWin then return end local char=lp.Character
 if not char then return end local pp=char.PrimaryPart or char:FindFirstChild("HumanoidRootPart")if pp and pp.Anchored then pp.Anchored=false end local hrp=char:FindFirstChild("HumanoidRootPart")if hrp and hrp.Anchored then hrp.Anchored=false end
 local function unanchTree(root)if not root then return end for _,part in ipairs(root:GetDescendants())do if part:IsA("BasePart")and part.Anchored then part.Anchored=false end end end
@@ -4662,8 +4703,8 @@ task.spawn(function()
 local fireT=tick()
 local gotServer=false
 if e.cat=="Wings"then
-pcall(function()local net=ReplicatedStorage:FindFirstChild("Network")local g=net and net:FindFirstChild("Functions")and net.Functions:FindFirstChild("Gui")local wf=g and g:FindFirstChild("Wings")local tf=wf and wf:FindFirstChild("TryOn")
-if tf and tf:IsA("RemoteFunction")then local wm=tf:InvokeServer(an)if(typeof(wm)~="Instance"or countBaseParts(wm)==0)and e.name~=an then wm=tf:InvokeServer(e.name)end if typeof(wm)=="Instance"and countBaseParts(wm)>0 then gotServer=true;UI._fe.wingActive=e.name or an end end end)
+pcall(function()if previewItemRemote then previewItemRemote:FireServer(an)end end)
+while tick()-fireT<1.4 do task.wait(0.08)if serverPreviewTick>=fireT then gotServer=true break end end
 else
 if e.cat=="Tails"or e.rhCat=="Mermaid"then
 pcall(function()local net=ReplicatedStorage:FindFirstChild("Network")local g=net and net:FindFirstChild("Functions")and net.Functions:FindFirstChild("Gui")local mf=g and(g:FindFirstChild("Mermaid")or g:FindFirstChild("Tails"))local tf=mf and mf:FindFirstChild("TryOn")
@@ -4675,12 +4716,15 @@ while tick()-fireT<1.8 do
 task.wait(0.08)
 if serverPreviewTick>=fireT then gotServer=true break end
 if not retried and tick()-fireT>=0.65 and e.name and e.name~=an then retried=true;pcall(function()previewItemRemote:FireServer(e.name)end)end end end end
+pcall(function()local net=ReplicatedStorage:FindFirstChild("Network")local ev=net and net:FindFirstChild("Events")and net.Events:FindFirstChild("Gui")
+if ev then local si=ev:FindFirstChild("ShopIcon")if si and si:IsA("RemoteEvent")then si:FireServer(false)end
+local ci=ev:FindFirstChild("CharacterCreationIcon")if ci and ci:IsA("RemoteEvent")then ci:FireServer(false)end end end)
 hideTryOnOverlays();releasePlayerMovement()
-task.delay(0.20,releasePlayerMovement);task.delay(0.55,releasePlayerMovement);task.delay(1.10,releasePlayerMovement)
+task.delay(0.15,hideTryOnOverlays);task.delay(0.20,releasePlayerMovement);task.delay(0.55,releasePlayerMovement);task.delay(1.10,releasePlayerMovement)
 if UI._fe.activeKey==k then
 UI._fe.liveOk=gotServer
 if gotServer then
-UI._fe.statusTxt=string.format("FE LIVE: %s (Q:%d)",tostring(e.name or an),#UI._fe.queue)
+UI._fe.statusTxt=string.format("FE 1-SLOT: %s (Q:%d)",tostring(e.name or an),#UI._fe.queue)
 else
 UI._fe.statusTxt=string.format("FE blocked by server: %s (use TRY)",tostring(e.name or an))end
 if onUpdate then pcall(onUpdate,gotServer)end end end)end
