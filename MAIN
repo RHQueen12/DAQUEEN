@@ -1115,6 +1115,21 @@ p.CanTouch=false
 p.CanQuery=false
 p.Anchored=false
 p.Massless=true pcall(function()p.CustomPhysicalProperties=zeroPhys end)end
+do
+local existWP={}
+for _,j in ipairs(clone:GetDescendants())do
+if j:IsA("Weld")and j.Part0 and j.Part1 and j.Part0~=j.Part1 then
+existWP[j.Part0]=existWP[j.Part0]or{}existWP[j.Part0][j.Part1]=true
+existWP[j.Part1]=existWP[j.Part1]or{}existWP[j.Part1][j.Part0]=true end end
+for _,j in ipairs(clone:GetDescendants())do
+if j:IsA("WeldConstraint")then
+local p0,p1=j.Part0,j.Part1
+if p0 and p1 and p0~=p1 and p0:IsA("BasePart")and p1:IsA("BasePart")and(p0==clone or p0:IsDescendantOf(clone))and(p1==clone or p1:IsDescendantOf(clone))then
+if not(existWP[p0]and existWP[p0][p1])then
+local nw=Instance.new("Weld");nw.Name=j.Name;nw.Part0=p0;nw.Part1=p1;nw.C0=p0.CFrame:ToObjectSpace(p1.CFrame);nw.C1=CFrame.new();nw.Parent=p1
+existWP[p0]=existWP[p0]or{}existWP[p0][p1]=true
+existWP[p1]=existWP[p1]or{}existWP[p1][p0]=true end end
+pcall(function()j:Destroy()end)end end end
 clone.Parent=bakedFolder
 local function weldRigid(part0,part1,weldName)local savedC0=part1:GetAttribute("RH_SavedC0")local relC0 if typeof(savedC0)=="CFrame"and part1:GetAttribute("RH_SavedPart0")==part0.Name then
 relC0=savedC0
@@ -1207,18 +1222,24 @@ weldRigid(root,p,"RH_UnifiedSubWeld")markComponent(p)end end end end if countBas
 pcall(function()clone:Destroy()end)return nil end local hiddenMap={}local armSleeveNames={"LeftUpperArm","LeftLowerArm","Left Arm","RightUpperArm","RightLowerArm","Right Arm"}local handPartNames={"LeftHand","RightHand"}local torsoPartNames={"UpperTorso","LowerTorso","Torso"}local normBakeNm=tostring((itemData and itemData.name)or sourceItem.Name or""):lower():gsub("[^%w]","")local isFullBodyAcc=(cat=="Accessories"and(normBakeNm:find("ghostietransformation")or normBakeNm:find("classicghostcostume")or normBakeNm:find("sewerrat")))local function allowTransparentCopy(ln)if isFullBodyAcc then return ln~="HumanoidRootPart"and standardBodyParts[ln]==true end if cat=="Heels"then for _,x in ipairs(legPartNames)do if x==ln then return true end end elseif cat=="Bodices"then for _,x in ipairs(torsoPartNames)do if x==ln then return true end end;for _,x in ipairs(armSleeveNames)do if x==ln then return true end end;for _,x in ipairs(handPartNames)do if x==ln then return true end end
 elseif cat=="Accessories"then for _,x in ipairs(armSleeveNames)do if x==ln then return true end end;for _,x in ipairs(handPartNames)do if x==ln then return true end end end return false end for _,limb in ipairs(char:GetChildren())do
 if limb:IsA("BasePart")and allowTransparentCopy(limb.Name)then
-if limb.Transparency>=0.95 or limb.LocalTransparencyModifier>=0.95 then hiddenMap[limb.Name]=true end end end if cat=="Tails"or(cat=="Heels"and(sourceItem:FindFirstChild("HideLegs",true)or clone:FindFirstChild("coloredleg",true)or clone:FindFirstChild("LeftUpperLeg",true)or clone:FindFirstChild("RightUpperLeg",true)))then for _,lName in ipairs(legPartNames)do hiddenMap[lName]=true end end if sourceItem:FindFirstChild("HideTorso",true)then
-for _,x in ipairs(torsoPartNames)do hiddenMap[x]=true end else if sourceItem:FindFirstChild("HideUpperTorso",true)or(cat=="Bodices"and sourceItem:FindFirstChild("UpperTorso",true))then
+if limb.Transparency>=0.95 or limb.LocalTransparencyModifier>=0.95 then hiddenMap[limb.Name]=true end end end if cat=="Tails"or(cat=="Heels"and(sourceItem:FindFirstChild("HideLegs",true)or clone:FindFirstChild("coloredleg",true)or clone:FindFirstChild("LeftUpperLeg",true)or clone:FindFirstChild("RightUpperLeg",true)))then for _,lName in ipairs(legPartNames)do hiddenMap[lName]=true end end local function hasVisReplPart(root,pNm)
+for _,d in ipairs(root:GetDescendants())do
+if d:IsA("BasePart")and d.Name==pNm and d.Transparency<0.95 and not HELPER_TRANSPARENT_PARTS[d.Name]and not d:FindFirstChild("AnchorWeld")then return true end end
+return false end
+if sourceItem:FindFirstChild("HideTorso",true)then
+for _,x in ipairs(torsoPartNames)do hiddenMap[x]=true end else if sourceItem:FindFirstChild("HideUpperTorso",true)or(cat=="Bodices"and hasVisReplPart(sourceItem,"UpperTorso"))then
 hiddenMap["UpperTorso"]=true
-hiddenMap["Torso"]=true end if sourceItem:FindFirstChild("HideLowerTorso",true)or(cat=="Bodices"and sourceItem:FindFirstChild("LowerTorso",true))then
-hiddenMap["LowerTorso"]=true end if cat=="Bodices"and sourceItem:FindFirstChild("Torso",true)then
-for _,x in ipairs(torsoPartNames)do hiddenMap[x]=true end end end local armLimbHit={}for _,j in ipairs(clone:GetDescendants())do if j:IsA("Weld")or j:IsA("WeldConstraint")or j:IsA("Motor6D")then local p0,p1=j.Part0,j.Part1 if p0 and p1 then local ln=(p0.Parent==char and p0.Name)or(p1.Parent==char and p1.Name)local mp=(p0.Parent==char)and p1 or p0 if ln and mp and mp:IsA("BasePart")and mp.Transparency<0.98 and not HELPER_TRANSPARENT_PARTS[mp.Name]then armLimbHit[ln]=true end end end end
-for _,p in ipairs(clone:GetDescendants())do if p:IsA("BasePart")and p.Transparency<0.98 and not HELPER_TRANSPARENT_PARTS[p.Name]then local h=p:GetAttribute("RH_LimbHint")or p:GetAttribute("RH_SavedPart0")if h and h~=""then armLimbHit[h]=true end end end
-local hasBothArms=(armLimbHit.LeftUpperArm and armLimbHit.RightUpperArm)or(armLimbHit.LeftLowerArm and armLimbHit.RightLowerArm and(armLimbHit.LeftUpperArm or armLimbHit.RightUpperArm))local hasAnyArm=armLimbHit.LeftUpperArm or armLimbHit.LeftLowerArm or armLimbHit.RightUpperArm or armLimbHit.RightLowerArm local hasBothHands=armLimbHit.LeftHand and armLimbHit.RightHand
-local iLow=tostring((itemData and itemData.name)or sourceItem.Name or""):lower()local isArmItem=iLow:find("sleeve")or iLow:find("arm")or iLow:find("glove")for _,aName in ipairs(armSleeveNames)do
-if sourceItem:FindFirstChild("HideArms",true)or((cat=="Bodices"or cat=="Accessories")and(sourceItem:FindFirstChild(aName,true)or hasBothArms or isArmItem))then hiddenMap[aName]=true end end
+hiddenMap["Torso"]=true end if sourceItem:FindFirstChild("HideLowerTorso",true)or(cat=="Bodices"and hasVisReplPart(sourceItem,"LowerTorso"))then
+hiddenMap["LowerTorso"]=true end if cat=="Bodices"and hasVisReplPart(sourceItem,"Torso")then
+for _,x in ipairs(torsoPartNames)do hiddenMap[x]=true end end end
+local hasHideArmsFlag=(sourceItem:FindFirstChild("HideArms",true)~=nil)
+local hasHideHandsFlag=(sourceItem:FindFirstChild("HideHands",true)~=nil)
+local visArmRepl=(hasVisReplPart(sourceItem,"LeftUpperArm")and hasVisReplPart(sourceItem,"RightUpperArm"))or(hasVisReplPart(sourceItem,"LeftLowerArm")and hasVisReplPart(sourceItem,"RightLowerArm"))
+local visHandRepl=(hasVisReplPart(sourceItem,"LeftHand")and hasVisReplPart(sourceItem,"RightHand"))
+for _,aName in ipairs(armSleeveNames)do
+if hasHideArmsFlag or((cat=="Bodices"or cat=="Accessories")and(hasVisReplPart(sourceItem,aName)or visArmRepl))then hiddenMap[aName]=true end end
 for _,hName in ipairs(handPartNames)do
-if sourceItem:FindFirstChild("HideHands",true)or((cat=="Bodices"or cat=="Accessories")and(sourceItem:FindFirstChild(hName,true)or isArmItem or(hasBothHands and hasAnyArm)))then hiddenMap[hName]=true end end if cat=="Tails"or sourceItem:FindFirstChild("HideLegs",true)then
+if hasHideHandsFlag or((cat=="Bodices"or cat=="Accessories")and(hasVisReplPart(sourceItem,hName)or visHandRepl))then hiddenMap[hName]=true end end if cat=="Tails"or sourceItem:FindFirstChild("HideLegs",true)then
 for _,lName in ipairs(legPartNames)do hiddenMap[lName]=true end end
 RHRigColor.formatModel(clone,nil)RHRigColor.applySkinToModel(clone,char)local hum=char:FindFirstChildOfClass("Humanoid")local existingHH=clone:GetAttribute("RH_TargetHipHeight")local targetHH=(cat=="Heels"or cat=="Tails")and(type(existingHH)=="number"and existingHH or nil)or nil if not targetHH and(cat=="Heels"or cat=="Tails")then
 local hhObj=clone:FindFirstChild("HipHeight",true)or sourceItem:FindFirstChild("HipHeight",true)local hhAttr=clone:GetAttribute("HipHeight")or sourceItem:GetAttribute("HipHeight")if hhObj and(hhObj:IsA("NumberValue")or hhObj:IsA("IntValue"))and hhObj.Value>0.5 then
@@ -2861,22 +2882,35 @@ if not isPreviewOnly then if RHRigColor.playNativeSound then pcall(RHRigColor.pl
 hideTryOnOverlays()releasePlayerMovement()if isPreviewOnly then
 if baked then activePreviewItem=item;if updateInspBtnRef then updateInspBtnRef()end task.defer(function()openItemColorAndToggles(item)end)end else updateTabCounts()if refreshGridRef then refreshGridRef()end if baked then task.defer(function()openItemColorAndToggles(item)end)end end end)return"OK"end local function tryDirectClientModelFallback(item,itemName,itemCat,previewOnly)local char=lp.Character
 if not char then return nil end
-local function extractBodyModel(mdl)if typeof(mdl)~="Instance"then return nil end
-local g=mdl:FindFirstChild("Girl")or mdl:FindFirstChild("Woman")or mdl:FindFirstChild("Boy")or mdl:FindFirstChild("Default")
-if g and countBaseParts(g)>0 then return g end
+local hrp=char:FindFirstChild("HumanoidRootPart")or char:FindFirstChild("LowerTorso")or char:FindFirstChild("UpperTorso")
+if not hrp then return nil end
+local bodyType="Woman"
+pcall(function()
+local ut=char:FindFirstChild("UpperTorso")
+if ut and ut:IsA("MeshPart")then
+local btMod=ReplicatedStorage:FindFirstChild("BodyTypes")
+local btTbl=(btMod and btMod:IsA("ModuleScript")and require(btMod))or{Boy="8650495328",Girl="2509968186",Woman="8649722373",Man="2497565331"}
+for btNm,mSub in pairs(btTbl)do
+if type(mSub)=="string"and mSub~=""and ut.MeshId:find(mSub,1,true)then bodyType=btNm break end end end end)
+local function extractBodyModel(mdl,defVar)if typeof(mdl)~="Instance"then return nil end
+local prefOrder={bodyType}
+if type(defVar)=="string"and defVar~=""and defVar~=bodyType then table.insert(prefOrder,defVar)end
+for _,fbV in ipairs({"Woman","Girl","Default","Boy","Man"})do if fbV~=bodyType and fbV~=defVar then table.insert(prefOrder,fbV)end end
+for _,vn in ipairs(prefOrder)do local sub=mdl:FindFirstChild(vn)if sub and countBaseParts(sub)>0 then return sub end end
 if countBaseParts(mdl)>0 then return mdl end
 for _,ch in ipairs(mdl:GetChildren())do if countBaseParts(ch)>0 then return ch end end return nil end
-local function pickFromTable(tbl)if type(tbl)~="table"then return nil end
+local function pickFromTable(tbl,defVar)if type(tbl)~="table"then return nil end
 for _,prefK in ipairs({1,"1","Default","default","Main","main",2,"2"})do
-if tbl[prefK]~=nil then local ex=extractBodyModel(tbl[prefK])if ex then return ex end end end
+if tbl[prefK]~=nil then local ex=extractBodyModel(tbl[prefK],defVar)if ex then return ex end end end
 local bestNum,bestM=math.huge,nil
-for k,m in pairs(tbl)do local kn=tonumber(k)if kn and kn<bestNum then local ex=extractBodyModel(m)if ex then bestNum=kn;bestM=ex end end end
+for k,m in pairs(tbl)do local kn=tonumber(k)if kn and kn<bestNum then local ex=extractBodyModel(m,defVar)if ex then bestNum=kn;bestM=ex end end end
 if bestM then return bestM end
-for _,m in pairs(tbl)do local ex=extractBodyModel(m)if ex then return ex end end return nil end
-local function pullFromRes(res)if type(res)~="table"then return extractBodyModel(res)end
-local ex=pickFromTable(res.ItemModels)if ex then return ex end
-ex=pickFromTable(res.Models)if ex then return ex end
-for _,fNm in ipairs({"Model","Asset","ItemModel","Mesh","Prefab"})do if res[fNm]~=nil then local e2=extractBodyModel(res[fNm])if e2 then return e2 end end end
+for _,m in pairs(tbl)do local ex=extractBodyModel(m,defVar)if ex then return ex end end return nil end
+local function pullFromRes(res)if type(res)~="table"then return extractBodyModel(res,nil)end
+local dv=type(res.DefaultVariant)=="string"and res.DefaultVariant or nil
+local ex=pickFromTable(res.ItemModels,dv)if ex then return ex end
+ex=pickFromTable(res.Models,dv)if ex then return ex end
+for _,fNm in ipairs({"Model","Asset","ItemModel","Mesh","Prefab"})do if res[fNm]~=nil then local e2=extractBodyModel(res[fNm],dv)if e2 then return e2 end end end
 return nil end
 local qNames={}local qSeen={}
 for _,qn in ipairs({itemName,item.name})do if type(qn)=="string"and qn~=""and not qSeen[qn]then qSeen[qn]=true;table.insert(qNames,qn)end end
@@ -2899,88 +2933,191 @@ if pickedSrc then break end end if pickedSrc then break end end end end
 if not pickedSrc then return nil end
 local okCl,raw=pcall(function()pickedSrc.Archivable=true for _,d in ipairs(pickedSrc:GetDescendants())do d.Archivable=true end return pickedSrc:Clone()end)
 if not(okCl and raw)then return nil end
-local allRawParts={}local rAdj={}
+if raw:IsA("Tool")then local m=Instance.new("Model");m.Name=raw.Name for _,ch in ipairs(raw:GetChildren())do if not ch:IsA("LuaSourceContainer")then ch.Parent=m end end raw:Destroy();raw=m end
+if raw:IsA("BasePart")then local m=Instance.new("Model");m.Name=raw.Name;raw.Parent=m;m.PrimaryPart=raw;raw=m end
 for _,d in ipairs(raw:GetDescendants())do
-if d:IsA("BasePart")then
-table.insert(allRawParts,d)
-if HELPER_TRANSPARENT_PARTS[d.Name]then d.Transparency=1 end
-elseif d:IsA("JointInstance")or d:IsA("WeldConstraint")then
-local p0,p1=d.Part0,d.Part1
-if p0 and p1 and p0:IsA("BasePart")and p1:IsA("BasePart")and(p0==raw or p0:IsDescendantOf(raw))and(p1==raw or p1:IsDescendantOf(raw))then
-rAdj[p0]=rAdj[p0]or{}rAdj[p1]=rAdj[p1]or{}table.insert(rAdj[p0],p1)table.insert(rAdj[p1],p0)end end end
-if raw:IsA("BasePart")then table.insert(allRawParts,raw)end
-local anchors={}local anchorByPart={}
-local function resolveAnchorLimb(mp)
-local cl=resolveCharLimb(char,mp.Name)
-if not cl and mp.Parent and mp.Parent~=raw then cl=resolveCharLimb(char,mp.Parent.Name)end
+if d.Name=="VPFCam"or d:IsA("Camera")then pcall(function()d:Destroy()end)end end
+local cat=itemCat or"Accessories"
+local slotKey=nil
+if cat=="Heels"or cat=="Tails"or cat=="Skirts"or cat=="Bodices"or cat=="Wings"then
+slotKey=(cat=="Tails")and"Heels"or cat
+elseif cat=="Halos"then
+local cleanH=tostring(item.name or itemName or raw.Name):gsub("%s*%b()%s*",""):gsub("[^%w]","")
+slotKey="Halo_"..(cleanH~=""and cleanH or tostring(tick()):gsub("%.",""))
+else
+local cleanA=tostring(item.name or itemName or raw.Name):gsub("%s*%b()%s*",""):gsub("[^%w]","")
+slotKey="Acc_"..(cleanA~=""and cleanA or tostring(tick()):gsub("%.",""))end
+local targetFolder=previewOnly and getPreviewFolder(true)or getBakedFolder(true)
+local oldM=targetFolder:FindFirstChild(slotKey)if oldM then pcall(function()oldM:Destroy()end)end
+local fxSlotKey=(previewOnly and"Preview_"or"")..slotKey
+if RHRigColor.clearSlotConns then RHRigColor.clearSlotConns(fxSlotKey)end
+if activeHaloBobConns and activeHaloBobConns[fxSlotKey]then pcall(function()activeHaloBobConns[fxSlotKey]:Disconnect()end)activeHaloBobConns[fxSlotKey]=nil end
+local imgToStore=(item.img and item.img~="")and item.img or(findItemImage and findItemImage(item.name or itemName,cat)or"")
+raw.Name=slotKey
+if previewOnly then raw:SetAttribute("RH_PreviewItem",true)else raw:SetAttribute("RH_BakedLayer",true)end
+raw:SetAttribute("RH_Category",cat)raw:SetAttribute("RH_SlotKey",slotKey)raw:SetAttribute("RH_ItemName",item.name or itemName or raw.Name)raw:SetAttribute("RH_AssetName",itemName or item.name or raw.Name)raw:SetAttribute("RH_Image",imgToStore)raw:SetAttribute("RH_Price",item.price or"Remote")
+if item.fromRemote then raw:SetAttribute("RH_FromRemote",true)end
+local scriptHints=""local anchorWelds={}local allParts={}
+local zeroPhys=PhysicalProperties.new(0.01,0,0,0,0)
+for _,d in ipairs(raw:GetDescendants())do
+if d:IsA("Script")or d:IsA("LocalScript")then
+scriptHints=scriptHints.." "..d.Name:lower()
+for _,sc in ipairs(d:GetChildren())do if sc:IsA("JointInstance")or sc:IsA("WeldConstraint")then sc.Parent=sc.Part1 or sc.Part0 or raw end end
+pcall(function()d:Destroy()end)
+elseif d:IsA("BodyMover")or d:IsA("Humanoid")or d:IsA("Seat")or d:IsA("VehicleSeat")or d:IsA("AlignPosition")or d:IsA("AlignOrientation")or d:IsA("LinearVelocity")or d:IsA("AngularVelocity")or d:IsA("VectorForce")then
+pcall(function()d:Destroy()end)
+elseif d:IsA("BasePart")then
+d.Anchored=false;d.CanCollide=false;d.CanTouch=false;d.CanQuery=false;d.Massless=true;pcall(function()d.CustomPhysicalProperties=zeroPhys end)
+if HELPER_TRANSPARENT_PARTS[d.Name]or(cat=="Halos"and(d.Name=="coloredleg"or d.Name:lower():find("dummy")or d.Name:lower():find("headmesh")))then
+d.Transparency=1
+elseif standardBodyParts[d.Name]and(d:FindFirstChild("AnchorWeld")or d.Transparency>=0.95)then
+d.Transparency=1 end
+if d:GetAttribute("RH_OrigTransparency")==nil then d:SetAttribute("RH_OrigTransparency",d.Transparency)end
+table.insert(allParts,d)
+elseif(d:IsA("Weld")or d:IsA("WeldConstraint"))and d.Name=="AnchorWeld"then
+table.insert(anchorWelds,d)
+elseif d:IsA("WeldConstraint")and(not d.Part0 or not d.Part1)then
+pcall(function()d:Destroy()end)end end
+if#allParts==0 then pcall(function()raw:Destroy()end)return nil end
+if scriptHints~=""then raw:SetAttribute("RH_ScriptHints",scriptHints)end
+local origCF={}for _,p in ipairs(allParts)do origCF[p]=p.CFrame end
+local function makeWeld(p0,p1,wName)local w=Instance.new("Weld")w.Name=wName or"RH_RigidWeld"w.Part0=p0;w.Part1=p1;w.C0=p0.CFrame:ToObjectSpace(p1.CFrame);w.C1=CFrame.new();w.Parent=p1 return w end
+local function convertInternalWeldConstraintsToWelds()
+local existWP={}
+for _,j in ipairs(raw:GetDescendants())do
+if j:IsA("Weld")and j.Part0 and j.Part1 and j.Part0~=j.Part1 then
+existWP[j.Part0]=existWP[j.Part0]or{}existWP[j.Part0][j.Part1]=true
+existWP[j.Part1]=existWP[j.Part1]or{}existWP[j.Part1][j.Part0]=true end end
+for _,j in ipairs(raw:GetDescendants())do
+if j:IsA("WeldConstraint")and j.Name~="AnchorWeld"then
+local p0,p1=j.Part0,j.Part1
+if p0 and p1 and p0~=p1 and p0:IsA("BasePart")and p1:IsA("BasePart")and p0:IsDescendantOf(raw)and p1:IsDescendantOf(raw)then
+if not(existWP[p0]and existWP[p0][p1])then
+makeWeld(p0,p1,j.Name)
+existWP[p0]=existWP[p0]or{}existWP[p0][p1]=true
+existWP[p1]=existWP[p1]or{}existWP[p1][p0]=true end end
+pcall(function()j:Destroy()end)end end end
+if cat=="Halos"then
+local hasDed={}
+for _,j in ipairs(raw:GetDescendants())do
+if(j:IsA("Weld")or j:IsA("Motor")or j:IsA("WeldConstraint"))and j.Name~="AccessoryPartWeld"and j.Name~="AnchorWeld"then
+if j.Part0 and j.Part1 and j.Part0~=j.Part1 and j.Part0:IsDescendantOf(raw)and j.Part1:IsDescendantOf(raw)then hasDed[j.Part0]=true;hasDed[j.Part1]=true end end end
+for _,j in ipairs(raw:GetDescendants())do
+if j:IsA("WeldConstraint")and j.Name=="AccessoryPartWeld"then
+if(j.Part0 and hasDed[j.Part0])or(j.Part1 and hasDed[j.Part1])then pcall(function()j:Destroy()end)end end end end
+local function resolveAnchorLimb(mPart)
+local cl=nil
+if mPart.Parent and mPart.Parent.Name=="Chest"and mPart.Name=="Middle"then cl=resolveCharLimb(char,"UpperTorso")or char:FindFirstChild("Torso")
+elseif cat=="Skirts"and mPart.Name=="Middle"then cl=resolveCharLimb(char,"LowerTorso")or char:FindFirstChild("Torso")
+else cl=resolveCharLimb(char,mPart.Name)end
+if not cl and mPart.Parent and mPart.Parent~=raw then cl=resolveCharLimb(char,mPart.Parent.Name)end
 if not cl then
-if itemCat=="Halos"then cl=char:FindFirstChild("Head")
-elseif itemCat=="Skirts"then cl=char:FindFirstChild("LowerTorso")or char:FindFirstChild("Torso")
-else cl=char:FindFirstChild("UpperTorso")or char:FindFirstChild("Torso")or char:FindFirstChild("Head")end end
-return cl or char:FindFirstChild("HumanoidRootPart")end
-for _,d in ipairs(raw:GetDescendants())do
-if(d:IsA("Weld")or d:IsA("WeldConstraint"))and d.Name=="AnchorWeld"then
-local mp=(d.Part1 and d.Part1:IsA("BasePart")and d.Part1)or(d.Part0 and d.Part0:IsA("BasePart")and d.Part0)or d.Parent
-if mp and mp:IsA("BasePart")and not anchorByPart[mp]then
-local cl=resolveAnchorLimb(mp)
-if cl then
-local rel=CFrame.new()
-if d:IsA("Weld")then rel=(d.Part0==mp and d.Part1~=mp)and(d.C1*d.C0:Inverse())or(d.C0*d.C1:Inverse())end
-local tCF=cl.CFrame*rel
-local aRec={mp=mp,cl=cl,targetCF=tCF,delta=tCF*mp.CFrame:Inverse(),origPos=mp.Position}
-anchorByPart[mp]=aRec;table.insert(anchors,aRec)
-mp:SetAttribute("RH_LimbHint",cl.Name)end end end end
+if cat=="Skirts"or cat=="Heels"or cat=="Tails"then cl=resolveCharLimb(char,"LowerTorso")or char:FindFirstChild("Torso")
+elseif cat=="Bodices"or cat=="Wings"then cl=resolveCharLimb(char,"UpperTorso")or char:FindFirstChild("Torso")
+elseif cat=="Halos"then cl=char:FindFirstChild("Head")
+else cl=char:FindFirstChild("UpperTorso")or char:FindFirstChild("Head")end end
+return cl or hrp end
+local anchors={}local isAnchorPart={}
+for _,aw in ipairs(anchorWelds)do
+local mPart=(aw.Part1 and aw.Part1:IsA("BasePart")and aw.Part1)or(aw.Part0 and aw.Part0:IsA("BasePart")and aw.Part0)or(aw.Parent and aw.Parent:IsA("BasePart")and aw.Parent)
+if mPart and not isAnchorPart[mPart]then
+local cLimb=resolveAnchorLimb(mPart)
+if cLimb then isAnchorPart[mPart]=true;table.insert(anchors,{aw=aw,mPart=mPart,cLimb=cLimb,parts={}})end end end
 if#anchors==0 then
-for _,p in ipairs(allRawParts)do
-if standardBodyParts[p.Name]and p.Name~="HumanoidRootPart"and not anchorByPart[p]then
-local cl=resolveCharLimb(char,p.Name)
-if cl then
-local aRec={mp=p,cl=cl,targetCF=cl.CFrame,delta=cl.CFrame*p.CFrame:Inverse(),origPos=p.Position}
-anchorByPart[p]=aRec;table.insert(anchors,aRec)
-p:SetAttribute("RH_LimbHint",cl.Name)end end end end
+local limbOrder=(cat=="Heels"or cat=="Tails")and{"LowerTorso","LeftUpperLeg","LeftLowerLeg","LeftFoot","RightUpperLeg","RightLowerLeg","RightFoot"}or{"Head","UpperTorso","LowerTorso","LeftUpperArm","LeftLowerArm","LeftHand","RightUpperArm","RightLowerArm","RightHand","LeftUpperLeg","LeftLowerLeg","LeftFoot","RightUpperLeg","RightLowerLeg","RightFoot"}
+for _,lName in ipairs(limbOrder)do
+local sub=raw:FindFirstChild(lName,true)local cLimb=resolveCharLimb(char,lName)
+if sub and cLimb then
+local mPart=(sub:IsA("BasePart")and sub)or(sub:IsA("Model")and(sub:FindFirstChild(lName)or sub.PrimaryPart or sub:FindFirstChildWhichIsA("BasePart",true)))
+if mPart and mPart:IsA("BasePart")and not isAnchorPart[mPart]then
+isAnchorPart[mPart]=true;table.insert(anchors,{aw=nil,mPart=mPart,cLimb=cLimb,parts={}})end end end end
 if#anchors==0 then
 local charAtts={}
 for _,lb in ipairs(char:GetChildren())do if lb:IsA("BasePart")and standardBodyParts[lb.Name]then
 for _,at in ipairs(lb:GetChildren())do if at:IsA("Attachment")and not charAtts[at.Name]then charAtts[at.Name]={att=at,limb=lb}end end end end
 for _,d in ipairs(raw:GetDescendants())do
-if d:IsA("Attachment")and d.Parent and d.Parent:IsA("BasePart")and charAtts[d.Name]and not anchorByPart[d.Parent]then
+if d:IsA("Attachment")and d.Parent and d.Parent:IsA("BasePart")and charAtts[d.Name]and not isAnchorPart[d.Parent]then
 local hit=charAtts[d.Name]
-local tCF=hit.att.WorldCFrame*d.CFrame:Inverse()
-local aRec={mp=d.Parent,cl=hit.limb,targetCF=tCF,delta=tCF*d.Parent.CFrame:Inverse(),origPos=d.Parent.Position}
-anchorByPart[d.Parent]=aRec;table.insert(anchors,aRec)
-d.Parent:SetAttribute("RH_LimbHint",hit.limb.Name)break end end end
-if#anchors==1 then
-local d0=anchors[1].delta
-for _,bp in ipairs(allRawParts)do bp.CFrame=d0*bp.CFrame end
-elseif#anchors>1 then
-local moved={}
-local limbCountByParent={}
-for _,a in ipairs(anchors)do local par=a.mp.Parent if par and par~=raw then limbCountByParent[par]=(limbCountByParent[par]or 0)+1 end end
-for _,a in ipairs(anchors)do
-local par=a.mp.Parent
-if par and par~=raw and(par:IsA("Model")or par:IsA("Folder"))and limbCountByParent[par]==1 then
-for _,bp in ipairs(par:GetDescendants())do if bp:IsA("BasePart")and not moved[bp]then bp.CFrame=a.delta*bp.CFrame;moved[bp]=true end end end end
-for _,a in ipairs(anchors)do
-local q={a.mp}local seenQ={[a.mp]=true}local h=1
-while h<=#q do local cur=q[h];h=h+1
-if not moved[cur]then cur.CFrame=a.delta*cur.CFrame;moved[cur]=true end
-for _,nb in ipairs(rAdj[cur]or{})do if not seenQ[nb]and not(anchorByPart[nb]and anchorByPart[nb]~=a)then seenQ[nb]=true;table.insert(q,nb)end end end end
-for _,bp in ipairs(allRawParts)do if not moved[bp]then
-local bestA,bestD=anchors[1],math.huge
-for _,a in ipairs(anchors)do local dist=(bp.Position-a.origPos).Magnitude if dist<bestD then bestD=dist;bestA=a end end
-bp.CFrame=bestA.delta*bp.CFrame;bp:SetAttribute("RH_LimbHint",bestA.cl.Name);moved[bp]=true end end
-elseif#allRawParts>0 then
-local defLimb=(itemCat=="Halos"and char:FindFirstChild("Head"))or(itemCat=="Skirts"and(char:FindFirstChild("LowerTorso")or char:FindFirstChild("Torso")))or(itemCat=="Wings"and(char:FindFirstChild("UpperTorso")or char:FindFirstChild("Torso")))or char:FindFirstChild("UpperTorso")or char:FindFirstChild("Torso")or char:FindFirstChild("HumanoidRootPart")
-local refP=(raw:IsA("Model")and raw.PrimaryPart)or raw:FindFirstChild("Middle",true)or raw:FindFirstChild("Center",true)or raw:FindFirstChild("Handle",true)or allRawParts[1]
-if defLimb and refP then
-local off=(itemCat=="Halos"and CFrame.new(0,1.25,0))or(itemCat=="Wings"and CFrame.new(0,0.15,defLimb.Size.Z*0.5+0.25))or CFrame.new()
-local refCF=refP.CFrame
-if raw:IsA("Model")and not raw.PrimaryPart and not raw:FindFirstChild("Middle",true)and not raw:FindFirstChild("Center",true)and not raw:FindFirstChild("Handle",true)then
-local okB,bCF=pcall(function()return raw:GetBoundingBox()end)if okB and typeof(bCF)=="CFrame"then refCF=bCF end end
-local delta=(defLimb.CFrame*off)*refCF:Inverse()
-for _,bp in ipairs(allRawParts)do bp.CFrame=delta*bp.CFrame end
-refP:SetAttribute("RH_LimbHint",defLimb.Name)end end
-local baked=bakeItemToAvatar(raw,itemCat,nil,item,previewOnly)pcall(function()raw:Destroy()end)return baked end local equipQueue={}local isEquipWorkerRunning=false local function executeSingleEquip(item)local char=lp.Character
+isAnchorPart[d.Parent]=true
+table.insert(anchors,{aw=nil,mPart=d.Parent,cLimb=hit.limb,extraRel=hit.att.CFrame*d.CFrame:Inverse(),parts={}})break end end end
+if#anchors==0 then
+local mPart=(raw:IsA("Model")and raw.PrimaryPart)or raw:FindFirstChild("Middle",true)or raw:FindFirstChild("Center",true)or raw:FindFirstChild("Handle",true)or allParts[1]
+local cLimb=resolveAnchorLimb(mPart)
+local exRel=(cat=="Halos"and CFrame.new(0,1.25,0))or(cat=="Wings"and CFrame.new(0,0.15,cLimb.Size.Z*0.5+0.25))or CFrame.new()
+isAnchorPart[mPart]=true;table.insert(anchors,{aw=nil,mPart=mPart,cLimb=cLimb,extraRel=exRel,parts={}})end
+local adj={}
+for _,j in ipairs(raw:GetDescendants())do
+if(j:IsA("JointInstance")or j:IsA("WeldConstraint"))and j.Name~="AnchorWeld"and j.Part0 and j.Part1 and j.Part0~=j.Part1 then
+local a,b=j.Part0,j.Part1
+if a:IsA("BasePart")and b:IsA("BasePart")and a:IsDescendantOf(raw)and b:IsDescendantOf(raw)and not(isAnchorPart[a]and isAnchorPart[b])then
+adj[a]=adj[a]or{}adj[b]=adj[b]or{}table.insert(adj[a],b);table.insert(adj[b],a)end end end
+local assignedAnchor={}
+for _,aInfo in ipairs(anchors)do
+local q={aInfo.mPart}assignedAnchor[aInfo.mPart]=aInfo;table.insert(aInfo.parts,aInfo.mPart)
+local h=1 while h<=#q do local cur=q[h];h=h+1
+for _,nb in ipairs(adj[cur]or{})do if not assignedAnchor[nb]and not isAnchorPart[nb]then assignedAnchor[nb]=aInfo;table.insert(aInfo.parts,nb);table.insert(q,nb)end end end end
+local orphanTargets={}local primaryAnchor=anchors[1]
+if primaryAnchor then
+for _,p in ipairs(allParts)do if not assignedAnchor[p]then
+local bestA=nil
+for _,aInfo in ipairs(anchors)do local ap=aInfo.mPart and aInfo.mPart.Parent if ap and ap~=raw and p:IsDescendantOf(ap)then bestA=aInfo break end end
+if not bestA then bestA=primaryAnchor local bestD=math.huge
+for _,aInfo in ipairs(anchors)do local dist=(origCF[p].Position-origCF[aInfo.mPart].Position).Magnitude if dist<bestD then bestD=dist;bestA=aInfo end end end
+assignedAnchor[p]=bestA;table.insert(bestA.parts,p);orphanTargets[p]=bestA.mPart end end end
+for _,aInfo in ipairs(anchors)do
+local mPart,cLimb,aw=aInfo.mPart,aInfo.cLimb,aInfo.aw
+local mOrig=origCF[mPart]
+local relA=aInfo.extraRel or CFrame.new()
+if aw and aw:IsA("Weld")then relA=(aw.Part0==mPart and aw.Part1~=mPart)and(aw.C1*aw.C0:Inverse())or(aw.C0*aw.C1:Inverse())end
+aInfo.relA=relA
+local targetMCF=cLimb.CFrame*relA
+for _,p in ipairs(aInfo.parts)do p.CFrame=targetMCF*mOrig:ToObjectSpace(origCF[p])end end
+convertInternalWeldConstraintsToWelds()
+for _,j in ipairs(raw:GetDescendants())do
+if(j:IsA("JointInstance")or j:IsA("WeldConstraint"))and j.Name~="AnchorWeld"then
+local p0ok=j.Part0 and j.Part0:IsDescendantOf(raw)
+local p1ok=j.Part1 and j.Part1:IsDescendantOf(raw)
+if not(p0ok and p1ok)then pcall(function()j:Destroy()end)end end end
+for p,attachRoot in pairs(orphanTargets)do makeWeld(attachRoot,p,"RH_OrphanRescueWeld")end
+local headWelds={}
+for _,aInfo in ipairs(anchors)do
+local mPart,cLimb,aw=aInfo.mPart,aInfo.cLimb,aInfo.aw
+if aw and aw:IsA("Weld")then
+if aw.Part0==mPart and aw.Part1~=mPart then aw.C0=aInfo.relA;aw.C1=CFrame.new()end
+aw.Part0=cLimb;aw.Part1=mPart
+else
+if aw then pcall(function()aw:Destroy()end)end
+aw=makeWeld(cLimb,mPart,"AnchorWeld");aw.C0=aInfo.relA;aw.C1=CFrame.new()end
+aw:SetAttribute("RH_SavedPart0",cLimb.Name)aw:SetAttribute("RH_SavedC0",aw.C0)
+if cat=="Halos"and(cLimb.Name=="Head"or mPart.Name=="Head"or mPart.Name=="Middle")then table.insert(headWelds,{w=aw,baseC0=aw.C0})end end
+RHRigColor.formatModel(raw,nil)RHRigColor.applySkinToModel(raw,char)
+local hiddenMap={}
+if raw:FindFirstChild("HideLegs",true)or cat=="Tails"then for _,lName in ipairs(legPartNames)do hiddenMap[lName]=true end end
+if raw:FindFirstChild("HideTorso",true)then hiddenMap["UpperTorso"]=true;hiddenMap["LowerTorso"]=true;hiddenMap["Torso"]=true
+else if raw:FindFirstChild("HideUpperTorso",true)then hiddenMap["UpperTorso"]=true;hiddenMap["Torso"]=true end if raw:FindFirstChild("HideLowerTorso",true)then hiddenMap["LowerTorso"]=true end end
+if raw:FindFirstChild("HideArms",true)then for _,aN in ipairs({"LeftUpperArm","LeftLowerArm","Left Arm","RightUpperArm","RightLowerArm","Right Arm"})do hiddenMap[aN]=true end end
+if raw:FindFirstChild("HideHands",true)then hiddenMap["LeftHand"]=true;hiddenMap["RightHand"]=true end
+local hideKey=(previewOnly and"Preview_"or"")..slotKey
+if next(hiddenMap)~=nil then hiddenBodyPartsBySlot[hideKey]=hiddenMap else hiddenBodyPartsBySlot[hideKey]=nil end
+raw.Parent=targetFolder
+if cat=="Heels"or cat=="Tails"then
+RHRigColor.snapshotOrigHipHeight(char)
+local hhObj=raw:FindFirstChild("HipHeight",true)
+local targetHH=(hhObj and(hhObj:IsA("NumberValue")or hhObj:IsA("IntValue"))and hhObj.Value>0.5)and hhObj.Value or computeHeelNeededHH(raw,char)
+if targetHH and targetHH>(RHRigColor.origHipHeight or 2.0)+0.15 then raw:SetAttribute("RH_TargetHipHeight",targetHH)end end
+enforceHiddenBodyParts()
+if RHRigColor.applySmartBoneAndTags then pcall(RHRigColor.applySmartBoneAndTags,raw,nil)end
+if RHRigColor.applyClientEffects then pcall(RHRigColor.applyClientEffects,raw,fxSlotKey,item.name or itemName,scriptHints)end
+if cat=="Halos"and#headWelds>0 then
+local t0=tick()local cH=nil
+cH=RunService.RenderStepped:Connect(function()if not raw.Parent or not lp.Character then if cH then cH:Disconnect()end if activeHaloBobConns[fxSlotKey]==cH then activeHaloBobConns[fxSlotKey]=nil end return end
+local dy=math.sin((tick()-t0)*1.75)*0.16
+for _,hw in ipairs(headWelds)do if hw.w and hw.w.Parent then hw.w.C0=CFrame.new(0,dy,0)*hw.baseC0 end end end)
+activeHaloBobConns[fxSlotKey]=cH end
+if not previewOnly then
+if RHRigColor.playNativeSound then pcall(RHRigColor.playNativeSound,"equip",raw)end
+bakedLayersBackup[slotKey]=deepClone(raw)end
+return raw end local equipQueue={}local isEquipWorkerRunning=false local function executeSingleEquip(item)local char=lp.Character
 if not char then return end
 clearPreviewStage()if hideCustomToggleBarRef then hideCustomToggleBarRef()end local itemName=item.assetName or item.name
 local itemCat=item.cat
@@ -3080,7 +3217,7 @@ pcall(function()local cg=pg:FindFirstChild("ColorsGui")local co=cg and cg:FindFi
 local ptf=findPtf()if ptf then ptf.Visible=false;ptfVisConn=ptf:GetPropertyChangedSignal("Visible"):Connect(function()if ptf.Visible then coOpenedByGame=true end end)end end)
 UI.prePreviewAnimIds=RHRigColor.snapshotPrePreviewAnims and RHRigColor.snapshotPrePreviewAnims(char)or{}
 local fireTick=tick()local primaryFire=(itemCat=="Halos"and customMeta and customMeta.model)and customMeta.model or itemName if previewItemRemote then
-pcall(function()previewItemRemote:FireServer(primaryFire)end)end local targetInst=nil local retry1,retry2=false,false local tStart=tick()local maxW=(itemCat=="Halos"and customMeta)and 2.4 or 3.2 while(tick()- tStart)<maxW do
+pcall(function()previewItemRemote:FireServer(primaryFire)end)end local targetInst=nil local retry1,retry2=false,false local tStart=tick()local maxW=(item.cantTryOn and 1.5)or((itemCat=="Halos"and customMeta)and 2.4 or 3.2)while(tick()- tStart)<maxW do
 task.wait(0.08)local elapsed=tick()- tStart
 local serverConfirmed=(serverPreviewTick>=fireTick)if elapsed>=0.65 and not retry1 and not serverConfirmed and#spawnedList==0 then
 retry1=true if itemCat=="Tails"or item.rhCat=="Mermaid"then pcall(function()local net=ReplicatedStorage:FindFirstChild("Network")local g=net and net:FindFirstChild("Functions")and net.Functions:FindFirstChild("Gui")local mf=g and(g:FindFirstChild("Mermaid")or g:FindFirstChild("Tails"))local tf=mf and mf:FindFirstChild("TryOn")if tf and tf:IsA("RemoteFunction")then local m=tf:InvokeServer(itemName)if(typeof(m)~="Instance"or countBaseParts(m)==0)and item.name~=itemName then m=tf:InvokeServer(item.name)end if typeof(m)=="Instance"and countBaseParts(m)>0 then if m.Parent then table.insert(spawnedList,m)else directMermaidInst=m end end end end)end
@@ -3091,7 +3228,7 @@ retry2=true if previewItemRemote then pcall(function()previewItemRemote:FireServ
 for _,spCh in ipairs(spawnedList)do if spCh and spCh.Parent and countBaseParts(spCh)>0 then targetInst=spCh break end end
 if targetInst then break end
 if directMermaidInst then break end
-if itemCat=="Heels"or itemCat=="Tails"or(serverConfirmed and elapsed>=0.9)then local hb=snapshotLiveHeelsFromChar(char)if hb then hb:Destroy();if itemCat~="Heels"and itemCat~="Tails"then itemCat="Heels";item.realCat="Heels"end targetInst=char;break end end local fInst=findSpecificItemOnAvatar(itemName,itemCat,previewBeforeSet)if fInst then
+if itemCat=="Heels"or itemCat=="Tails"then local hb=snapshotLiveHeelsFromChar(char)if hb then hb:Destroy();targetInst=char;break end end local fInst=findSpecificItemOnAvatar(itemName,itemCat,previewBeforeSet)if fInst then
 targetInst=fInst
 break
 end end for _,c in ipairs(childConns)do pcall(function()c:Disconnect()end)end
@@ -4340,6 +4477,7 @@ local rfRescanS=mk("TextButton",{Size=UDim2.new(0,48,0,13),Position=UDim2.new(1,
 local rfOpenBtn=mk("TextButton",{Size=UDim2.new(1,-12,0,18),Position=UDim2.new(0,6,0,19),BackgroundColor3=C.tabActive,Text="SCAN REMOTES FOR ITEMS & HIDDEN",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=7.1,BorderSizePixel=0,AutoButtonColor=false,ZIndex=15},rfRow)corner(3,rfOpenBtn)
 UI._remScan=UI._remScan or{items={},byKey={},iconCache={},scanning=false,scanned=false,scanStartTick=0,counts={total=0,hidden=0,newCount=0}}
 UI.addedCatalog=UI.addedCatalog or{}
+UI._fe=UI._fe or{queue={},byKey={},activeKey="",activeName="",liveOk=false,cycling=false,cycleSec=3.0,cycleIdx=0,cycleGen=0,wingActive="",statusTxt="FE: OFF (tap FE on any items)"}
 local function normIconVal(ic)
 if type(ic)=="number"and ic>0 then return"rbxassetid://"..tostring(math.floor(ic))end
 if type(ic)=="string"then local s=ic:gsub("^%s+",""):gsub("%s+$","")if s:match("^%d+$")then return"rbxassetid://"..s end return s end
@@ -4506,9 +4644,62 @@ for _,e in ipairs(list)do if e.isHidden then hc=hc+1 end if e.isNew then nc=nc+1
 UI._remScan.items=list;UI._remScan.byKey=byKey;UI._remScan.counts={total=#list,hidden=hc,newCount=nc}
 UI._remScan.scanning=false;UI._remScan.scanned=true
 if onDone then pcall(onDone)end end)end
+local function feQueueIndex(k)
+for idx,qIt in ipairs(UI._fe.queue)do if normK(qIt.assetName or qIt.name)==k then return idx end end return nil end
+local function firePublicFE(e,onUpdate)
+if not e then return end
+local an=e.assetName or e.name
+local k=normK(an)
+UI._fe.activeKey=k;UI._fe.activeName=e.name or an
+if not feQueueIndex(k)then table.insert(UI._fe.queue,{name=e.name or an,assetName=an,cat=e.cat,rhCat=e.rhCat});UI._fe.byKey[k]=true end
+activePreviewItem=nil
+disableFreezeOnlyConnections();hideTryOnOverlays();releasePlayerMovement()
+UI._fe.statusTxt="FE firing: "..(e.name or an).."..."
+if onUpdate then pcall(onUpdate)end
+task.spawn(function()
+local fireT=tick()
+local gotServer=false
+if e.cat=="Wings"then
+pcall(function()local net=ReplicatedStorage:FindFirstChild("Network")local g=net and net:FindFirstChild("Functions")and net.Functions:FindFirstChild("Gui")local wf=g and g:FindFirstChild("Wings")local tf=wf and wf:FindFirstChild("TryOn")
+if tf and tf:IsA("RemoteFunction")then local wm=tf:InvokeServer(an)if(typeof(wm)~="Instance"or countBaseParts(wm)==0)and e.name~=an then wm=tf:InvokeServer(e.name)end if typeof(wm)=="Instance"and countBaseParts(wm)>0 then gotServer=true;UI._fe.wingActive=e.name or an end end end)
+else
+if e.cat=="Tails"or e.rhCat=="Mermaid"then
+pcall(function()local net=ReplicatedStorage:FindFirstChild("Network")local g=net and net:FindFirstChild("Functions")and net.Functions:FindFirstChild("Gui")local mf=g and(g:FindFirstChild("Mermaid")or g:FindFirstChild("Tails"))local tf=mf and mf:FindFirstChild("TryOn")
+if tf and tf:IsA("RemoteFunction")then local mm=tf:InvokeServer(an)if typeof(mm)=="Instance"and countBaseParts(mm)>0 then gotServer=true end end end)end
+if not gotServer and previewItemRemote then
+pcall(function()previewItemRemote:FireServer(an)end)
+local retried=false
+while tick()-fireT<1.8 do
+task.wait(0.08)
+if serverPreviewTick>=fireT then gotServer=true break end
+if not retried and tick()-fireT>=0.65 and e.name and e.name~=an then retried=true;pcall(function()previewItemRemote:FireServer(e.name)end)end end end end
+hideTryOnOverlays();releasePlayerMovement()
+task.delay(0.20,releasePlayerMovement);task.delay(0.55,releasePlayerMovement);task.delay(1.10,releasePlayerMovement)
+if UI._fe.activeKey==k then
+UI._fe.liveOk=gotServer
+if gotServer then
+UI._fe.statusTxt=string.format("FE LIVE: %s (Q:%d)",tostring(e.name or an),#UI._fe.queue)
+else
+UI._fe.statusTxt=string.format("FE blocked by server: %s (use TRY)",tostring(e.name or an))end
+if onUpdate then pcall(onUpdate,gotServer)end end end)end
+local function stopPublicFE(clearQueue)
+UI._fe.cycling=false;UI._fe.cycleGen=(UI._fe.cycleGen or 0)+1
+UI._fe.liveOk=false;UI._fe.activeKey="";UI._fe.activeName="";UI._fe.wingActive=""
+if clearQueue then UI._fe.queue={};UI._fe.byKey={};UI._fe.cycleIdx=0 end
+if exitPreviewRemote then pcall(function()exitPreviewRemote:FireServer()end)end
+hideTryOnOverlays();releasePlayerMovement();task.delay(0.2,releasePlayerMovement)
+UI._fe.statusTxt="FE: OFF (tap FE on any items)"end
+if not UI._feKeepWalkStarted then UI._feKeepWalkStarted=true
+task.spawn(function()while ScreenGui and ScreenGui.Parent do
+task.wait(0.35)
+if UI._fe and UI._fe.liveOk and not UI.playingHaloWin then
+local ch=lp.Character local hrp=ch and ch:FindFirstChild("HumanoidRootPart")
+if hrp and hrp.Anchored then hrp.Anchored=false end
+local hm=ch and ch:FindFirstChildOfClass("Humanoid")
+if hm and hm.WalkSpeed<16 then hm.WalkSpeed=16 end end end end)end
 UI.openRemoteItemFinder=function(forceScan)
 local oldF=ScreenGui:FindFirstChild("RH_RemoteItemFinder")if oldF then oldF:Destroy()if not forceScan then return end end
-local RW,RH=356,412
+local RW,RH=356,436
 local rf=mk("Frame",{Name="RH_RemoteItemFinder",Size=UDim2.new(0,RW,0,RH),Position=UDim2.new(0.5,-RW/2,0.5,-RH/2),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=125},ScreenGui)corner(8,rf)stroke(1,C.border,rf)
 local rTitle=mk("Frame",{Size=UDim2.new(1,0,0,26),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},rf)corner(6,rTitle)
 mk("TextLabel",{Size=UDim2.new(1,-192,1,0),Position=UDim2.new(0,8,0,0),BackgroundTransparency=1,Text="RH REMOTE SCANNER",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=9,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=127},rTitle)
@@ -4530,9 +4721,21 @@ local fRow=mk("Frame",{Size=UDim2.new(1,-12,0,20),Position=UDim2.new(0,6,0,45),B
 mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder},fRow)
 local fRow2=mk("Frame",{Size=UDim2.new(1,-12,0,20),Position=UDim2.new(0,6,0,68),BackgroundTransparency=1,ZIndex=126},rBody)
 mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder},fRow2)
-local rSc=mk("ScrollingFrame",{Size=UDim2.new(1,-12,1,-140),Position=UDim2.new(0,6,0,92),BackgroundColor3=C.panel,BorderSizePixel=0,ScrollBarThickness=2,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(0,0,0,0),ZIndex=126},rBody)corner(4,rSc)stroke(1,C.border,rSc)
+local rSc=mk("ScrollingFrame",{Size=UDim2.new(1,-12,1,-166),Position=UDim2.new(0,6,0,92),BackgroundColor3=C.panel,BorderSizePixel=0,ScrollBarThickness=2,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(0,0,0,0),ZIndex=126},rBody)corner(4,rSc)stroke(1,C.border,rSc)
 mk("UIListLayout",{Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},rSc)
 mk("UIPadding",{PaddingTop=UDim.new(0,4),PaddingLeft=UDim.new(0,4),PaddingRight=UDim.new(0,4),PaddingBottom=UDim.new(0,6)},rSc)
+local feBar=mk("Frame",{Size=UDim2.new(1,-12,0,22),Position=UDim2.new(0,6,1,-69),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},rBody)corner(4,feBar)local feBarSt=stroke(1,C.borderHi,feBar)
+local feBarL=mk("TextLabel",{Size=UDim2.new(1,-124,1,0),Position=UDim2.new(0,6,0,0),BackgroundTransparency=1,Text=UI._fe.statusTxt or"FE: OFF (tap FE on any items)",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.8,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=127},feBar)
+local feCycB=mk("TextButton",{Size=UDim2.new(0,44,0,16),Position=UDim2.new(1,-118,0,3),BackgroundColor3=UI._fe.cycling and C.tabActive or C.btn,Text=UI._fe.cycling and("CYC "..tostring(UI._fe.cycleSec).."s")or"CYCLE",TextColor3=UI._fe.cycling and C.tabActTxt or C.text,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},feBar)corner(3,feCycB)stroke(1,C.border,feCycB)
+local feNextB=mk("TextButton",{Size=UDim2.new(0,34,0,16),Position=UDim2.new(1,-71,0,3),BackgroundColor3=C.btn,Text="NEXT",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},feBar)corner(3,feNextB)stroke(1,C.border,feNextB)
+local feEndB=mk("TextButton",{Size=UDim2.new(0,32,0,16),Position=UDim2.new(1,-34,0,3),BackgroundColor3=C.btn,Text="END",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},feBar)corner(3,feEndB)stroke(1,C.border,feEndB)
+local function syncFeBar()
+if not(feBarL and feBarL.Parent)then return end
+feBarL.Text=UI._fe.statusTxt or"FE: OFF (tap FE on any items)"
+feBarSt.Color=UI._fe.liveOk and C.accent or C.borderHi
+feCycB.Text=UI._fe.cycling and("CYC "..tostring(UI._fe.cycleSec).."s")or"CYCLE"
+feCycB.BackgroundColor3=UI._fe.cycling and C.tabActive or C.btn
+feCycB.TextColor3=UI._fe.cycling and C.tabActTxt or C.text end
 local addAllMainB=mk("TextButton",{Size=UDim2.new(1,-12,0,19),Position=UDim2.new(0,6,1,-44),BackgroundColor3=C.btn,Text="+ ADD SHOWN NEW ITEMS TO MAIN GUI",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7.1,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,addAllMainB)stroke(1,C.border,addAllMainB)
 local addAllDuB=mk("TextButton",{Size=UDim2.new(1,-12,0,19),Position=UDim2.new(0,6,1,-22),BackgroundColor3=C.tabActive,Text="+ ADD NEW REMOTES TO DRESS UP",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=7.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,addAllDuB)
 local curFlt="All" local wornOnlyUnnamed=true local fBtns={} local fStks={} local shownEntries={} local renderGen=0 local rSrchGen=0 local pageLim=70 local bulkBusy=false
@@ -4621,8 +4824,19 @@ local wBtn=mk("TextButton",{Size=UDim2.new(0,44,0,22),Position=UDim2.new(1,-94,0
 local mBtn=mk("TextButton",{Size=UDim2.new(0,44,0,22),Position=UDim2.new(1,-47,0.5,-11),BackgroundColor3=C.btn,Text="+MAIN",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,mBtn)local mSt=stroke(1,C.border,mBtn)
 wBtn.Activated:Connect(function()
 if w.inst and w.inst.Parent then
+local srcForBake=w.inst local tmpCl=nil
+if w.owner~="You"and lp.Character then
+local srcChar=w.inst:FindFirstAncestorOfClass("Model")
+if not(srcChar and srcChar:FindFirstChildOfClass("Humanoid"))then
+for _,pl in ipairs(game:GetService("Players"):GetPlayers())do if("@"..pl.Name)==w.owner and pl.Character then srcChar=pl.Character break end end end
+local myHrp=lp.Character:FindFirstChild("HumanoidRootPart")local srcHrp=srcChar and srcChar:FindFirstChild("HumanoidRootPart")
+if myHrp and srcHrp then tmpCl=deepClone(w.inst)
+if tmpCl then local dCF=myHrp.CFrame*srcHrp.CFrame:Inverse()
+if tmpCl:IsA("BasePart")then tmpCl.CFrame=dCF*tmpCl.CFrame else for _,bp in ipairs(tmpCl:GetDescendants())do if bp:IsA("BasePart")then bp.CFrame=dCF*bp.CFrame end end end
+srcForBake=tmpCl end end end
 local eObj={name=w.name,assetName=w.rawName~=""and w.rawName or w.name,cat=w.cat,price="Worn",fromRemote=true}
-local baked=bakeItemToAvatar(w.inst,w.cat,nil,eObj,false)
+local baked=bakeItemToAvatar(srcForBake,w.cat,nil,eObj,false)
+if tmpCl then pcall(function()tmpCl:Destroy()end)end
 releasePlayerMovement()pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end
 if baked then wBtn.Text="WORN";wBtn.BackgroundColor3=C.btn;wBtn.TextColor3=C.text;stroke(1,C.borderHi,wBtn);if UI.saveWardrobeData then task.defer(UI.saveWardrobeData)end end end end)
 mBtn.Activated:Connect(function()
@@ -4680,11 +4894,38 @@ if e.price~=""then table.insert(flags,e.price)end
 if e.creator~=""then table.insert(flags,"by "..e.creator)end
 local subTxt=table.concat(flags," • ")
 if e.assetName~=e.name then subTxt=e.assetName.." • "..subTxt end
-mk("TextLabel",{Size=UDim2.new(1,-134,0,17),Position=UDim2.new(0,40,0,3),BackgroundTransparency=1,Text=e.name,TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
-mk("TextLabel",{Size=UDim2.new(1,-134,0,16),Position=UDim2.new(0,40,0,20),BackgroundTransparency=1,Text=subTxt,TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.7,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
-local tryB=mk("TextButton",{Size=UDim2.new(0,38,0,22),Position=UDim2.new(1,-89,0.5,-11),BackgroundColor3=wornNow and C.btn or C.tabActive,Text=wornNow and"OFF"or(prevNow and"LOCK"or"TRY"),TextColor3=wornNow and C.text or C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=7.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,tryB)
+mk("TextLabel",{Size=UDim2.new(1,-162,0,17),Position=UDim2.new(0,40,0,3),BackgroundTransparency=1,Text=e.name,TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+mk("TextLabel",{Size=UDim2.new(1,-162,0,16),Position=UDim2.new(0,40,0,20),BackgroundTransparency=1,Text=subTxt,TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.7,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+local infoTap=mk("TextButton",{Size=UDim2.new(1,-122,1,0),Position=UDim2.new(0,0,0,0),BackgroundTransparency=1,Text="",AutoButtonColor=false,ZIndex=129},row)
+infoTap.Activated:Connect(function()
+local wM=findBakedForRemote(e)
+if wM or isPreviewingRemote(e)then
+local cObj={name=e.name,assetName=e.assetName,cat=e.cat,rhCat=e.rhCat,slotKey=wM and wM.Name or nil,img=e.img or"",price=e.price~=""and e.price or"Remote",fromRemote=true}
+if openItemColorAndToggles then pcall(openItemColorAndToggles,cObj)end
+if statL and statL.Parent then statL.Text="Opened Toggles & Colors for: "..e.name end end end)
+local ekFe=normK(e.assetName or e.name)
+local feQi=feQueueIndex(ekFe)
+local feIsOn=(UI._fe.activeKey==ekFe and UI._fe.liveOk)
+local feB=mk("TextButton",{Size=UDim2.new(0,26,0,22),Position=UDim2.new(1,-118,0.5,-11),BackgroundColor3=feIsOn and C.tabActive or(feQi and C.panel or C.btn),Text=feIsOn and"ON"or(feQi and("Q"..tostring(feQi))or"FE"),TextColor3=feIsOn and C.tabActTxt or(feQi and C.text or C.sub),Font=Enum.Font.GothamBold,TextSize=6.6,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,feB)
+local feSt=stroke(1,(feIsOn or feQi)and C.borderHi or C.border,feB)
+local tryB=mk("TextButton",{Size=UDim2.new(0,36,0,22),Position=UDim2.new(1,-88,0.5,-11),BackgroundColor3=wornNow and C.btn or C.tabActive,Text=wornNow and"OFF"or(prevNow and"LOCK"or"TRY"),TextColor3=wornNow and C.text or C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=7,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,tryB)
 local trySt=stroke(1,(wornNow or prevNow)and C.borderHi or C.border,tryB)
-local addB=mk("TextButton",{Size=UDim2.new(0,44,0,22),Position=UDim2.new(1,-47,0.5,-11),BackgroundColor3=e.inMain and C.panel or C.btn,Text=e.inMain and"MAIN"or"+MAIN",TextColor3=e.inMain and C.sub or C.text,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,addB)local addSt=stroke(1,e.inMain and C.borderHi or C.border,addB)
+local addB=mk("TextButton",{Size=UDim2.new(0,44,0,22),Position=UDim2.new(1,-48,0.5,-11),BackgroundColor3=e.inMain and C.panel or C.btn,Text=e.inMain and"MAIN"or"+MAIN",TextColor3=e.inMain and C.sub or C.text,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,addB)local addSt=stroke(1,e.inMain and C.borderHi or C.border,addB)
+feB.Activated:Connect(function()
+pcall(function()rSrch:ReleaseFocus()end)
+local qIdx=feQueueIndex(ekFe)
+if UI._fe.activeKey==ekFe and UI._fe.liveOk and qIdx then
+table.remove(UI._fe.queue,qIdx);UI._fe.byKey[ekFe]=nil
+if#UI._fe.queue==0 then stopPublicFE(true)else
+local nxt=UI._fe.queue[math.min(qIdx,#UI._fe.queue)]
+firePublicFE(nxt,function()syncFeBar();if rf and rf.Parent then renderList(true)end end)end
+syncFeBar();if rf and rf.Parent then renderList(true)end
+return end
+feB.Text="..."
+firePublicFE(e,function(okSrv)
+syncFeBar()
+if statL and statL.Parent then statL.Text=okSrv and("FE LIVE (visible to everyone!): "..e.name.."  |  Queued: "..#UI._fe.queue)or("RH server blocked FE Try-On for "..e.name.." — tap TRY for client-only!")end
+if rf and rf.Parent then renderList(true)end end)end)
 local function syncRowBtn()
 if not(tryB and tryB.Parent)then return end
 local wM=findBakedForRemote(e)
@@ -4698,7 +4939,7 @@ rSt.Thickness=(wM or pM)and 1.5 or 1
 rSt.Color=(wM or pM)and C.accent or((e.isUnnamed or e.isHidden)and C.borderHi or C.border)end
 tryB.Activated:Connect(function()
 pcall(function()rSrch:ReleaseFocus()end)
-local obj={name=e.name,assetName=e.assetName,cat=e.cat,rhCat=e.rhCat,img=e.img or"",price=e.price~=""and e.price or"Remote",fromRemote=true}
+local obj={name=e.name,assetName=e.assetName,cat=e.cat,rhCat=e.rhCat,img=e.img or"",price=e.price~=""and e.price or"Remote",cantTryOn=e.cantTryOn,fromRemote=true}
 local wornMdl=findBakedForRemote(e)
 if wornMdl then
 unequipWornItem({name=obj.name,cat=obj.cat,slotKey=wornMdl.Name,bakedInst=wornMdl})
@@ -4815,6 +5056,32 @@ fb.Activated:Connect(function()curFlt=fn;pageLim=70 for k2,b2 in pairs(fBtns)do 
 for fi,spec in ipairs({{"All",60},{"Hidden",68},{"New",62},{"Unnamed",74},{"Worn?",64}})do addFltBtn(fRow,fi,spec[1],spec[2])end
 for fi,spec in ipairs({{"Skirts",64},{"Heels",60},{"Accessories",84},{"Halos",58},{"Wings",62}})do addFltBtn(fRow2,fi,spec[1],spec[2])end
 rSrch:GetPropertyChangedSignal("Text"):Connect(function()pageLim=70;rSrchGen=rSrchGen+1 local g=rSrchGen task.delay(0.16,function()if rSrchGen==g then renderList(false)end end)end)
+feCycB.Activated:Connect(function()
+if#UI._fe.queue<2 then statL.Text="Tap FE on 2+ items first to auto-cycle them publicly!";return end
+if not UI._fe.cycling then UI._fe.cycling=true;UI._fe.cycleSec=2.5
+elseif UI._fe.cycleSec==2.5 then UI._fe.cycleSec=4.5
+else UI._fe.cycling=false end
+UI._fe.cycleGen=(UI._fe.cycleGen or 0)+1 local myCGen=UI._fe.cycleGen
+syncFeBar()
+if UI._fe.cycling then
+statL.Text=string.format("FE Auto-Cycle ON (%ss across %d queued items)!",tostring(UI._fe.cycleSec),#UI._fe.queue)
+task.spawn(function()
+while UI._fe.cycling and UI._fe.cycleGen==myCGen and#UI._fe.queue>=2 do
+UI._fe.cycleIdx=(UI._fe.cycleIdx%#UI._fe.queue)+1
+local pick=UI._fe.queue[UI._fe.cycleIdx]
+if pick then firePublicFE(pick,function()syncFeBar()end)end
+local waitS=UI._fe.cycleSec or 3.0
+local tW=tick()while tick()-tW<waitS and UI._fe.cycling and UI._fe.cycleGen==myCGen do task.wait(0.15)end end end)
+else statL.Text="FE Auto-Cycle stopped (current item stays live until END)."end end)
+feNextB.Activated:Connect(function()
+if#UI._fe.queue==0 then statL.Text="No items in FE queue yet — tap FE on items above!";return end
+UI._fe.cycleIdx=(UI._fe.cycleIdx%#UI._fe.queue)+1
+local pick=UI._fe.queue[UI._fe.cycleIdx]
+if pick then firePublicFE(pick,function()syncFeBar();if rf and rf.Parent then renderList(true)end end)end end)
+feEndB.Activated:Connect(function()
+stopPublicFE(true);syncFeBar()
+statL.Text="Ended Public FE Try-On & cleared FE queue!"
+if rf and rf.Parent then renderList(true)end end)
 rUnlk.Activated:Connect(function()
 if exitPreviewRemote and serverPreviewActive then pcall(function()exitPreviewRemote:FireServer()end)end
 releasePlayerMovement();task.delay(0.18,releasePlayerMovement)
