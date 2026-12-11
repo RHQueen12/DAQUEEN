@@ -4283,28 +4283,30 @@ local bdOpenBtn=mk("TextButton",{Size=UDim2.new(1,-12,0,18),Position=UDim2.new(0
 UI.openClientBadgePicker=function()
 local oldF=ScreenGui:FindFirstChild("RH_BadgeAwardPicker")if oldF then oldF:Destroy()return end
 pcall(function()local br=ReplicatedStorage:FindFirstChild("BadgeListingRemote")if br and br:IsA("RemoteEvent")and not UI._bdg.all then br:FireServer("BadgeData");br:FireServer("RobloxStats")end end)
-local BW,BH=356,412
+local camVP=(workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize)or Vector2.new(800,450)
+local BW=math.floor(math.clamp(camVP.X-24,264,306))
+local BH=math.floor(math.clamp(camVP.Y-34,252,312))
 local bf=mk("Frame",{Name="RH_BadgeAwardPicker",Size=UDim2.new(0,BW,0,BH),Position=UDim2.new(0.5,-BW/2,0.5,-BH/2),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=125},ScreenGui)corner(8,bf)stroke(1,C.border,bf)
-local bTitle=mk("Frame",{Size=UDim2.new(1,0,0,26),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},bf)corner(6,bTitle)
-mk("TextLabel",{Size=UDim2.new(1,-58,1,0),Position=UDim2.new(0,8,0,0),BackgroundTransparency=1,Text="RH BADGE AWARDER",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=9,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=127},bTitle)
+local bTitle=mk("Frame",{Size=UDim2.new(1,0,0,24),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},bf)corner(6,bTitle)
+mk("TextLabel",{Size=UDim2.new(1,-50,1,0),Position=UDim2.new(0,7,0,0),BackgroundTransparency=1,Text="RH BADGE AWARDER",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8.5,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=127},bTitle)
 local curFlt="Creators" local pageLim=70 local bdgRenderGen=0 local bSrchGen=0 local bulkBusy=false local shownMatches={}
-local bMin=mk("TextButton",{Size=UDim2.new(0,18,0,18),Position=UDim2.new(1,-44,0,4),BackgroundColor3=C.btn,Text="_",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=9,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},bTitle)corner(4,bMin)stroke(1,C.border,bMin)
-local bCls=mk("TextButton",{Size=UDim2.new(0,18,0,18),Position=UDim2.new(1,-22,0,4),BackgroundColor3=C.btn,Text="X",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},bTitle)corner(4,bCls)stroke(1,C.border,bCls)
+local bMin=mk("TextButton",{Size=UDim2.new(0,18,0,16),Position=UDim2.new(1,-41,0,4),BackgroundColor3=C.btn,Text="_",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},bTitle)corner(4,bMin)stroke(1,C.border,bMin)
+local bCls=mk("TextButton",{Size=UDim2.new(0,18,0,16),Position=UDim2.new(1,-20,0,4),BackgroundColor3=C.btn,Text="X",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},bTitle)corner(4,bCls)stroke(1,C.border,bCls)
 makeWinDrag(bf,bTitle)
-local bBody=mk("Frame",{Size=UDim2.new(1,0,1,-26),Position=UDim2.new(0,0,0,26),BackgroundTransparency=1,ClipsDescendants=true,ZIndex=126},bf)
-local bMinSt=false bMin.Activated:Connect(function()bMinSt=not bMinSt;bBody.Visible=not bMinSt;bf.Size=bMinSt and UDim2.new(0,BW,0,26)or UDim2.new(0,BW,0,BH)end)
+local bBody=mk("Frame",{Size=UDim2.new(1,0,1,-24),Position=UDim2.new(0,0,0,24),BackgroundTransparency=1,ClipsDescendants=true,ZIndex=126},bf)
+local bMinSt=false bMin.Activated:Connect(function()bMinSt=not bMinSt;bBody.Visible=not bMinSt;bf.Size=bMinSt and UDim2.new(0,BW,0,24)or UDim2.new(0,BW,0,BH)end)
 bCls.Activated:Connect(function()bf:Destroy()end)
-local bInfoL=mk("TextLabel",{Size=UDim2.new(1,-12,0,13),Position=UDim2.new(0,6,0,4),BackgroundTransparency=1,Text="Loading official Royale High badges...",TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=7,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=126},bBody)
-local bSrchF=mk("Frame",{Size=UDim2.new(1,-68,0,22),Position=UDim2.new(0,6,0,19),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},bBody)corner(4,bSrchF)stroke(1,C.border,bSrchF)
-local bSrch=mk("TextBox",{Size=UDim2.new(1,-8,1,0),Position=UDim2.new(0,4,0,0),BackgroundTransparency=1,Text="",PlaceholderText="Search badges, creators, halos, #ID...",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=8,ClearTextOnFocus=false,BorderSizePixel=0,ZIndex=127},bSrchF)
-local bRefBtn=mk("TextButton",{Size=UDim2.new(0,52,0,22),Position=UDim2.new(1,-58,0,19),BackgroundColor3=C.btn,Text="REFRESH",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},bBody)corner(4,bRefBtn)stroke(1,C.borderHi,bRefBtn)
-local fRow=mk("Frame",{Size=UDim2.new(1,-12,0,20),Position=UDim2.new(0,6,0,45),BackgroundTransparency=1,ZIndex=126},bBody)
-mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder},fRow)
-local bSc=mk("ScrollingFrame",{Size=UDim2.new(1,-12,1,-117),Position=UDim2.new(0,6,0,69),BackgroundColor3=C.panel,BorderSizePixel=0,ScrollBarThickness=2,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(0,0,0,0),ZIndex=126},bBody)corner(4,bSc)stroke(1,C.border,bSc)
+local bInfoL=mk("TextLabel",{Size=UDim2.new(1,-10,0,12),Position=UDim2.new(0,5,0,3),BackgroundTransparency=1,Text="Loading official Royale High badges...",TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.6,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=126},bBody)
+local bSrchF=mk("Frame",{Size=UDim2.new(1,-61,0,20),Position=UDim2.new(0,5,0,16),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},bBody)corner(4,bSrchF)stroke(1,C.border,bSrchF)
+local bSrch=mk("TextBox",{Size=UDim2.new(1,-8,1,0),Position=UDim2.new(0,4,0,0),BackgroundTransparency=1,Text="",PlaceholderText="Search badges, halos, #ID...",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=7.6,ClearTextOnFocus=false,BorderSizePixel=0,ZIndex=127},bSrchF)
+local bRefBtn=mk("TextButton",{Size=UDim2.new(0,48,0,20),Position=UDim2.new(1,-53,0,16),BackgroundColor3=C.btn,Text="REFRESH",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.7,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},bBody)corner(4,bRefBtn)stroke(1,C.borderHi,bRefBtn)
+local fRow=mk("Frame",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,0,39),BackgroundTransparency=1,ZIndex=126},bBody)
+mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},fRow)
+local bSc=mk("ScrollingFrame",{Size=UDim2.new(1,-10,1,-105),Position=UDim2.new(0,5,0,60),BackgroundColor3=C.panel,BorderSizePixel=0,ScrollBarThickness=2,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(0,0,0,0),ZIndex=126},bBody)corner(4,bSc)stroke(1,C.border,bSc)
 mk("UIListLayout",{Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},bSc)
-mk("UIPadding",{PaddingTop=UDim.new(0,4),PaddingLeft=UDim.new(0,4),PaddingRight=UDim.new(0,4),PaddingBottom=UDim.new(0,6)},bSc)
-local winAllB=mk("TextButton",{Size=UDim2.new(1,-12,0,19),Position=UDim2.new(0,6,1,-44),BackgroundColor3=C.tabActive,Text="+ WIN ALL SHOWN -> DIARY & BADGES",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=7.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},bBody)corner(4,winAllB)
-local clrAllB=mk("TextButton",{Size=UDim2.new(1,-12,0,19),Position=UDim2.new(0,6,1,-22),BackgroundColor3=C.btn,Text="CLEAR ALL CLIENT BADGES",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=7.1,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},bBody)corner(4,clrAllB)stroke(1,C.border,clrAllB)
+mk("UIPadding",{PaddingTop=UDim.new(0,3),PaddingLeft=UDim.new(0,3),PaddingRight=UDim.new(0,3),PaddingBottom=UDim.new(0,5)},bSc)
+local winAllB=mk("TextButton",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,1,-41),BackgroundColor3=C.tabActive,Text="+ WIN ALL SHOWN -> DIARY & BADGES",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},bBody)corner(4,winAllB)
+local clrAllB=mk("TextButton",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,1,-20),BackgroundColor3=C.btn,Text="CLEAR ALL CLIENT BADGES",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.7,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},bBody)corner(4,clrAllB)stroke(1,C.border,clrAllB)
 local fBtns={} local fStks={}
 local function isHaloBadgeRow(bd)
 if bd.HaloBadgeFilter==true then return true end
@@ -4374,10 +4376,10 @@ if bdgRenderGen~=myGen or not(bf and bf.Parent)then return end
 local bd=shownMatches[i]
 local bNm=tostring(bd.Name or bd.name)local bId=tostring(bd.Id or bd.id or"")
 local already=UI.wonBadges and UI.wonBadges[bId]~=nil
-local row=mk("Frame",{Size=UDim2.new(1,-2,0,40),BackgroundColor3=already and C.panel or C.card,BorderSizePixel=0,LayoutOrder=i,ZIndex=127},bSc)corner(4,row)
+local row=mk("Frame",{Size=UDim2.new(1,-2,0,36),BackgroundColor3=already and C.panel or C.card,BorderSizePixel=0,LayoutOrder=i,ZIndex=127},bSc)corner(4,row)
 local rSt=stroke(already and 1.5 or 1,already and C.accent or C.border,row)
 local ic0=UI._bdg.normIcon and UI._bdg.normIcon(bd.Icon or bd.icon or bd.IconImageId,bId,false)or tostring(bd.Icon or bd.icon or"")
-local imgL=mk("ImageLabel",{Size=UDim2.new(0,32,0,32),Position=UDim2.new(0,4,0,4),BackgroundColor3=C.btn,BorderSizePixel=0,ScaleType=Enum.ScaleType.Fit,Image=ic0,ZIndex=128},row)corner(3,imgL)
+local imgL=mk("ImageLabel",{Size=UDim2.new(0,30,0,30),Position=UDim2.new(0,3,0,3),BackgroundColor3=C.btn,BorderSizePixel=0,ScaleType=Enum.ScaleType.Fit,Image=ic0,ZIndex=128},row)corner(3,imgL)
 if ic0==""and tonumber(bId)and UI._bdg.normIcon and iconQ<10 then
 iconQ=iconQ+1 local iq=iconQ
 task.spawn(function()task.wait(iq*0.04)if bdgRenderGen~=myGen or not(imgL and imgL.Parent)then return end local resolved=UI._bdg.normIcon(nil,bId,true)if resolved~=""and bdgRenderGen==myGen and imgL and imgL.Parent then imgL.Image=resolved end end)end
@@ -4390,30 +4392,30 @@ local st=UI._bdg.stats and UI._bdg.stats[bId]or nil
 local rar=(st and st.Rarity)or bd.rarity or""
 if rar~=""then table.insert(metaParts,tostring(rar))end
 if bId~=""then table.insert(metaParts,"#"..bId)end
-mk("TextLabel",{Size=UDim2.new(1,-118,0,17),Position=UDim2.new(0,40,0,3),BackgroundTransparency=1,Text=bNm,TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
-mk("TextLabel",{Size=UDim2.new(1,-118,0,15),Position=UDim2.new(0,40,0,20),BackgroundTransparency=1,Text=table.concat(metaParts," • "),TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.7,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
-local winB=mk("TextButton",{Size=UDim2.new(0,already and 46 or 68,0,22),Position=UDim2.new(1,-74,0.5,-11),BackgroundColor3=already and C.btn or C.tabActive,Text=already and"REPLAY"or"WIN",TextColor3=already and C.text or C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.9,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,winB)
+mk("TextLabel",{Size=UDim2.new(1,-109,0,15),Position=UDim2.new(0,37,0,3),BackgroundTransparency=1,Text=bNm,TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7.5,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+mk("TextLabel",{Size=UDim2.new(1,-109,0,14),Position=UDim2.new(0,37,0,19),BackgroundTransparency=1,Text=table.concat(metaParts," • "),TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.3,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+local winB=mk("TextButton",{Size=UDim2.new(0,already and 42 or 65,0,21),Position=UDim2.new(1,-68,0.5,-10),BackgroundColor3=already and C.btn or C.tabActive,Text=already and"REPLAY"or"WIN",TextColor3=already and C.text or C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,winB)
 local wSt=stroke(1,already and C.borderHi or C.border,winB)
-local delB=mk("TextButton",{Size=UDim2.new(0,22,0,22),Position=UDim2.new(1,-25,0.5,-11),BackgroundColor3=C.btn,Text="X",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=7.2,BorderSizePixel=0,Visible=already,AutoButtonColor=false,ZIndex=128},row)corner(3,delB)stroke(1,C.border,delB)
+local delB=mk("TextButton",{Size=UDim2.new(0,20,0,21),Position=UDim2.new(1,-23,0.5,-10),BackgroundColor3=C.btn,Text="X",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,Visible=already,AutoButtonColor=false,ZIndex=128},row)corner(3,delB)stroke(1,C.border,delB)
 winB.Activated:Connect(function()
 if UI.triggerOfficialBadgeWin then UI.triggerOfficialBadgeWin(bd)end
-winB.Size=UDim2.new(0,46,0,22);winB.Text="REPLAY";winB.BackgroundColor3=C.btn;winB.TextColor3=C.text;wSt.Color=C.borderHi;delB.Visible=true
+winB.Size=UDim2.new(0,42,0,21);winB.Text="REPLAY";winB.BackgroundColor3=C.btn;winB.TextColor3=C.text;wSt.Color=C.borderHi;delB.Visible=true
 row.BackgroundColor3=C.panel;rSt.Thickness=1.5;rSt.Color=C.accent
 task.delay(0.35,function()if bf and bf.Parent then local c2=updateBdgTabCounts(allB)bInfoL.Text=string.format("%d badges  |  %d Owned  |  %s: %d / %d",c2.All,c2.Owned,curFlt,showN,totalM)end end)end)
 delB.Activated:Connect(function()
 removeClientBadgeById(bId)
 if UI.saveWardrobeData then task.defer(function()UI.saveWardrobeData(false,true)end)end
 if curFlt=="Owned"then fillBdgList(true)else
-winB.Size=UDim2.new(0,68,0,22);winB.Text="WIN";winB.BackgroundColor3=C.tabActive;winB.TextColor3=C.tabActTxt;wSt.Color=C.border;delB.Visible=false
+winB.Size=UDim2.new(0,65,0,21);winB.Text="WIN";winB.BackgroundColor3=C.tabActive;winB.TextColor3=C.tabActTxt;wSt.Color=C.border;delB.Visible=false
 row.BackgroundColor3=C.card;rSt.Thickness=1;rSt.Color=C.border
 local c2=updateBdgTabCounts(allB)bInfoL.Text=string.format("%d badges  |  %d Owned  |  %s: %d / %d",c2.All,c2.Owned,curFlt,showN,totalM)end end)
 if i%16==0 then task.wait()end end
 if totalM>showN and bdgRenderGen==myGen and bf and bf.Parent then
-local moreB=mk("TextButton",{Size=UDim2.new(1,-2,0,24),BackgroundColor3=C.btn,Text=string.format("LOAD MORE (%d remaining)",totalM-showN),TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7.4,BorderSizePixel=0,LayoutOrder=showN+1,AutoButtonColor=false,ZIndex=127},bSc)corner(4,moreB)stroke(1,C.borderHi,moreB)
+local moreB=mk("TextButton",{Size=UDim2.new(1,-2,0,22),BackgroundColor3=C.btn,Text=string.format("LOAD MORE (%d remaining)",totalM-showN),TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7,BorderSizePixel=0,LayoutOrder=showN+1,AutoButtonColor=false,ZIndex=127},bSc)corner(4,moreB)stroke(1,C.borderHi,moreB)
 moreB.Activated:Connect(function()pageLim=pageLim+70;fillBdgList(true)end)end end)end
-for fi,spec in ipairs({{"Creators",72},{"Halos",62},{"Seasonal",74},{"Owned",66},{"All",54}})do
+for fi,spec in ipairs({{"Creators",0.23},{"Halos",0.185},{"Seasonal",0.23},{"Owned",0.195},{"All",0.16}})do
 local fn=spec[1]
-local fb=mk("TextButton",{Size=UDim2.new(0,spec[2],1,0),BackgroundColor3=(fn==curFlt)and C.tabActive or C.tabInact,Text=fn,TextColor3=(fn==curFlt)and C.tabActTxt or C.tabInaTxt,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,LayoutOrder=fi,AutoButtonColor=false,ZIndex=127},fRow)corner(4,fb)
+local fb=mk("TextButton",{Size=UDim2.new(spec[2],-3,1,0),BackgroundColor3=(fn==curFlt)and C.tabActive or C.tabInact,Text=fn,TextColor3=(fn==curFlt)and C.tabActTxt or C.tabInaTxt,Font=Enum.Font.GothamBold,TextSize=6.2,TextTruncate=Enum.TextTruncate.AtEnd,BorderSizePixel=0,LayoutOrder=fi,AutoButtonColor=false,ZIndex=127},fRow)corner(4,fb)
 fStks[fn]=stroke(1,(fn==curFlt)and C.borderHi or C.border,fb)
 fBtns[fn]=fb
 fb.Activated:Connect(function()curFlt=fn;pageLim=70 for k,b2 in pairs(fBtns)do b2.BackgroundColor3=(k==fn)and C.tabActive or C.tabInact;b2.TextColor3=(k==fn)and C.tabActTxt or C.tabInaTxt;if fStks[k]then fStks[k].Color=(k==fn)and C.borderHi or C.border end end fillBdgList(false)end)end
@@ -4699,36 +4701,38 @@ local hm=ch and ch:FindFirstChildOfClass("Humanoid")
 if hm and hm.WalkSpeed<16 then hm.WalkSpeed=16 end end end end)end
 UI.openRemoteItemFinder=function(forceScan)
 local oldF=ScreenGui:FindFirstChild("RH_RemoteItemFinder")if oldF then oldF:Destroy()if not forceScan then return end end
-local RW,RH=356,436
+local camVP=(workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize)or Vector2.new(800,450)
+local RW=math.floor(math.clamp(camVP.X-24,264,306))
+local RH=math.floor(math.clamp(camVP.Y-34,252,312))
 local rf=mk("Frame",{Name="RH_RemoteItemFinder",Size=UDim2.new(0,RW,0,RH),Position=UDim2.new(0.5,-RW/2,0.5,-RH/2),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=125},ScreenGui)corner(8,rf)stroke(1,C.border,rf)
-local rTitle=mk("Frame",{Size=UDim2.new(1,0,0,26),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},rf)corner(6,rTitle)
-mk("TextLabel",{Size=UDim2.new(1,-192,1,0),Position=UDim2.new(0,8,0,0),BackgroundTransparency=1,Text="RH REMOTE SCANNER",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=9,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=127},rTitle)
-local rUnlk=mk("TextButton",{Size=UDim2.new(0,44,0,18),Position=UDim2.new(1,-180,0,4),BackgroundColor3=C.btn,Text="UNLOCK",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.6,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rUnlk)stroke(1,C.border,rUnlk)
-local rCopy=mk("TextButton",{Size=UDim2.new(0,34,0,18),Position=UDim2.new(1,-132,0,4),BackgroundColor3=C.btn,Text="COPY",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rCopy)stroke(1,C.border,rCopy)
-local rRe=mk("TextButton",{Size=UDim2.new(0,46,0,18),Position=UDim2.new(1,-94,0,4),BackgroundColor3=C.btn,Text="RESCAN",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rRe)stroke(1,C.border,rRe)
-local rMin=mk("TextButton",{Size=UDim2.new(0,18,0,18),Position=UDim2.new(1,-44,0,4),BackgroundColor3=C.btn,Text="_",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=9,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rMin)stroke(1,C.border,rMin)
-local rCls=mk("TextButton",{Size=UDim2.new(0,18,0,18),Position=UDim2.new(1,-22,0,4),BackgroundColor3=C.btn,Text="X",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rCls)stroke(1,C.border,rCls)
+local rTitle=mk("Frame",{Size=UDim2.new(1,0,0,24),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},rf)corner(6,rTitle)
+mk("TextLabel",{Size=UDim2.new(1,-166,1,0),Position=UDim2.new(0,7,0,0),BackgroundTransparency=1,Text="RH REMOTES",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8.5,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=127},rTitle)
+local rUnlk=mk("TextButton",{Size=UDim2.new(0,38,0,16),Position=UDim2.new(1,-160,0,4),BackgroundColor3=C.btn,Text="UNLOCK",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rUnlk)stroke(1,C.border,rUnlk)
+local rCopy=mk("TextButton",{Size=UDim2.new(0,32,0,16),Position=UDim2.new(1,-119,0,4),BackgroundColor3=C.btn,Text="COPY",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.3,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rCopy)stroke(1,C.border,rCopy)
+local rRe=mk("TextButton",{Size=UDim2.new(0,40,0,16),Position=UDim2.new(1,-84,0,4),BackgroundColor3=C.btn,Text="RESCAN",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.3,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rRe)stroke(1,C.border,rRe)
+local rMin=mk("TextButton",{Size=UDim2.new(0,18,0,16),Position=UDim2.new(1,-41,0,4),BackgroundColor3=C.btn,Text="_",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rMin)stroke(1,C.border,rMin)
+local rCls=mk("TextButton",{Size=UDim2.new(0,18,0,16),Position=UDim2.new(1,-20,0,4),BackgroundColor3=C.btn,Text="X",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rCls)stroke(1,C.border,rCls)
 makeWinDrag(rf,rTitle)
-local rBody=mk("Frame",{Size=UDim2.new(1,0,1,-26),Position=UDim2.new(0,0,0,26),BackgroundTransparency=1,ClipsDescendants=true,ZIndex=126},rf)
-local rMinSt=false rMin.Activated:Connect(function()rMinSt=not rMinSt;rBody.Visible=not rMinSt;rf.Size=rMinSt and UDim2.new(0,RW,0,26)or UDim2.new(0,RW,0,RH)end)
+local rBody=mk("Frame",{Size=UDim2.new(1,0,1,-24),Position=UDim2.new(0,0,0,24),BackgroundTransparency=1,ClipsDescendants=true,ZIndex=126},rf)
+local rMinSt=false rMin.Activated:Connect(function()rMinSt=not rMinSt;rBody.Visible=not rMinSt;rf.Size=rMinSt and UDim2.new(0,RW,0,24)or UDim2.new(0,RW,0,RH)end)
 rCls.Activated:Connect(function()rf:Destroy()end)
-local statL=mk("TextLabel",{Size=UDim2.new(1,-12,0,13),Position=UDim2.new(0,6,0,4),BackgroundTransparency=1,Text="Scanning Royale High live catalog remotes...",TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=7,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=126},rBody)
-local rSrchF=mk("Frame",{Size=UDim2.new(1,-104,0,22),Position=UDim2.new(0,6,0,19),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},rBody)corner(4,rSrchF)stroke(1,C.border,rSrchF)
-local rSrch=mk("TextBox",{Size=UDim2.new(1,-8,1,0),Position=UDim2.new(0,4,0,0),BackgroundTransparency=1,Text="",PlaceholderText="Search or type item (ice, dress, halo...)",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=8,ClearTextOnFocus=false,BorderSizePixel=0,ZIndex=127},rSrchF)
-local pBtn=mk("TextButton",{Size=UDim2.new(0,44,0,22),Position=UDim2.new(1,-94,0,19),BackgroundColor3=C.btn,Text="PROBE",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,pBtn)stroke(1,C.borderHi,pBtn)
-local addSpecBtn=mk("TextButton",{Size=UDim2.new(0,42,0,22),Position=UDim2.new(1,-48,0,19),BackgroundColor3=C.tabActive,Text="+MAIN",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=7.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,addSpecBtn)
-local fRow=mk("Frame",{Size=UDim2.new(1,-12,0,20),Position=UDim2.new(0,6,0,45),BackgroundTransparency=1,ZIndex=126},rBody)
-mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder},fRow)
-local fRow2=mk("Frame",{Size=UDim2.new(1,-12,0,20),Position=UDim2.new(0,6,0,68),BackgroundTransparency=1,ZIndex=126},rBody)
-mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder},fRow2)
-local rSc=mk("ScrollingFrame",{Size=UDim2.new(1,-12,1,-166),Position=UDim2.new(0,6,0,92),BackgroundColor3=C.panel,BorderSizePixel=0,ScrollBarThickness=2,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(0,0,0,0),ZIndex=126},rBody)corner(4,rSc)stroke(1,C.border,rSc)
+local statL=mk("TextLabel",{Size=UDim2.new(1,-10,0,12),Position=UDim2.new(0,5,0,3),BackgroundTransparency=1,Text="Scanning Royale High live catalog remotes...",TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.6,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=126},rBody)
+local rSrchF=mk("Frame",{Size=UDim2.new(1,-94,0,20),Position=UDim2.new(0,5,0,16),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},rBody)corner(4,rSrchF)stroke(1,C.border,rSrchF)
+local rSrch=mk("TextBox",{Size=UDim2.new(1,-8,1,0),Position=UDim2.new(0,4,0,0),BackgroundTransparency=1,Text="",PlaceholderText="Search or type item...",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=7.6,ClearTextOnFocus=false,BorderSizePixel=0,ZIndex=127},rSrchF)
+local pBtn=mk("TextButton",{Size=UDim2.new(0,40,0,20),Position=UDim2.new(1,-86,0,16),BackgroundColor3=C.btn,Text="PROBE",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,pBtn)stroke(1,C.borderHi,pBtn)
+local addSpecBtn=mk("TextButton",{Size=UDim2.new(0,38,0,20),Position=UDim2.new(1,-43,0,16),BackgroundColor3=C.tabActive,Text="+MAIN",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,addSpecBtn)
+local fRow=mk("Frame",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,0,39),BackgroundTransparency=1,ZIndex=126},rBody)
+mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},fRow)
+local fRow2=mk("Frame",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,0,60),BackgroundTransparency=1,ZIndex=126},rBody)
+mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},fRow2)
+local rSc=mk("ScrollingFrame",{Size=UDim2.new(1,-10,1,-148),Position=UDim2.new(0,5,0,81),BackgroundColor3=C.panel,BorderSizePixel=0,ScrollBarThickness=2,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(0,0,0,0),ZIndex=126},rBody)corner(4,rSc)stroke(1,C.border,rSc)
 mk("UIListLayout",{Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},rSc)
-mk("UIPadding",{PaddingTop=UDim.new(0,4),PaddingLeft=UDim.new(0,4),PaddingRight=UDim.new(0,4),PaddingBottom=UDim.new(0,6)},rSc)
-local feBar=mk("Frame",{Size=UDim2.new(1,-12,0,22),Position=UDim2.new(0,6,1,-69),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},rBody)corner(4,feBar)local feBarSt=stroke(1,C.borderHi,feBar)
-local feBarL=mk("TextLabel",{Size=UDim2.new(1,-124,1,0),Position=UDim2.new(0,6,0,0),BackgroundTransparency=1,Text=UI._fe.statusTxt or"FE: OFF (tap FE on any items)",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.8,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=127},feBar)
-local feCycB=mk("TextButton",{Size=UDim2.new(0,44,0,16),Position=UDim2.new(1,-118,0,3),BackgroundColor3=UI._fe.cycling and C.tabActive or C.btn,Text=UI._fe.cycling and("CYC "..tostring(UI._fe.cycleSec).."s")or"CYCLE",TextColor3=UI._fe.cycling and C.tabActTxt or C.text,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},feBar)corner(3,feCycB)stroke(1,C.border,feCycB)
-local feNextB=mk("TextButton",{Size=UDim2.new(0,34,0,16),Position=UDim2.new(1,-71,0,3),BackgroundColor3=C.btn,Text="NEXT",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},feBar)corner(3,feNextB)stroke(1,C.border,feNextB)
-local feEndB=mk("TextButton",{Size=UDim2.new(0,32,0,16),Position=UDim2.new(1,-34,0,3),BackgroundColor3=C.btn,Text="END",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},feBar)corner(3,feEndB)stroke(1,C.border,feEndB)
+mk("UIPadding",{PaddingTop=UDim.new(0,3),PaddingLeft=UDim.new(0,3),PaddingRight=UDim.new(0,3),PaddingBottom=UDim.new(0,5)},rSc)
+local feBar=mk("Frame",{Size=UDim2.new(1,-10,0,20),Position=UDim2.new(0,5,1,-64),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=126},rBody)corner(4,feBar)local feBarSt=stroke(1,C.borderHi,feBar)
+local feBarL=mk("TextLabel",{Size=UDim2.new(1,-114,1,0),Position=UDim2.new(0,5,0,0),BackgroundTransparency=1,Text=UI._fe.statusTxt or"FE: OFF (tap FE on any items)",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.4,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=127},feBar)
+local feCycB=mk("TextButton",{Size=UDim2.new(0,40,0,15),Position=UDim2.new(1,-108,0,2),BackgroundColor3=UI._fe.cycling and C.tabActive or C.btn,Text=UI._fe.cycling and("CYC "..tostring(UI._fe.cycleSec).."s")or"CYCLE",TextColor3=UI._fe.cycling and C.tabActTxt or C.text,Font=Enum.Font.GothamBold,TextSize=6.1,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},feBar)corner(3,feCycB)stroke(1,C.border,feCycB)
+local feNextB=mk("TextButton",{Size=UDim2.new(0,32,0,15),Position=UDim2.new(1,-65,0,2),BackgroundColor3=C.btn,Text="NEXT",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.1,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},feBar)corner(3,feNextB)stroke(1,C.border,feNextB)
+local feEndB=mk("TextButton",{Size=UDim2.new(0,29,0,15),Position=UDim2.new(1,-31,0,2),BackgroundColor3=C.btn,Text="END",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.1,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},feBar)corner(3,feEndB)stroke(1,C.border,feEndB)
 local function syncFeBar()
 if not(feBarL and feBarL.Parent)then return end
 feBarL.Text=UI._fe.statusTxt or"FE: OFF (tap FE on any items)"
@@ -4736,8 +4740,8 @@ feBarSt.Color=UI._fe.liveOk and C.accent or C.borderHi
 feCycB.Text=UI._fe.cycling and("CYC "..tostring(UI._fe.cycleSec).."s")or"CYCLE"
 feCycB.BackgroundColor3=UI._fe.cycling and C.tabActive or C.btn
 feCycB.TextColor3=UI._fe.cycling and C.tabActTxt or C.text end
-local addAllMainB=mk("TextButton",{Size=UDim2.new(1,-12,0,19),Position=UDim2.new(0,6,1,-44),BackgroundColor3=C.btn,Text="+ ADD SHOWN NEW ITEMS TO MAIN GUI",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7.1,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,addAllMainB)stroke(1,C.border,addAllMainB)
-local addAllDuB=mk("TextButton",{Size=UDim2.new(1,-12,0,19),Position=UDim2.new(0,6,1,-22),BackgroundColor3=C.tabActive,Text="+ ADD NEW REMOTES TO DRESS UP",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=7.2,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,addAllDuB)
+local addAllMainB=mk("TextButton",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,1,-41),BackgroundColor3=C.btn,Text="+ ADD SHOWN NEW ITEMS TO MAIN GUI",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.7,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,addAllMainB)stroke(1,C.border,addAllMainB)
+local addAllDuB=mk("TextButton",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,1,-20),BackgroundColor3=C.tabActive,Text="+ ADD NEW REMOTES TO DRESS UP",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,addAllDuB)
 local curFlt="All" local wornOnlyUnnamed=true local fBtns={} local fStks={} local shownEntries={} local renderGen=0 local rSrchGen=0 local pageLim=70 local bulkBusy=false
 local function scanServerWornItems()
 local out={} local seenInst={}
@@ -4815,13 +4819,13 @@ task.spawn(function()
 for i=1,showW do
 if renderGen~=myGen or not(rf and rf.Parent)then return end
 local w=wMatches[i]
-local row=mk("Frame",{Size=UDim2.new(1,-2,0,38),BackgroundColor3=C.card,BorderSizePixel=0,LayoutOrder=i,ZIndex=127},rSc)corner(4,row)
+local row=mk("Frame",{Size=UDim2.new(1,-2,0,36),BackgroundColor3=C.card,BorderSizePixel=0,LayoutOrder=i,ZIndex=127},rSc)corner(4,row)
 stroke(1,w.isUnnamed and C.borderHi or C.border,row)
 local badgeTxt=(w.isUnnamed and"UNNAMED • "or"")..w.owner.." • "..w.cat.." • "..tostring(w.parts).."p"
-mk("TextLabel",{Size=UDim2.new(1,-102,0,17),Position=UDim2.new(0,7,0,3),BackgroundTransparency=1,Text=w.name,TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
-mk("TextLabel",{Size=UDim2.new(1,-102,0,14),Position=UDim2.new(0,7,0,20),BackgroundTransparency=1,Text=badgeTxt,TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.7,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
-local wBtn=mk("TextButton",{Size=UDim2.new(0,44,0,22),Position=UDim2.new(1,-94,0.5,-11),BackgroundColor3=C.tabActive,Text="WEAR",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=7,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,wBtn)
-local mBtn=mk("TextButton",{Size=UDim2.new(0,44,0,22),Position=UDim2.new(1,-47,0.5,-11),BackgroundColor3=C.btn,Text="+MAIN",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,mBtn)local mSt=stroke(1,C.border,mBtn)
+mk("TextLabel",{Size=UDim2.new(1,-96,0,15),Position=UDim2.new(0,6,0,3),BackgroundTransparency=1,Text=w.name,TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7.5,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+mk("TextLabel",{Size=UDim2.new(1,-96,0,14),Position=UDim2.new(0,6,0,19),BackgroundTransparency=1,Text=badgeTxt,TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.3,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+local wBtn=mk("TextButton",{Size=UDim2.new(0,40,0,21),Position=UDim2.new(1,-86,0.5,-10),BackgroundColor3=C.tabActive,Text="WEAR",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,wBtn)
+local mBtn=mk("TextButton",{Size=UDim2.new(0,40,0,21),Position=UDim2.new(1,-43,0.5,-10),BackgroundColor3=C.btn,Text="+MAIN",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.4,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,mBtn)local mSt=stroke(1,C.border,mBtn)
 wBtn.Activated:Connect(function()
 if w.inst and w.inst.Parent then
 local srcForBake=w.inst local tmpCl=nil
@@ -4872,10 +4876,10 @@ if renderGen~=myGen or not(rf and rf.Parent)then return end
 local e=shownEntries[i]
 local wornNow=(findBakedForRemote(e)~=nil)
 local prevNow=(not wornNow and isPreviewingRemote(e))
-local row=mk("Frame",{Size=UDim2.new(1,-2,0,40),BackgroundColor3=(wornNow or prevNow)and C.panel or C.card,BorderSizePixel=0,LayoutOrder=i,ZIndex=127},rSc)corner(4,row)
+local row=mk("Frame",{Size=UDim2.new(1,-2,0,36),BackgroundColor3=(wornNow or prevNow)and C.panel or C.card,BorderSizePixel=0,LayoutOrder=i,ZIndex=127},rSc)corner(4,row)
 local rSt=stroke((wornNow or prevNow)and 1.5 or 1,(wornNow or prevNow)and C.accent or((e.isUnnamed or e.isHidden)and C.borderHi or C.border),row)
 local icImg=e.img~=""and e.img or(UI._remScan.iconCache[e.assetName]or"")
-local imgL=mk("ImageLabel",{Size=UDim2.new(0,32,0,32),Position=UDim2.new(0,4,0,4),BackgroundColor3=C.btn,BorderSizePixel=0,ScaleType=Enum.ScaleType.Fit,Image=icImg,ZIndex=128},row)corner(3,imgL)
+local imgL=mk("ImageLabel",{Size=UDim2.new(0,30,0,30),Position=UDim2.new(0,3,0,3),BackgroundColor3=C.btn,BorderSizePixel=0,ScaleType=Enum.ScaleType.Fit,Image=icImg,ZIndex=128},row)corner(3,imgL)
 if icImg==""and fetchIc and fetchIc:IsA("RemoteFunction")and iconReq<14 then
 iconReq=iconReq+1 local iq=iconReq local anCopy=e.assetName
 task.spawn(function()
@@ -4894,9 +4898,9 @@ if e.price~=""then table.insert(flags,e.price)end
 if e.creator~=""then table.insert(flags,"by "..e.creator)end
 local subTxt=table.concat(flags," • ")
 if e.assetName~=e.name then subTxt=e.assetName.." • "..subTxt end
-mk("TextLabel",{Size=UDim2.new(1,-162,0,17),Position=UDim2.new(0,40,0,3),BackgroundTransparency=1,Text=e.name,TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
-mk("TextLabel",{Size=UDim2.new(1,-162,0,16),Position=UDim2.new(0,40,0,20),BackgroundTransparency=1,Text=subTxt,TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.7,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
-local infoTap=mk("TextButton",{Size=UDim2.new(1,-122,1,0),Position=UDim2.new(0,0,0,0),BackgroundTransparency=1,Text="",AutoButtonColor=false,ZIndex=129},row)
+mk("TextLabel",{Size=UDim2.new(1,-146,0,15),Position=UDim2.new(0,37,0,3),BackgroundTransparency=1,Text=e.name,TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7.5,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+mk("TextLabel",{Size=UDim2.new(1,-146,0,14),Position=UDim2.new(0,37,0,19),BackgroundTransparency=1,Text=subTxt,TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.3,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+local infoTap=mk("TextButton",{Size=UDim2.new(1,-110,1,0),Position=UDim2.new(0,0,0,0),BackgroundTransparency=1,Text="",AutoButtonColor=false,ZIndex=129},row)
 infoTap.Activated:Connect(function()
 local wM=findBakedForRemote(e)
 if wM or isPreviewingRemote(e)then
@@ -4906,11 +4910,11 @@ if statL and statL.Parent then statL.Text="Opened Toggles & Colors for: "..e.nam
 local ekFe=normK(e.assetName or e.name)
 local feQi=feQueueIndex(ekFe)
 local feIsOn=(UI._fe.activeKey==ekFe and UI._fe.liveOk)
-local feB=mk("TextButton",{Size=UDim2.new(0,26,0,22),Position=UDim2.new(1,-118,0.5,-11),BackgroundColor3=feIsOn and C.tabActive or(feQi and C.panel or C.btn),Text=feIsOn and"ON"or(feQi and("Q"..tostring(feQi))or"FE"),TextColor3=feIsOn and C.tabActTxt or(feQi and C.text or C.sub),Font=Enum.Font.GothamBold,TextSize=6.6,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,feB)
+local feB=mk("TextButton",{Size=UDim2.new(0,24,0,21),Position=UDim2.new(1,-106,0.5,-10),BackgroundColor3=feIsOn and C.tabActive or(feQi and C.panel or C.btn),Text=feIsOn and"ON"or(feQi and("Q"..tostring(feQi))or"FE"),TextColor3=feIsOn and C.tabActTxt or(feQi and C.text or C.sub),Font=Enum.Font.GothamBold,TextSize=6.3,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,feB)
 local feSt=stroke(1,(feIsOn or feQi)and C.borderHi or C.border,feB)
-local tryB=mk("TextButton",{Size=UDim2.new(0,36,0,22),Position=UDim2.new(1,-88,0.5,-11),BackgroundColor3=wornNow and C.btn or C.tabActive,Text=wornNow and"OFF"or(prevNow and"LOCK"or"TRY"),TextColor3=wornNow and C.text or C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=7,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,tryB)
+local tryB=mk("TextButton",{Size=UDim2.new(0,34,0,21),Position=UDim2.new(1,-79,0.5,-10),BackgroundColor3=wornNow and C.btn or C.tabActive,Text=wornNow and"OFF"or(prevNow and"LOCK"or"TRY"),TextColor3=wornNow and C.text or C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.6,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,tryB)
 local trySt=stroke(1,(wornNow or prevNow)and C.borderHi or C.border,tryB)
-local addB=mk("TextButton",{Size=UDim2.new(0,44,0,22),Position=UDim2.new(1,-48,0.5,-11),BackgroundColor3=e.inMain and C.panel or C.btn,Text=e.inMain and"MAIN"or"+MAIN",TextColor3=e.inMain and C.sub or C.text,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,addB)local addSt=stroke(1,e.inMain and C.borderHi or C.border,addB)
+local addB=mk("TextButton",{Size=UDim2.new(0,40,0,21),Position=UDim2.new(1,-42,0.5,-10),BackgroundColor3=e.inMain and C.panel or C.btn,Text=e.inMain and"MAIN"or"+MAIN",TextColor3=e.inMain and C.sub or C.text,Font=Enum.Font.GothamBold,TextSize=6.4,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,addB)local addSt=stroke(1,e.inMain and C.borderHi or C.border,addB)
 feB.Activated:Connect(function()
 pcall(function()rSrch:ReleaseFocus()end)
 local qIdx=feQueueIndex(ekFe)
@@ -5048,13 +5052,13 @@ bulkBusy=false
 if addAllDuB and addAllDuB.Parent then addAllDuB.Text=added>0 and("ADDED "..added.." ITEMS TO DRESS UP!")or"ALL REMOTE ITEMS ALREADY IN DRESS UP!"end
 if rf and rf.Parent then statL.Text=string.format("Synced %d remote items into Dress Up!",#allItems)end
 task.delay(2.2,function()if addAllDuB and addAllDuB.Parent then addAllDuB.Text="+ ADD NEW REMOTES TO DRESS UP"end end)end)end)
-local function addFltBtn(parentRow,fi,fn,w)
-local fb=mk("TextButton",{Size=UDim2.new(0,w,1,0),BackgroundColor3=(fn==curFlt)and C.tabActive or C.tabInact,Text=fn,TextColor3=(fn==curFlt)and C.tabActTxt or C.tabInaTxt,Font=Enum.Font.GothamBold,TextSize=6.9,BorderSizePixel=0,LayoutOrder=fi,AutoButtonColor=false,ZIndex=127},parentRow)corner(4,fb)
+local function addFltBtn(parentRow,fi,fn,scW)
+local fb=mk("TextButton",{Size=UDim2.new(scW,-3,1,0),BackgroundColor3=(fn==curFlt)and C.tabActive or C.tabInact,Text=fn,TextColor3=(fn==curFlt)and C.tabActTxt or C.tabInaTxt,Font=Enum.Font.GothamBold,TextSize=6.2,TextTruncate=Enum.TextTruncate.AtEnd,BorderSizePixel=0,LayoutOrder=fi,AutoButtonColor=false,ZIndex=127},parentRow)corner(4,fb)
 fStks[fn]=stroke(1,(fn==curFlt)and C.borderHi or C.border,fb)
 fBtns[fn]=fb
 fb.Activated:Connect(function()curFlt=fn;pageLim=70 for k2,b2 in pairs(fBtns)do b2.BackgroundColor3=(k2==fn)and C.tabActive or C.tabInact;b2.TextColor3=(k2==fn)and C.tabActTxt or C.tabInaTxt;if fStks[k2]then fStks[k2].Color=(k2==fn)and C.borderHi or C.border end end renderList(false)end)end
-for fi,spec in ipairs({{"All",60},{"Hidden",68},{"New",62},{"Unnamed",74},{"Worn?",64}})do addFltBtn(fRow,fi,spec[1],spec[2])end
-for fi,spec in ipairs({{"Skirts",64},{"Heels",60},{"Accessories",84},{"Halos",58},{"Wings",62}})do addFltBtn(fRow2,fi,spec[1],spec[2])end
+for fi,spec in ipairs({{"All",0.175},{"Hidden",0.21},{"New",0.18},{"Unnamed",0.235},{"Worn?",0.2}})do addFltBtn(fRow,fi,spec[1],spec[2])end
+for fi,spec in ipairs({{"Skirts",0.19},{"Heels",0.185},{"Accessories",0.265},{"Halos",0.18},{"Wings",0.18}})do addFltBtn(fRow2,fi,spec[1],spec[2])end
 rSrch:GetPropertyChangedSignal("Text"):Connect(function()pageLim=70;rSrchGen=rSrchGen+1 local g=rSrchGen task.delay(0.16,function()if rSrchGen==g then renderList(false)end end)end)
 feCycB.Activated:Connect(function()
 if#UI._fe.queue<2 then statL.Text="Tap FE on 2+ items first to auto-cycle them publicly!";return end
