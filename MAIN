@@ -5709,9 +5709,681 @@ local function openUniversalRemotes(forceScan)
   scanUniversalGame(forceScan==true,function()if rf and rf.Parent then renderUni(false)end end)
   renderUni(false)
 end
+local function isAdoptMeGame()
+  return ReplicatedStorage:FindFirstChild("Fsys")~=nil
+end
+UI._adm=UI._adm or{loaded=false,loading=false,items={},fsys=nil,invDB=nil,dlClient=nil,clientData=nil,uiMgr=nil,flags={N=false,M=false,F=false,R=false},fakeInv={},megaParts={},flyWelds={},spawnSlot=0,petCount=0}
+if not UI._admHbStarted then
+  UI._admHbStarted=true
+  RunService.Heartbeat:Connect(function()
+    if not(ScreenGui and ScreenGui.Parent)then return end
+    local mp=UI._adm and UI._adm.megaParts
+    if mp and#mp>0 then
+      local col=Color3.fromHSV((tick()*0.28)%1,0.92,1)
+      for i=#mp,1,-1 do
+        local p=mp[i]
+        if p and p.Parent then p.Color=col else table.remove(mp,i)end
+      end
+    end
+    local fw=UI._adm and UI._adm.flyWelds
+    if fw and#fw>0 then
+      local t=tick()
+      for i=#fw,1,-1 do
+        local e=fw[i]
+        if e and e.w and e.w.Parent then
+          e.w.C0=e.baseC0*CFrame.new(0,math.sin(t*2.6+e.phase)*0.42,0)
+        else table.remove(fw,i)end
+      end
+    end
+  end)
+end
+local function admNormImg(v)
+  if type(v)=="number"and v>0 then return"rbxassetid://"..tostring(math.floor(v))end
+  if type(v)=="string"then
+    local s=v:gsub("^%s+",""):gsub("%s+$","")
+    if s:match("^%d+$")then return"rbxassetid://"..s end
+    return s
+  end
+  return""
+end
+local function admEnsureFsys()
+  if UI._adm.fsys then return UI._adm.fsys end
+  local fm=ReplicatedStorage:FindFirstChild("Fsys")
+  if not fm then return nil end
+  local ok,fs=pcall(function()return require(fm)end)
+  if ok and type(fs)=="table"and type(fs.load)=="function"then
+    UI._adm.fsys=fs
+    pcall(function()UI._adm.invDB=fs.load("InventoryDB")end)
+    pcall(function()UI._adm.dlClient=fs.load("DownloadClient")end)
+    pcall(function()UI._adm.clientData=fs.load("ClientData")end)
+    pcall(function()UI._adm.uiMgr=fs.load("UIManager")end)
+    return fs
+  end
+  return nil
+end
+local function loadAdoptMeCatalog(force,onDone)
+  if UI._adm.loading then return end
+  if UI._adm.loaded and not force then if onDone then pcall(onDone)end return end
+  UI._adm.loading=true
+  task.spawn(function()
+    admEnsureFsys()
+    local invDB=UI._adm.invDB
+    local list={}
+    local pCount=0
+    local rarRank={legendary=1,ultra_rare=2,rare=3,uncommon=4,common=5}
+    local catSpecs={
+      {db="pets",ui="Pets",dl="Pets"},
+      {db="pet_accessories",ui="Pet Wear",dl="PetAccessories"},
+      {db="toys",ui="Toys",dl="Toys"},
+      {db="strollers",ui="Strollers",dl="Strollers"},
+      {db="transport",ui="Vehicles",dl="Vehicles"},
+      {db="food",ui="Food",dl="Food"},
+      {db="gifts",ui="Gifts",dl="Gifts"}
+    }
+    if type(invDB)=="table"then
+      for _,sp in ipairs(catSpecs)do
+        local tbl=invDB[sp.db]
+        if type(tbl)=="table"then
+          local n=0
+          for kind,meta in pairs(tbl)do
+            if type(meta)=="table"then
+              local nm=tostring(meta.name or meta.Name or kind)
+              local rar=tostring(meta.rarity or""):lower()
+              local rarNice=rar~=""and rar:gsub("_"," "):upper()or sp.ui:upper()
+              local mdlNm=tostring(meta.model or kind)
+              local img=admNormImg(meta.image or meta.icon)
+              if sp.ui=="Pets"then pCount=pCount+1 end
+              table.insert(list,{
+                key="ADM|"..sp.db.."|"..tostring(kind),
+                kind=tostring(kind),
+                dbCat=sp.db,
+                uiCat=sp.ui,
+                dlCat=sp.dl,
+                modelName=mdlNm,
+                name=nm,
+                img=img,
+                rarity=rar,
+                rarOrd=rarRank[rar]or 9,
+                sub=rarNice.." | "..sp.ui,
+                neonParts=type(meta.neon_parts)=="table"and meta.neon_parts or nil,
+                anims=type(meta.anims)=="table"and meta.anims or nil,
+                searchBlob=(nm.." "..tostring(kind).." "..rarNice.." "..sp.ui):lower()
+              })
+              n=n+1
+              if n%180==0 then task.wait()end
+            end
+          end
+        end
+      end
+    end
+    local uiOrd={Pets=1,["Pet Wear"]=2,Toys=3,Strollers=4,Vehicles=5,Food=6,Gifts=7}
+    table.sort(list,function(a,b)
+      local oa,ob=uiOrd[a.uiCat]or 9,uiOrd[b.uiCat]or 9
+      if oa~=ob then return oa<ob end
+      if a.rarOrd~=b.rarOrd then return a.rarOrd<b.rarOrd end
+      return a.name:lower()<b.name:lower()
+    end)
+    UI._adm.items=list;UI._adm.petCount=pCount
+    UI._adm.loaded=true;UI._adm.loading=false
+    if onDone then pcall(onDone)end
+  end)
+end
+local function fetchAdoptMeModel(entry)
+  admEnsureFsys()
+  local dl=UI._adm.dlClient
+  local tryNames={entry.modelName}
+  if entry.kind~=entry.modelName then table.insert(tryNames,entry.kind)end
+  local tryCats={entry.dlCat}
+  if entry.dlCat=="Vehicles"then table.insert(tryCats,"Transport")end
+  if entry.dlCat=="PetAccessories"then table.insert(tryCats,"PetWear")end
+  if type(dl)=="table"then
+    for _,dc in ipairs(tryCats)do
+      for _,tn in ipairs(tryNames)do
+        if type(dl.promise_download_copy)=="function"then
+          local okP,pr=pcall(function()return dl.promise_download_copy(dc,tn)end)
+          if okP and pr then
+            if typeof(pr)=="Instance"then return pr end
+            if type(pr)=="table"and type(pr.await)=="function"then
+              local done,resInst=false,nil
+              task.spawn(function()
+                local okA,okB,mdl=pcall(function()return pr:await()end)
+                if okA then
+                  if typeof(okB)=="Instance"then resInst=okB
+                  elseif okB==true and typeof(mdl)=="Instance"then resInst=mdl end
+                end
+                done=true
+              end)
+              local t0=tick()
+              while not done and tick()-t0<4.0 do task.wait(0.05)end
+              if resInst then return resInst end
+            end
+          end
+        end
+        if type(dl.download)=="function"then
+          local okD,mdl=pcall(function()return dl.download(dc,tn)end)
+          if okD and typeof(mdl)=="Instance"then
+            local okCl,cl=pcall(function()return mdl:Clone()end)
+            if okCl and cl then return cl end
+          end
+        end
+      end
+    end
+  end
+  local resF=ReplicatedStorage:FindFirstChild("Resources")
+  if resF then
+    for _,dc in ipairs(tryCats)do
+      local cf=resF:FindFirstChild(dc)
+      if cf then
+        for _,tn in ipairs(tryNames)do
+          local hit=cf:FindFirstChild(tn)
+          if hit then local okCl,cl=pcall(function()return hit:Clone()end)if okCl and cl then return cl end end
+        end
+      end
+    end
+  end
+  local wsPets=workspace:FindFirstChild("Pets")
+  if wsPets and entry.uiCat=="Pets"then
+    local lowK=uniNorm(entry.kind)local lowN=uniNorm(entry.name)
+    for _,m in ipairs(wsPets:GetChildren())do
+      local mn=uniNorm(resolveNiceName(m,"Pets",true))
+      if mn==lowK or mn==lowN then
+        local okCl,cl=pcall(function()m.Archivable=true for _,d in ipairs(m:GetDescendants())do d.Archivable=true end return m:Clone()end)
+        if okCl and cl then return cl end
+      end
+    end
+  end
+  return nil
+end
+local function applyAdoptMeNeon(clone,entry,isNeon,isMega)
+  if not(isNeon or isMega)then return end
+  local npMap={}
+  if type(entry.neonParts)=="table"then
+    for k,v in pairs(entry.neonParts)do npMap[tostring(k):lower()]=v end
+  end
+  local matched={}
+  for _,d in ipairs(clone:GetDescendants())do
+    if d:IsA("BasePart")and d.Transparency<0.95 then
+      local spec=npMap[d.Name:lower()]
+      if spec then table.insert(matched,{p=d,spec=spec})end
+    end
+  end
+  if#matched==0 then
+    for _,d in ipairs(clone:GetDescendants())do
+      if d:IsA("BasePart")and d.Transparency<0.95 then
+        local nl=d.Name:lower()
+        if nl:find("neon",1,true)or nl:find("horn",1,true)or nl:find("wing",1,true)or nl:find("tail",1,true)or nl:find("ear",1,true)or nl:find("foot",1,true)or nl:find("feet",1,true)or nl:find("paw",1,true)or nl:find("hoof",1,true)or nl:find("mane",1,true)or nl:find("spike",1,true)or nl:find("rib",1,true)or nl:find("belly",1,true)or nl:find("stripe",1,true)or nl:find("spot",1,true)or nl:find("nose",1,true)or nl:find("fin",1,true)then
+          table.insert(matched,{p=d,spec=nil})
+        end
+      end
+    end
+  end
+  for _,m in ipairs(matched)do
+    pcall(function()
+      m.p.Material=Enum.Material.Neon
+      if isMega then
+        table.insert(UI._adm.megaParts,m.p)
+      elseif type(m.spec)=="table"and typeof(m.spec.Color)=="Color3"then
+        m.p.Color=m.spec.Color
+      elseif typeof(m.spec)=="Color3"then
+        m.p.Color=m.spec
+      else
+        m.p.Color=Color3.fromRGB(115,245,255)
+      end
+    end)
+  end
+end
+local function spawnAdoptMeVisual(entry)
+  local char=lp.Character
+  local hrp=char and(char:FindFirstChild("HumanoidRootPart")or char:FindFirstChild("Torso")or char:FindFirstChild("UpperTorso"))
+  if not hrp then return false end
+  local old=findUniWorn(entry.key)
+  if old then pcall(function()old:Destroy()end)end
+  local clone=fetchAdoptMeModel(entry)
+  if not clone then return false end
+  if clone:IsA("Folder")then
+    local subM=clone:FindFirstChildWhichIsA("Model")
+    if subM then
+      local c2=subM:Clone();pcall(function()clone:Destroy()end);clone=c2
+    else
+      local wrap=Instance.new("Model");wrap.Name=entry.name
+      for _,ch in ipairs(clone:GetChildren())do ch.Parent=wrap end
+      pcall(function()clone:Destroy()end);clone=wrap
+    end
+  elseif clone:IsA("Tool")then
+    local wrap=Instance.new("Model");wrap.Name=entry.name
+    for _,ch in ipairs(clone:GetChildren())do if not(ch:IsA("Script")or ch:IsA("LocalScript"))then ch.Parent=wrap end end
+    pcall(function()clone:Destroy()end);clone=wrap
+  elseif clone:IsA("BasePart")then
+    local wrap=Instance.new("Model");wrap.Name=entry.name;clone.Parent=wrap;clone=wrap
+  end
+  local isPet=(entry.uiCat=="Pets")
+  for _,d in ipairs(clone:GetDescendants())do
+    if d:IsA("Script")or d:IsA("LocalScript")or d:IsA("Humanoid")or d:IsA("Seat")or d:IsA("VehicleSeat")or d:IsA("BodyMover")or d:IsA("AlignPosition")or d:IsA("AlignOrientation")or d:IsA("LinearVelocity")or d:IsA("AngularVelocity")or d:IsA("VectorForce")or d:IsA("ProximityPrompt")or d:IsA("ClickDetector")or d:IsA("BillboardGui")then
+      pcall(function()d:Destroy()end)
+    elseif d:IsA("JointInstance")or d:IsA("WeldConstraint")then
+      local p0ok=d.Part0 and(d.Part0==clone or d.Part0:IsDescendantOf(clone))
+      local p1ok=d.Part1 and(d.Part1==clone or d.Part1:IsDescendantOf(clone))
+      if not(p0ok and p1ok)then pcall(function()d:Destroy()end)end
+    end
+  end
+  local parts={}
+  for _,d in ipairs(clone:GetDescendants())do if d:IsA("BasePart")then table.insert(parts,d)end end
+  if#parts==0 then pcall(function()clone:Destroy()end)return false end
+  local zeroPhys=PhysicalProperties.new(0.01,0,0,0,0)
+  for _,p in ipairs(parts)do
+    p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Anchored=false;p.Massless=true
+    pcall(function()p.CustomPhysicalProperties=zeroPhys end)
+  end
+  local pmChild=clone:FindFirstChild("PetModel",true)
+  local pmPrim=(pmChild and pmChild:IsA("Model"))and pmChild.PrimaryPart or nil
+  local rootP=(clone:IsA("Model")and clone.PrimaryPart)or clone:FindFirstChild("HumanoidRootPart",true)or pmPrim or clone:FindFirstChild("Torso",true)or clone:FindFirstChild("Handle",true)
+  if not(rootP and rootP:IsA("BasePart"))then
+    local maxV=-1
+    for _,p in ipairs(parts)do local v=p.Size.X*p.Size.Y*p.Size.Z if v>maxV then maxV=v;rootP=p end end
+  end
+  -- Keep internal Motor6Ds articulated (for animations!), weld any disconnected parts to rootP
+  local adj={}
+  for _,d in ipairs(clone:GetDescendants())do
+    if d:IsA("JointInstance")or d:IsA("WeldConstraint")then
+      local a,b=d.Part0,d.Part1
+      if a and b and a:IsA("BasePart")and b:IsA("BasePart")then
+        adj[a]=adj[a]or{}adj[b]=adj[b]or{}
+        table.insert(adj[a],b);table.insert(adj[b],a)
+      end
+    end
+  end
+  local connSet={}local bq={rootP}connSet[rootP]=true local bh=1
+  while bh<=#bq do
+    local cp=bq[bh];bh=bh+1
+    for _,nb in ipairs(adj[cp]or{})do if not connSet[nb]then connSet[nb]=true;table.insert(bq,nb)end end
+  end
+  local origRel={}
+  for _,p in ipairs(parts)do if p~=rootP then origRel[p]=rootP.CFrame:ToObjectSpace(p.CFrame)end end
+  local bCF,bSz=nil,nil
+  if clone:IsA("Model")then local okB,cB,sB=pcall(function()return clone:GetBoundingBox()end)if okB and typeof(cB)=="CFrame"then bCF=cB;bSz=sB end end
+  local flags=UI._adm.flags or{}
+  if isPet then applyAdoptMeNeon(clone,entry,flags.N==true,flags.M==true)end
+  local targetLimb,targetCF=hrp,hrp.CFrame
+  if isPet then
+    UI._adm.spawnSlot=(UI._adm.spawnSlot or 0)+1
+    local slot=UI._adm.spawnSlot
+    local side=((slot%2)==1)and 1 or -1
+    local rowOff=math.floor((slot-1)/2)*2.6
+    local ext=bSz and math.max(bSz.X,bSz.Z)or 2.4
+    local sideX=side*math.clamp(ext*0.55+1.7,2.6,6.5)
+    local yOff=(bSz and math.clamp(bSz.Y*0.25-0.35,-1.0,1.6)or -0.2)+(flags.F and 1.4 or 0)
+    local desiredCenter=hrp.CFrame*CFrame.new(sideX,yOff,0.8+rowOff)
+    if bCF then
+      local centerRot=CFrame.new(bCF.Position)*(rootP.CFrame-rootP.CFrame.Position)
+      targetCF=desiredCenter*centerRot:ToObjectSpace(rootP.CFrame)
+    else targetCF=desiredCenter end
+  elseif entry.uiCat=="Pet Wear"then
+    targetLimb=char:FindFirstChild("Head")or hrp
+    targetCF=targetLimb.CFrame*CFrame.new(0,0.45,0)
+  elseif entry.uiCat=="Toys"or entry.uiCat=="Food"or entry.uiCat=="Gifts"then
+    targetLimb=char:FindFirstChild("RightHand")or char:FindFirstChild("Right Arm")or hrp
+    targetCF=targetLimb.CFrame*CFrame.new(0,-0.45,-0.25)
+  else
+    targetLimb=hrp
+    targetCF=hrp.CFrame*CFrame.new(0,-0.8,3.6)
+  end
+  local bf=getBakedFolder(true)
+  local cleanK="Adm_"..tostring(entry.kind):gsub("[^%w]",""):sub(1,34)
+  clone.Name=cleanK
+  clone:SetAttribute("RH_BakedLayer",true)
+  clone:SetAttribute("RH_Category","Accessories")
+  clone:SetAttribute("RH_SlotKey",cleanK)
+  clone:SetAttribute("RH_ItemName",entry.name)
+  clone:SetAttribute("RH_AssetName",entry.kind)
+  clone:SetAttribute("RH_Image",entry.img or"")
+  clone:SetAttribute("RH_Price","AdoptMe")
+  clone:SetAttribute("RH_UniKey",entry.key)
+  clone.Parent=bf
+  rootP.CFrame=targetCF
+  for p,rel in pairs(origRel)do
+    p.CFrame=targetCF*rel
+    if not connSet[p]then
+      local w=Instance.new("Weld");w.Name="RH_AdmSubW";w.Part0=rootP;w.Part1=p;w.C0=rel;w.C1=CFrame.new();w.Parent=p
+    end
+  end
+  local baseC0=targetLimb.CFrame:ToObjectSpace(targetCF)
+  local rw=Instance.new("Weld");rw.Name="RH_AdmRootW";rw.Part0=targetLimb;rw.Part1=rootP;rw.C0=baseC0;rw.C1=CFrame.new();rw.Parent=rootP
+  if isPet and flags.F then
+    table.insert(UI._adm.flyWelds,{w=rw,baseC0=baseC0,phase=math.random()*6.28})
+  end
+  if isPet and type(entry.anims)=="table"then
+    pcall(function()
+      local ac=clone:FindFirstChildWhichIsA("AnimationController",true)
+      if not ac then return end
+      local animator=ac:FindFirstChildOfClass("Animator")
+      if not animator then animator=Instance.new("Animator");animator.Parent=ac end
+      local rawA=(flags.F and(entry.anims.fly or entry.anims.flying))or entry.anims.idle or entry.anims.running
+      local aid=admNormImg(rawA)
+      if aid~=""then
+        local an=Instance.new("Animation");an.AnimationId=aid
+        local tr=animator:LoadAnimation(an)
+        if tr then tr.Looped=true;tr:Play()end
+      end
+    end)
+  end
+  pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end
+  return true
+end
+local function injectAdoptMeBackpack(entry)
+  admEnsureFsys()
+  local cd=UI._adm.clientData
+  if type(cd)~="table"then return false end
+  local inv=nil
+  pcall(function()if type(cd.get)=="function"then inv=cd.get("inventory")end end)
+  if type(inv)~="table"then
+    pcall(function()if type(cd.get_data)=="function"then local gd=cd.get_data();inv=gd and gd[lp.Name]and gd[lp.Name].inventory end end)
+  end
+  if type(inv)~="table"then return false end
+  local flags=UI._adm.flags or{}
+  local uid="rh_vis_"..tostring(math.floor(tick()*1000)).."_"..tostring(math.random(100,999))
+  local okW=pcall(function()
+    inv[entry.dbCat]=inv[entry.dbCat]or{}
+    inv[entry.dbCat][uid]={
+      unique=uid,
+      id=entry.kind,
+      kind=entry.kind,
+      category=entry.dbCat,
+      newness_order=999999,
+      properties={
+        flyable=flags.F==true,
+        rideable=flags.R==true,
+        neon=(flags.N==true and flags.M~=true),
+        mega_neon=flags.M==true,
+        age=6,
+        rp_name=""
+      }
+    }
+  end)
+  if not okW then return false end
+  table.insert(UI._adm.fakeInv,{cat=entry.dbCat,uid=uid})
+  pcall(function()
+    local um=UI._adm.uiMgr
+    if um and um.apps and um.apps.BackpackApp then
+      if type(um.apps.BackpackApp.refresh_rendered_items)=="function"then um.apps.BackpackApp:refresh_rendered_items()end
+    end
+  end)
+  return true
+end
+local function clearAdoptMeVisuals()
+  if clearAllWornLayers then pcall(clearAllWornLayers)end
+  UI._adm.spawnSlot=0
+  UI._adm.megaParts={}
+  UI._adm.flyWelds={}
+  if lp.Character then
+    for _,sub in ipairs(lp.Character:GetChildren())do
+      if sub:GetAttribute("RH_UniCharAcc")then pcall(function()sub:Destroy()end)end
+    end
+  end
+  for _,k in ipairs({"Shirt","Pants","ShirtGraphic"})do
+    if UI._uniOrigCloth["active_"..k]then removeUniItem({kind=k,key=UI._uniOrigCloth["active_"..k]})end
+  end
+  pcall(function()
+    local cd=UI._adm.clientData
+    local inv=cd and type(cd.get)=="function"and cd.get("inventory")or nil
+    if type(inv)=="table"then
+      for _,f in ipairs(UI._adm.fakeInv or{})do
+        if inv[f.cat]then inv[f.cat][f.uid]=nil end
+      end
+    end
+    UI._adm.fakeInv={}
+    local um=UI._adm.uiMgr
+    if um and um.apps and um.apps.BackpackApp and type(um.apps.BackpackApp.refresh_rendered_items)=="function"then
+      um.apps.BackpackApp:refresh_rendered_items()
+    end
+  end)
+  pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end
+end
+local function openAdoptMeRemotes(forceScan)
+  local oldF=ScreenGui:FindFirstChild("RH_RemoteItemFinder")if oldF then oldF:Destroy()if not forceScan then return end end
+  local camVP=(workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize)or Vector2.new(800,450)
+  local RW=math.floor(math.clamp(camVP.X-24,268,314))
+  local RH=math.floor(math.clamp(camVP.Y-34,268,330))
+  local rf=mk("Frame",{Name="RH_RemoteItemFinder",Size=UDim2.new(0,RW,0,RH),Position=UDim2.new(0.5,-RW/2,0.5,-RH/2),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=123},ScreenGui)corner(8,rf)stroke(1,C.border,rf)if UI.attachAnimatedBg then UI.attachAnimatedBg(rf,8,124,125)end
+  local rTitle=mk("Frame",{Size=UDim2.new(1,0,0,24),BackgroundColor3=C.panel,BackgroundTransparency=0.30,BorderSizePixel=0,ZIndex=126},rf)corner(6,rTitle)
+  mk("TextLabel",{Size=UDim2.new(1,-102,1,0),Position=UDim2.new(0,7,0,0),BackgroundTransparency=1,Text="REMOTES (ADOPT ME)",TextColor3=C.text,TextStrokeTransparency=0.55,TextStrokeColor3=Color3.fromRGB(10,8,12),Font=Enum.Font.GothamBold,TextSize=8.0,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=127},rTitle)
+  local rRescan=mk("TextButton",{Size=UDim2.new(0,48,0,16),Position=UDim2.new(1,-92,0,4),BackgroundColor3=C.btn,BackgroundTransparency=0.22,Text="RESCAN",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rRescan)stroke(1,C.border,rRescan)
+  local rMin=mk("TextButton",{Size=UDim2.new(0,18,0,16),Position=UDim2.new(1,-41,0,4),BackgroundColor3=C.btn,BackgroundTransparency=0.22,Text="_",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rMin)stroke(1,C.border,rMin)
+  local rCls=mk("TextButton",{Size=UDim2.new(0,18,0,16),Position=UDim2.new(1,-20,0,4),BackgroundColor3=C.btn,BackgroundTransparency=0.22,Text="X",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rTitle)corner(4,rCls)stroke(1,C.border,rCls)
+  makeWinDrag(rf,rTitle)
+  local rBody=mk("Frame",{Size=UDim2.new(1,0,1,-24),Position=UDim2.new(0,0,0,24),BackgroundTransparency=1,ClipsDescendants=true,ZIndex=126},rf)
+  local rMinSt=false rMin.Activated:Connect(function()rMinSt=not rMinSt;rBody.Visible=not rMinSt;rf.Size=rMinSt and UDim2.new(0,RW,0,24)or UDim2.new(0,RW,0,RH)end)
+  rCls.Activated:Connect(function()rf:Destroy()end)
+  local rSrchF=mk("Frame",{Size=UDim2.new(1,-10,0,20),Position=UDim2.new(0,5,0,4),BackgroundColor3=C.panel,BackgroundTransparency=0.38,BorderSizePixel=0,ZIndex=126},rBody)corner(4,rSrchF)stroke(1,C.border,rSrchF)
+  local rSrch=mk("TextBox",{Size=UDim2.new(1,-8,1,0),Position=UDim2.new(0,4,0,0),BackgroundTransparency=1,Text="",PlaceholderText="Search Shadow Dragon, Bat Dragon, Cow, Owl...",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=7.2,ClearTextOnFocus=false,BorderSizePixel=0,ZIndex=127},rSrchF)
+  local traitRow=mk("Frame",{Size=UDim2.new(1,-10,0,17),Position=UDim2.new(0,5,0,27),BackgroundTransparency=1,ZIndex=126},rBody)
+  mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},traitRow)
+  local traitBtns={}
+  local function syncTraitBtns()
+    local gTr=1-(UI.guiPrefs and UI.guiPrefs.panelOp or 0.58)
+    for k,e in pairs(traitBtns)do
+      local on=(UI._adm.flags[k]==true)
+      e.b.BackgroundColor3=on and C.tabActive or C.btn
+      e.b.BackgroundTransparency=on and math.clamp(gTr*0.28,0,0.28)or math.clamp(gTr*0.65,0,0.65)
+      e.b.TextColor3=on and C.tabActTxt or C.text
+      e.b:SetAttribute("RH_BgR",on and"tabActive"or"btn")
+      e.b:SetAttribute("RH_TxR",on and"tabActTxt"or"text")
+      e.st.Color=on and C.borderHi or C.border
+      e.st:SetAttribute("RH_StR",on and"borderHi"or"border")
+    end
+  end
+  for i,sp in ipairs({{"N","NEON",0.24},{"M","MEGA",0.24},{"F","FLY",0.24},{"R","RIDE",0.28}})do
+    local tb=mk("TextButton",{Size=UDim2.new(sp[3],-3,1,0),BackgroundColor3=C.btn,BackgroundTransparency=0.25,Text=sp[2],TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.3,BorderSizePixel=0,LayoutOrder=i,AutoButtonColor=false,ZIndex=127},traitRow)corner(3,tb)
+    local ts=stroke(1,C.border,tb)
+    traitBtns[sp[1]]={b=tb,st=ts}
+    tb.Activated:Connect(function()
+      UI._adm.flags[sp[1]]=not(UI._adm.flags[sp[1]]==true)
+      if sp[1]=="M"and UI._adm.flags.M then UI._adm.flags.N=false
+      elseif sp[1]=="N"and UI._adm.flags.N then UI._adm.flags.M=false end
+      syncTraitBtns()
+    end)
+  end
+  syncTraitBtns()
+  local fRow=mk("Frame",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,0,47),BackgroundTransparency=1,ZIndex=126},rBody)
+  mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},fRow)
+  local fRow2=mk("Frame",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,0,68),BackgroundTransparency=1,ZIndex=126},rBody)
+  mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},fRow2)
+  local rSc=mk("ScrollingFrame",{Size=UDim2.new(1,-10,1,-114),Position=UDim2.new(0,5,0,89),BackgroundColor3=C.panel,BackgroundTransparency=0.48,BorderSizePixel=0,ScrollBarThickness=2,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(0,0,0,0),ZIndex=126},rBody)corner(4,rSc)stroke(1,C.border,rSc)
+  mk("UIListLayout",{Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},rSc)
+  mk("UIPadding",{PaddingTop=UDim.new(0,3),PaddingLeft=UDim.new(0,3),PaddingRight=UDim.new(0,3),PaddingBottom=UDim.new(0,5)},rSc)
+  local clearB=mk("TextButton",{Size=UDim2.new(0.42,-6,0,19),Position=UDim2.new(0,5,1,-22),BackgroundColor3=C.btn,BackgroundTransparency=0.22,Text="CLEAR ALL",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,clearB)stroke(1,C.border,clearB)
+  local infoL=mk("TextLabel",{Size=UDim2.new(0.58,-6,0,19),Position=UDim2.new(0.42,1,1,-22),BackgroundColor3=C.panel,BackgroundTransparency=0.38,Text="Loading Fsys...",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.2,BorderSizePixel=0,ZIndex=127},rBody)corner(4,infoL)stroke(1,C.border,infoL)
+  local curFlt="Pets" local fBtns={} local fStks={} local renderGen=0 local srchGen=0 local pageLim=60
+  local function updAdmInfo()
+    if not(infoL and infoL.Parent)then return end
+    if UI._adm.loading then infoL.Text="Loading Adopt Me DB..."
+    else infoL.Text=string.format("%d PETS | %d TOT | %d REM",UI._adm.petCount or 0,#(UI._adm.items or{}),#(UI._uniScan.remotes or{}))end
+  end
+  local function renderAdm(keepScroll)
+    renderGen=renderGen+1 local myGen=renderGen
+    updAdmInfo()
+    if not keepScroll then rSc.CanvasPosition=Vector2.new(0,0)end
+    for _,ch in ipairs(rSc:GetChildren())do if ch:IsA("GuiObject")then ch:Destroy()end end
+    local q=(rSrch.Text or""):lower():gsub("^%s+",""):gsub("%s+$","")
+    local words={}for w in q:gmatch("%S+")do table.insert(words,w)end
+    local function matchQ(blob)for _,wd in ipairs(words)do if not blob:find(wd,1,true)then return false end end return true end
+    if curFlt=="Remotes"then
+      local list={}
+      for _,r in ipairs(UI._uniScan.remotes or{})do if matchQ(r.searchBlob)then table.insert(list,r)end end
+      if#list==0 then mk("TextLabel",{Size=UDim2.new(1,-8,0,26),BackgroundTransparency=1,Text=UI._uniScan.scanning and"Scanning remotes..."or"No remotes found (tap RESCAN)",TextColor3=C.muted,Font=Enum.Font.Gotham,TextSize=7.2,ZIndex=127},rSc)return end
+      local showN=math.min(#list,pageLim)
+      task.spawn(function()
+        for i=1,showN do
+          if renderGen~=myGen or not(rf and rf.Parent)then return end
+          local r=list[i]
+          local row=mk("Frame",{Size=UDim2.new(1,-2,0,34),BackgroundColor3=C.card,BackgroundTransparency=0.38,BorderSizePixel=0,LayoutOrder=i,ZIndex=127},rSc)corner(4,row)stroke(1,C.border,row)
+          mk("TextLabel",{Size=UDim2.new(1,-56,0,15),Position=UDim2.new(0,6,0,3),BackgroundTransparency=1,Text="["..r.tag.."] "..r.name,TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7.3,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+          mk("TextLabel",{Size=UDim2.new(1,-56,0,12),Position=UDim2.new(0,6,0,19),BackgroundTransparency=1,Text=r.path,TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.1,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+          local cBtn=mk("TextButton",{Size=UDim2.new(0,44,0,20),Position=UDim2.new(1,-48,0.5,-10),BackgroundColor3=C.btn,BackgroundTransparency=0.22,Text="COPY",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.4,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,cBtn)local cSt=stroke(1,C.border,cBtn)
+          cBtn.Activated:Connect(function()
+            local clip=setclipboard or toclipboard or(Clipboard and Clipboard.set)
+            if type(clip)=="function"then pcall(clip,r.path)end
+            pcall(function()print("[Remote] "..r.cls..": "..r.path)end)
+            cBtn.Text="COPIED";cBtn.BackgroundColor3=C.tabActive;cBtn.TextColor3=C.tabActTxt;cSt.Color=C.borderHi
+            task.delay(1.0,function()if cBtn and cBtn.Parent then cBtn.Text="COPY";cBtn.BackgroundColor3=C.btn;cBtn.TextColor3=C.text;cSt.Color=C.border end end)
+          end)
+          if i%16==0 then task.wait()end
+        end
+        if#list>showN and renderGen==myGen and rf and rf.Parent then
+          local moreB=mk("TextButton",{Size=UDim2.new(1,-2,0,22),BackgroundColor3=C.btn,Text="MORE",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7,BorderSizePixel=0,LayoutOrder=showN+1,AutoButtonColor=false,ZIndex=127},rSc)corner(4,moreB)stroke(1,C.borderHi,moreB)
+          moreB.Activated:Connect(function()pageLim=pageLim+60;renderAdm(true)end)
+        end
+      end)
+      return
+    end
+    if curFlt=="Worn?"then
+      local wList=scanUniWornPlayers()
+      local shown={}
+      for _,e in ipairs(wList)do if matchQ(e.searchBlob)then table.insert(shown,e)end end
+      if#shown==0 then mk("TextLabel",{Size=UDim2.new(1,-8,0,26),BackgroundTransparency=1,Text="No player accessories found",TextColor3=C.muted,Font=Enum.Font.Gotham,TextSize=7.2,ZIndex=127},rSc)return end
+      local showN=math.min(#shown,pageLim)
+      task.spawn(function()
+        for i=1,showN do
+          if renderGen~=myGen or not(rf and rf.Parent)then return end
+          local e=shown[i]
+          local wornNow=isUniWorn(e)
+          local row=mk("Frame",{Size=UDim2.new(1,-2,0,34),BackgroundColor3=wornNow and C.panel or C.card,BackgroundTransparency=0.38,BorderSizePixel=0,LayoutOrder=i,ZIndex=127},rSc)corner(4,row)
+          local rSt=stroke(wornNow and 1.5 or 1,wornNow and C.accent or C.border,row)
+          mk("TextLabel",{Size=UDim2.new(1,-58,0,15),Position=UDim2.new(0,6,0,3),BackgroundTransparency=1,Text=e.name,TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7.4,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+          mk("TextLabel",{Size=UDim2.new(1,-58,0,12),Position=UDim2.new(0,6,0,19),BackgroundTransparency=1,Text=e.sub,TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.2,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+          local wBtn=mk("TextButton",{Size=UDim2.new(0,46,0,20),Position=UDim2.new(1,-50,0.5,-10),BackgroundColor3=wornNow and C.btn or C.tabActive,Text=wornNow and"OFF"or"WEAR",TextColor3=wornNow and C.text or C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.6,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,wBtn)
+          local wSt=stroke(1,wornNow and C.borderHi or C.border,wBtn)
+          wBtn.Activated:Connect(function()
+            if isUniWorn(e)then removeUniItem(e)else wearUniItem(e)end
+            renderAdm(true)
+          end)
+          if i%16==0 then task.wait()end
+        end
+      end)
+      return
+    end
+    if UI._adm.loading then
+      mk("TextLabel",{Size=UDim2.new(1,-8,0,26),BackgroundTransparency=1,Text="Loading Adopt Me catalog...",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=7.5,ZIndex=127},rSc)return
+    end
+    local shown={}
+    for _,e in ipairs(UI._adm.items or{})do
+      if(curFlt=="All"or e.uiCat==curFlt)and matchQ(e.searchBlob)then table.insert(shown,e)end
+    end
+    if#shown==0 then
+      if#(UI._adm.items or{})==0 then
+        mk("TextLabel",{Size=UDim2.new(1,-10,0,28),BackgroundTransparency=1,Text="Executor blocked require(Fsys) - tap below for Universal Scanner",TextColor3=C.muted,Font=Enum.Font.Gotham,TextSize=6.9,TextWrapped=true,ZIndex=127},rSc)
+        local swB=mk("TextButton",{Size=UDim2.new(1,-12,0,22),BackgroundColor3=C.tabActive,Text="OPEN UNIVERSAL SCANNER",TextColor3=C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.8,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rSc)corner(4,swB)
+        swB.Activated:Connect(function()openUniversalRemotes(true)end)
+      else
+        mk("TextLabel",{Size=UDim2.new(1,-10,0,28),BackgroundTransparency=1,Text="No matching items",TextColor3=C.muted,Font=Enum.Font.Gotham,TextSize=7.1,ZIndex=127},rSc)
+      end
+      return
+    end
+    local showN=math.min(#shown,pageLim)
+    task.spawn(function()
+      for i=1,showN do
+        if renderGen~=myGen or not(rf and rf.Parent)then return end
+        local e=shown[i]
+        local spNow=(findUniWorn(e.key)~=nil)
+        local row=mk("Frame",{Size=UDim2.new(1,-2,0,34),BackgroundColor3=spNow and C.panel or C.card,BackgroundTransparency=0.38,BorderSizePixel=0,LayoutOrder=i,ZIndex=127},rSc)corner(4,row)
+        local rSt=stroke(spNow and 1.5 or 1,spNow and C.accent or C.border,row)
+        local ic=mk("ImageLabel",{Size=UDim2.new(0,26,0,26),Position=UDim2.new(0,4,0,4),BackgroundColor3=C.btn,BackgroundTransparency=0.35,BorderSizePixel=0,ScaleType=Enum.ScaleType.Fit,Image=e.img or"",ZIndex=128},row)corner(3,ic)
+        mk("TextLabel",{Size=UDim2.new(1,-126,0,15),Position=UDim2.new(0,34,0,3),BackgroundTransparency=1,Text=e.name,TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7.3,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+        mk("TextLabel",{Size=UDim2.new(1,-126,0,12),Position=UDim2.new(0,34,0,19),BackgroundTransparency=1,Text=e.sub,TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.0,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
+        local spBtn=mk("TextButton",{Size=UDim2.new(0,44,0,20),Position=UDim2.new(1,-88,0.5,-10),BackgroundColor3=spNow and C.btn or C.tabActive,Text=spNow and"OFF"or"SPAWN",TextColor3=spNow and C.text or C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.3,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,spBtn)
+        local spSt=stroke(1,spNow and C.borderHi or C.border,spBtn)
+        local invBtn=mk("TextButton",{Size=UDim2.new(0,38,0,20),Position=UDim2.new(1,-41,0.5,-10),BackgroundColor3=C.btn,BackgroundTransparency=0.22,Text="+INV",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.3,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,invBtn)
+        local invSt=stroke(1,C.border,invBtn)
+        local function syncSp()
+          if not(spBtn and spBtn.Parent)then return end
+          local on=(findUniWorn(e.key)~=nil)
+          spBtn.Text=on and"OFF"or"SPAWN"
+          spBtn.BackgroundColor3=on and C.btn or C.tabActive;spBtn:SetAttribute("RH_BgR",on and"btn"or"tabActive")
+          spBtn.TextColor3=on and C.text or C.tabActTxt;spBtn:SetAttribute("RH_TxR",on and"text"or"tabActTxt")
+          spSt.Color=on and C.borderHi or C.border;spSt:SetAttribute("RH_StR",on and"borderHi"or"border")
+          row.BackgroundColor3=on and C.panel or C.card;row:SetAttribute("RH_BgR",on and"panel"or"card")
+          rSt.Thickness=on and 1.5 or 1;rSt.Color=on and C.accent or C.border;rSt:SetAttribute("RH_StR",on and"accent"or"border")
+        end
+        spBtn.Activated:Connect(function()
+          pcall(function()rSrch:ReleaseFocus()end)
+          local curM=findUniWorn(e.key)
+          if curM then
+            pcall(function()curM:Destroy()end)
+            pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end
+            syncSp()
+          else
+            spBtn.Text="LOAD..."
+            task.spawn(function()
+              local okS=spawnAdoptMeVisual(e)
+              if okS then syncSp()
+              else
+                if spBtn and spBtn.Parent then spBtn.Text="N/A";task.delay(0.9,syncSp)end
+              end
+            end)
+          end
+        end)
+        invBtn.Activated:Connect(function()
+          local okI=injectAdoptMeBackpack(e)
+          invBtn.Text=okI and"ADDED"or"ERR"
+          invBtn.BackgroundColor3=okI and C.tabActive or C.btn
+          invBtn.TextColor3=okI and C.tabActTxt or C.text
+          invSt.Color=okI and C.borderHi or C.border
+          task.delay(1.0,function()if invBtn and invBtn.Parent then invBtn.Text="+INV";invBtn.BackgroundColor3=C.btn;invBtn.TextColor3=C.text;invSt.Color=C.border end end)
+        end)
+        if i%16==0 then task.wait()end
+      end
+      if#shown>showN and renderGen==myGen and rf and rf.Parent then
+        local moreB=mk("TextButton",{Size=UDim2.new(1,-2,0,22),BackgroundColor3=C.btn,Text="MORE",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7,BorderSizePixel=0,LayoutOrder=showN+1,AutoButtonColor=false,ZIndex=127},rSc)corner(4,moreB)stroke(1,C.borderHi,moreB)
+        moreB.Activated:Connect(function()pageLim=pageLim+60;renderAdm(true)end)
+      end
+    end)
+  end
+  local function addAflt(pRow,fi,fn,scW)
+    local fb=mk("TextButton",{Size=UDim2.new(scW,-3,1,0),BackgroundColor3=(fn==curFlt)and C.tabActive or C.tabInact,BackgroundTransparency=(fn==curFlt)and 0.14 or 0.42,Text=fn,TextColor3=(fn==curFlt)and C.tabActTxt or C.tabInaTxt,Font=Enum.Font.GothamBold,TextSize=6.1,TextTruncate=Enum.TextTruncate.AtEnd,BorderSizePixel=0,LayoutOrder=fi,AutoButtonColor=false,ZIndex=127},pRow)corner(4,fb)
+    fStks[fn]=stroke(1,(fn==curFlt)and C.borderHi or C.border,fb)
+    fBtns[fn]=fb
+    fb.Activated:Connect(function()
+      curFlt=fn;pageLim=60
+      local gTr=1-(UI.guiPrefs and UI.guiPrefs.panelOp or 0.58)
+      for k2,b2 in pairs(fBtns)do
+        local act=(k2==fn)
+        b2.BackgroundColor3=act and C.tabActive or C.tabInact
+        b2.BackgroundTransparency=act and math.clamp(gTr*0.28,0,0.28)or gTr
+        b2.TextColor3=act and C.tabActTxt or C.tabInaTxt
+        b2:SetAttribute("RH_BgR",act and"tabActive"or"tabInact")
+        b2:SetAttribute("RH_TxR",act and"tabActTxt"or"tabInaTxt")
+        if fStks[k2]then fStks[k2].Color=act and C.borderHi or C.border;fStks[k2]:SetAttribute("RH_StR",act and"borderHi"or"border")end
+      end
+      renderAdm(false)
+    end)
+  end
+  for fi,sp in ipairs({{"Pets",0.17},{"Pet Wear",0.23},{"Toys",0.17},{"Strollers",0.21},{"Vehicles",0.22}})do addAflt(fRow,fi,sp[1],sp[2])end
+  for fi,sp in ipairs({{"Food",0.17},{"Gifts",0.17},{"All",0.16},{"Worn?",0.22},{"Remotes",0.28}})do addAflt(fRow2,fi,sp[1],sp[2])end
+  rSrch:GetPropertyChangedSignal("Text"):Connect(function()pageLim=60;srchGen=srchGen+1 local g=srchGen task.delay(0.16,function()if srchGen==g then renderAdm(false)end end)end)
+  clearB.Activated:Connect(function()clearAdoptMeVisuals();renderAdm(true)end)
+  rRescan.Activated:Connect(function()
+    rRescan.Text="SCAN...";rRescan.BackgroundColor3=C.tabActive;rRescan.TextColor3=C.tabActTxt;rRescan:SetAttribute("RH_BgR","tabActive");rRescan:SetAttribute("RH_TxR","tabActTxt")
+    pageLim=60;UI._adm.loaded=false;UI._adm.loading=false;UI._uniScan.scanned=false;UI._uniScan.scanning=false
+    scanUniversalGame(true,function()if rf and rf.Parent then updAdmInfo();if curFlt=="Remotes"then renderAdm(false)end end end)
+    loadAdoptMeCatalog(true,function()
+      if rf and rf.Parent then renderAdm(false)end
+      if rRescan and rRescan.Parent then
+        rRescan.Text="DONE"
+        task.delay(1.0,function()
+          if rRescan and rRescan.Parent then rRescan.Text="RESCAN";rRescan.BackgroundColor3=C.btn;rRescan.TextColor3=C.text;rRescan:SetAttribute("RH_BgR","btn");rRescan:SetAttribute("RH_TxR","text")end
+        end)
+      end
+    end)
+    renderAdm(false)
+  end)
+  scanUniversalGame(forceScan==true,function()if rf and rf.Parent then updAdmInfo();if curFlt=="Remotes"then renderAdm(false)end end end)
+  loadAdoptMeCatalog(forceScan==true,function()if rf and rf.Parent then renderAdm(false)end end)
+  renderAdm(false)
+end
 local rhOpenRem=UI.openRemoteItemFinder
 UI.openRemoteItemFinder=function(forceScan)
-  if isRhGame()then return rhOpenRem(forceScan)else return openUniversalRemotes(forceScan)end
+  if isRhGame()then return rhOpenRem(forceScan)
+  elseif isAdoptMeGame()then return openAdoptMeRemotes(forceScan)
+  else return openUniversalRemotes(forceScan)end
 end
 end)()
 rfOpenBtn.Activated:Connect(function()UI.openRemoteItemFinder(false)end)
