@@ -5101,73 +5101,219 @@ local function resolveNiceName(obj,parentHint,isLivePet)
   end
   return raw~=""and raw or obj.ClassName
 end
-local function findUniWorn(key)
+local function findUniWornAll(key)
+  local hits={}
   local bf=getBakedFolder and getBakedFolder(false)or nil
   if bf then
     for _,ch in ipairs(bf:GetChildren())do
-      if ch:GetAttribute("RH_UniKey")==key then return ch end
+      if ch:GetAttribute("RH_UniKey")==key then table.insert(hits,ch)end
     end
   end
   local ch=lp.Character
   if ch then
     for _,sub in ipairs(ch:GetChildren())do
-      if sub:GetAttribute("RH_UniKey")==key then return sub end
+      if sub:GetAttribute("RH_UniKey")==key then table.insert(hits,sub)end
     end
   end
-  return nil
+  local bp=lp:FindFirstChildOfClass("Backpack")
+  if bp then
+    for _,sub in ipairs(bp:GetChildren())do
+      if sub:GetAttribute("RH_UniKey")==key then table.insert(hits,sub)end
+    end
+  end
+  return hits
+end
+local function findUniWorn(key)
+  local hits=findUniWornAll(key)
+  return hits[1]
+end
+local function restoreUniClothKind(kind)
+  local ch=lp.Character
+  if ch then
+    local cur=ch:FindFirstChildOfClass(kind)
+    local orig=UI._uniOrigCloth[kind]
+    if cur then
+      if orig and orig~=""then
+        pcall(function()
+          if kind=="Shirt"then cur.ShirtTemplate=orig
+          elseif kind=="Pants"then cur.PantsTemplate=orig
+          else cur.Graphic=orig end
+        end)
+      else pcall(function()cur:Destroy()end)end
+    end
+  end
+  UI._uniOrigCloth["active_"..kind]=nil
+end
+local function applyUniClothInst(inst,kind,ownerKey)
+  local ch=lp.Character if not ch then return false end
+  local prop=(kind=="Shirt")and"ShirtTemplate"or((kind=="Pants")and"PantsTemplate"or"Graphic")
+  local okV,val=pcall(function()return inst[prop]end)
+  if not okV or not val or val==""then return false end
+  local cur=ch:FindFirstChildOfClass(kind)
+  if UI._uniOrigCloth[kind]==nil then
+    local okO,oVal=pcall(function()return cur and cur[prop]or""end)
+    UI._uniOrigCloth[kind]=(okO and type(oVal)=="string")and oVal or""
+  end
+  if not cur then cur=Instance.new(kind);cur.Parent=ch end
+  pcall(function()cur[prop]=val end)
+  UI._uniOrigCloth["active_"..kind]=ownerKey
+  return true
 end
 local function removeUniItem(entry)
   if not entry then return end
   local ch=lp.Character
-  if entry.kind=="Shirt"or entry.kind=="Pants"or entry.kind=="ShirtGraphic"then
-    if ch then
-      local cur=ch:FindFirstChildOfClass(entry.kind)
-      local orig=UI._uniOrigCloth[entry.kind]
-      if cur then
-        if orig and orig~=""then
-          pcall(function()
-            if entry.kind=="Shirt"then cur.ShirtTemplate=orig
-            elseif entry.kind=="Pants"then cur.PantsTemplate=orig
-            else cur.Graphic=orig end
-          end)
-        else pcall(function()cur:Destroy()end)end
-      end
-      UI._uniOrigCloth["active_"..entry.kind]=nil
+  local hum=ch and ch:FindFirstChildOfClass("Humanoid")
+  if entry.kind=="HumanoidDescription"then
+    if hum and UI._uniOrigCloth.origDesc then
+      pcall(function()hum:ApplyDescription(UI._uniOrigCloth.origDesc:Clone())end)
     end
+    UI._uniOrigCloth.active_Desc=nil
     return
   end
-  local wm=findUniWorn(entry.key)
-  if wm then pcall(function()wm:Destroy()end)end
+  if entry.kind=="Shirt"or entry.kind=="Pants"or entry.kind=="ShirtGraphic"then
+    restoreUniClothKind(entry.kind)
+    return
+  end
+  for _,k in ipairs({"Shirt","Pants","ShirtGraphic"})do
+    if UI._uniOrigCloth["active_"..k]==entry.key then restoreUniClothKind(k)end
+  end
+  local hits=findUniWornAll(entry.key)
+  for _,h in ipairs(hits)do
+    if h:IsA("Tool")and hum and h.Parent==ch then pcall(function()hum:UnequipTools()end)end
+    pcall(function()h:Destroy()end)
+  end
   pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end
 end
 local function isUniWorn(entry)
   if not entry then return false end
+  if entry.kind=="HumanoidDescription"then return UI._uniOrigCloth.active_Desc==entry.key end
   if entry.kind=="Shirt"or entry.kind=="Pants"or entry.kind=="ShirtGraphic"then
     return UI._uniOrigCloth["active_"..entry.kind]==entry.key
   end
-  return findUniWorn(entry.key)~=nil
+  if findUniWorn(entry.key)~=nil then return true end
+  for _,k in ipairs({"Shirt","Pants","ShirtGraphic"})do
+    if UI._uniOrigCloth["active_"..k]==entry.key then return true end
+  end
+  return false
+end
+local function equipSingleAccessoryNative(accInst,key,dispName)
+  local char=lp.Character
+  local hum=char and char:FindFirstChildOfClass("Humanoid")
+  if not char then return false end
+  local okC,clone=pcall(function()
+    accInst.Archivable=true
+    for _,d in ipairs(accInst:GetDescendants())do d.Archivable=true end
+    return accInst:Clone()
+  end)
+  if not okC or not clone then return false end
+  for _,d in ipairs(clone:GetDescendants())do
+    if d:IsA("Script")or d:IsA("LocalScript")or d:IsA("Humanoid")or d:IsA("BodyMover")or d:IsA("ProximityPrompt")or d:IsA("ClickDetector")then
+      pcall(function()d:Destroy()end)
+    elseif d:IsA("JointInstance")or d:IsA("WeldConstraint")then
+      local p0ok=d.Part0 and(d.Part0==clone or d.Part0:IsDescendantOf(clone))
+      local p1ok=d.Part1 and(d.Part1==clone or d.Part1:IsDescendantOf(clone))
+      if not(p0ok and p1ok)then pcall(function()d:Destroy()end)end
+    end
+  end
+  local zeroPhys=PhysicalProperties.new(0.01,0,0,0,0)
+  for _,d in ipairs(clone:GetDescendants())do
+    if d:IsA("BasePart")then
+      d.CanCollide=false;d.CanTouch=false;d.CanQuery=false;d.Anchored=false;d.Massless=true
+      pcall(function()d.CustomPhysicalProperties=zeroPhys end)
+    end
+  end
+  clone:SetAttribute("RH_UniKey",key)
+  clone:SetAttribute("RH_UniCharAcc",true)
+  clone:SetAttribute("RH_ItemName",dispName or clone.Name)
+  if clone:IsA("Accessory")and hum and clone:FindFirstChild("Handle")then
+    local okAdd=pcall(function()hum:AddAccessory(clone)end)
+    if okAdd and clone.Parent==char then return true end
+  end
+  -- Fallback: native Attachment match directly on character
+  local handle=clone:FindFirstChild("Handle")or clone:FindFirstChildWhichIsA("BasePart",true)
+  if handle then
+    local targetLimb,targetCF=nil,nil
+    for _,att in ipairs(handle:GetChildren())do
+      if att:IsA("Attachment")then
+        local cAtt=char:FindFirstChild(att.Name,true)
+        if cAtt and cAtt:IsA("Attachment")and cAtt.Parent and cAtt.Parent:IsA("BasePart")and cAtt.Parent:IsDescendantOf(char)then
+          targetLimb=cAtt.Parent;targetCF=cAtt.WorldCFrame*att.CFrame:Inverse();break
+        end
+      end
+    end
+    if not targetLimb then
+      targetLimb=char:FindFirstChild("Head")or char:FindFirstChild("UpperTorso")or char:FindFirstChild("Torso")or char:FindFirstChild("HumanoidRootPart")
+      targetCF=targetLimb and targetLimb.CFrame or CFrame.new()
+    end
+    if targetLimb then
+      clone.Parent=char
+      handle.CFrame=targetCF
+      local w=Instance.new("Weld");w.Name="AccessoryWeld";w.Part0=targetLimb;w.Part1=handle;w.C0=targetLimb.CFrame:ToObjectSpace(targetCF);w.C1=CFrame.new();w.Parent=handle
+      return true
+    end
+  end
+  pcall(function()clone:Destroy()end)
+  return false
 end
 local function wearUniItem(entry)
   local char=lp.Character
+  local hum=char and char:FindFirstChildOfClass("Humanoid")
   if not(char and entry and entry.inst)then return false end
   if entry.src~="NIL"and not entry.inst.Parent then return false end
   local inst=entry.inst
-  if entry.kind=="Shirt"or entry.kind=="Pants"or entry.kind=="ShirtGraphic"then
-    local prop=(entry.kind=="Shirt")and"ShirtTemplate"or((entry.kind=="Pants")and"PantsTemplate"or"Graphic")
-    local okV,val=pcall(function()return inst[prop]end)
-    if not okV or not val or val==""then return false end
-    local cur=char:FindFirstChildOfClass(entry.kind)
-    if UI._uniOrigCloth[entry.kind]==nil then
-      local okO,oVal=pcall(function()return cur and cur[prop]or""end)
-      UI._uniOrigCloth[entry.kind]=(okO and type(oVal)=="string")and oVal or""
+  -- 1) Native 1:1 HumanoidDescription outfit
+  if entry.kind=="HumanoidDescription"and inst:IsA("HumanoidDescription")and hum then
+    if not UI._uniOrigCloth.origDesc then
+      pcall(function()UI._uniOrigCloth.origDesc=hum:GetAppliedDescription()end)
     end
-    if not cur then cur=Instance.new(entry.kind);cur.Parent=char end
-    pcall(function()cur[prop]=val end)
-    UI._uniOrigCloth["active_"..entry.kind]=entry.key
+    local okA=pcall(function()hum:ApplyDescription(inst:Clone())end)
+    if okA then UI._uniOrigCloth.active_Desc=entry.key;return true end
+    return false
+  end
+  -- 2) Native 1:1 Classic Clothing (Shirt / Pants / ShirtGraphic)
+  if entry.kind=="Shirt"or entry.kind=="Pants"or entry.kind=="ShirtGraphic"then
+    return applyUniClothInst(inst,entry.kind,entry.key)
+  end
+  removeUniItem(entry)
+  -- 3) Native 1:1 Roblox Tool -> goes into real Backpack/Hotbar and equips with real Grip!
+  if inst:IsA("Tool")then
+    local okT,clone=pcall(function()
+      inst.Archivable=true
+      for _,d in ipairs(inst:GetDescendants())do d.Archivable=true end
+      return inst:Clone()
+    end)
+    if not okT or not clone then return false end
+    for _,d in ipairs(clone:GetDescendants())do
+      if d:IsA("Script")then pcall(function()d:Destroy()end)
+      elseif d:IsA("BasePart")then d.CanCollide=false;d.Anchored=false;d.Massless=true end
+    end
+    clone:SetAttribute("RH_UniKey",entry.key)
+    clone:SetAttribute("RH_UniTool",true)
+    local bp=lp:FindFirstChildOfClass("Backpack")
+    clone.Parent=bp or char
+    if hum then pcall(function()hum:EquipTool(clone)end)end
     return true
   end
-  local oldW=findUniWorn(entry.key)
-  if oldW then pcall(function()oldW:Destroy()end)end
+  -- 4) Native 1:1 Roblox Accessory / Hat (including 3D Layered Clothing WrapLayer!)
+  if inst:IsA("Accessory")or inst:IsA("Hat")then
+    local okAcc=equipSingleAccessoryNative(inst,entry.key,entry.name)
+    if okAcc then pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end return true end
+  end
+  -- 5) Native 1:1 Mannequin / Outfit Model (e.g., Dress To Impress racks/mannequins containing Accessories + Shirt/Pants)
+  if inst:IsA("Model")and not entry.srcChar then
+    local accList={} local clothList={}
+    for _,ch2 in ipairs(inst:GetChildren())do
+      if ch2:IsA("Accessory")or ch2:IsA("Hat")then table.insert(accList,ch2)
+      elseif ch2:IsA("Shirt")or ch2:IsA("Pants")or ch2:IsA("ShirtGraphic")then table.insert(clothList,ch2)end
+    end
+    if#accList>0 or#clothList>0 then
+      local anyOk=false
+      for _,a in ipairs(accList)do if equipSingleAccessoryNative(a,entry.key,a.Name)then anyOk=true end end
+      for _,cl in ipairs(clothList)do if applyUniClothInst(cl,cl.ClassName,entry.key)then anyOk=true end end
+      if anyOk then pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end return true end
+    end
+  end
+  -- 6) Fallback for custom Models / Pets / Other Players' custom rigged Models
   local hrp=char:FindFirstChild("HumanoidRootPart")or char:FindFirstChild("Torso")or char:FindFirstChild("UpperTorso")
   if not hrp then return false end
   if entry.srcChar and entry.srcChar~=char and inst:IsA("Model")then
@@ -5189,13 +5335,7 @@ local function wearUniItem(entry)
     return inst:Clone()
   end)
   if not okC or not clone then return false end
-  if clone:IsA("Tool")then
-    local wrap=Instance.new("Model");wrap.Name=clone.Name
-    for _,ch2 in ipairs(clone:GetChildren())do
-      if not(ch2:IsA("Script")or ch2:IsA("LocalScript"))then ch2.Parent=wrap end
-    end
-    pcall(function()clone:Destroy()end);clone=wrap
-  elseif clone:IsA("BasePart")then
+  if clone:IsA("BasePart")then
     local wrap=Instance.new("Model");wrap.Name=clone.Name;clone.Parent=wrap;clone=wrap
   end
   local isPet=(entry.cat=="Pets")
@@ -5215,17 +5355,6 @@ local function wearUniItem(entry)
   for _,p in ipairs(parts)do
     p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Anchored=false;p.Massless=true
     pcall(function()p.CustomPhysicalProperties=zeroPhys end)
-  end
-  local hum=char:FindFirstChildOfClass("Humanoid")
-  if clone:IsA("Accessory")and hum and clone:FindFirstChild("Handle")then
-    clone:SetAttribute("RH_UniKey",entry.key)
-    clone:SetAttribute("RH_UniCharAcc",true)
-    clone:SetAttribute("RH_ItemName",entry.name or"Item")
-    local okAdd=pcall(function()hum:AddAccessory(clone)end)
-    if okAdd and clone.Parent==char then
-      pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end
-      return true
-    end
   end
   local rootP=(clone:IsA("Model")and clone.PrimaryPart)or clone:FindFirstChild("HumanoidRootPart",true)or clone:FindFirstChild("Handle",true)or clone:FindFirstChild("Torso",true)
   if not(rootP and rootP:IsA("BasePart"))then
@@ -5260,15 +5389,9 @@ local function wearUniItem(entry)
       local desiredCenter=hrp.CFrame*CFrame.new(sideX,yOff,0.75)
       if bCF then
         local centerRot=CFrame.new(bCF.Position)*(rootP.CFrame-rootP.CFrame.Position)
-        local rootOff=centerRot:ToObjectSpace(rootP.CFrame)
-        targetCF=desiredCenter*rootOff
-      else
-        targetCF=desiredCenter
-      end
-    elseif entry.kind=="Tool"then
-      targetLimb=char:FindFirstChild("RightHand")or char:FindFirstChild("Right Arm")or hrp
-      targetCF=targetLimb.CFrame*CFrame.new(0,-0.4,-0.3)
-    elseif entry.kind=="Accessory"or entry.kind=="Hat"or lowN:find("hair",1,true)or lowN:find("hat",1,true)or lowN:find("head",1,true)or lowN:find("crown",1,true)or lowN:find("halo",1,true)or lowN:find("glass",1,true)or lowN:find("face",1,true)or lowN:find("ear",1,true)or lowN:find("bow",1,true)then
+        targetCF=desiredCenter*centerRot:ToObjectSpace(rootP.CFrame)
+      else targetCF=desiredCenter end
+    elseif lowN:find("hair",1,true)or lowN:find("hat",1,true)or lowN:find("head",1,true)or lowN:find("crown",1,true)or lowN:find("halo",1,true)or lowN:find("glass",1,true)or lowN:find("face",1,true)or lowN:find("ear",1,true)or lowN:find("bow",1,true)then
       targetLimb=char:FindFirstChild("Head")or hrp
       targetCF=targetLimb.CFrame*CFrame.new(0,0.2,0)
     elseif lowN:find("wing",1,true)or lowN:find("back",1,true)or lowN:find("cape",1,true)or lowN:find("cloak",1,true)then
@@ -5312,7 +5435,7 @@ local function scanUniversalGame(force,onDone)
   task.spawn(function()
     local items={} local remotes={} local seenItem={} local seenRem={} local seenObj={}
     local catCounts={Pets=0,Clothes=0,Assets=0,Tools=0,Models=0}
-    local catCaps={Pets=300,Clothes=250,Assets=250,Tools=150,Models=200}
+    local catCaps={Pets=300,Clothes=280,Assets=260,Tools=220,Models=200}
     local livePetIdx=0
     local function pushRem(obj,srcTag)
       if#remotes>=500 or seenRem[obj]then return end
@@ -5325,11 +5448,12 @@ local function scanUniversalGame(force,onDone)
     local function pushAsset(obj,srcTag,parentHint,forceCat,isLivePet)
       if seenObj[obj]then return end
       local cls=obj.ClassName
+      local isDesc=(cls=="HumanoidDescription")
       local isCloth=(cls=="Shirt"or cls=="Pants"or cls=="ShirtGraphic")
       local isAcc=(cls=="Accessory"or cls=="Hat")
       local isTool=(cls=="Tool")
       local isMod=(cls=="Model")
-      if not(isCloth or isAcc or isTool or isMod)then return end
+      if not(isDesc or isCloth or isAcc or isTool or isMod)then return end
       local pCnt=0
       if isMod then
         pCnt=countBaseParts(obj)
@@ -5353,7 +5477,7 @@ local function scanUniversalGame(force,onDone)
       local cat=forceCat
       if not cat then
         if isTool then cat="Tools"
-        elseif isCloth then cat="Clothes"
+        elseif isDesc or isCloth then cat="Clothes"
         elseif isAcc then cat=isClothHint(blobHint)and"Clothes"or"Assets"
         elseif isPetHint(blobHint)then cat="Pets"
         elseif isClothHint(blobHint)or obj:FindFirstChildWhichIsA("WrapLayer",true)or obj:FindFirstChildWhichIsA("Accessory")then cat="Clothes"
@@ -5361,15 +5485,12 @@ local function scanUniversalGame(force,onDone)
       end
       if(catCounts[cat]or 0)>=(catCaps[cat]or 200)then return end
       local dk
-      if isLivePet then
-        dk="LP|"..uniNorm(nm).."|"..pCnt
-      else
-        dk=cat.."|"..cls.."|"..uniNorm(nm)
-      end
+      if isLivePet then dk="LP|"..uniNorm(nm).."|"..pCnt
+      else dk=cat.."|"..cls.."|"..uniNorm(nm)end
       if uniNorm(nm)==""or seenItem[dk]then return end
       seenItem[dk]=true;seenObj[obj]=true
       catCounts[cat]=(catCounts[cat]or 0)+1
-      local sub=(isLivePet and"LIVE PET"or srcTag).." | "..cls..(pCnt>0 and(" ("..pCnt.."p)")or"")
+      local sub=(isLivePet and"LIVE PET"or srcTag).." | "..(isDesc and"Outfit"or cls)..(pCnt>0 and(" ("..pCnt.."p)")or"")
       table.insert(items,{key=dk,name=nm,kind=cls,cat=cat,src=srcTag,sub=sub,path=path,inst=obj,isLivePet=isLivePet or nil,searchBlob=(nm.." "..cls.." "..cat.." "..srcTag.." "..path):lower()})
     end
     local playerChars={}
@@ -5395,7 +5516,7 @@ local function scanUniversalGame(force,onDone)
             skipChildren=true
           else
             local cls=node.ClassName
-            if cls=="Accessory"or cls=="Hat"or cls=="Tool"or cls=="Shirt"or cls=="Pants"or cls=="ShirtGraphic"then
+            if cls=="Accessory"or cls=="Hat"or cls=="Tool"or cls=="Shirt"or cls=="Pants"or cls=="ShirtGraphic"or cls=="HumanoidDescription"then
               pushAsset(node,srcTag,cur.hint,nil,false)
               skipChildren=true
             elseif cls=="Model"then
@@ -5415,7 +5536,7 @@ local function scanUniversalGame(force,onDone)
                 end
                 if hasWear then
                   for _,sub in ipairs(node:GetChildren())do
-                    if sub:IsA("Accessory")or sub:IsA("Hat")or sub:IsA("Shirt")or sub:IsA("Pants")or sub:IsA("ShirtGraphic")then
+                    if sub:IsA("Accessory")or sub:IsA("Hat")or sub:IsA("Shirt")or sub:IsA("Pants")or sub:IsA("ShirtGraphic")or sub:IsA("HumanoidDescription")then
                       pushAsset(sub,srcTag,node.Name,nil,false)
                     end
                   end
@@ -5441,31 +5562,26 @@ local function scanUniversalGame(force,onDone)
         end
       end
     end
-    -- 1. Priority LIVE Pets folders in Workspace (Adopt Me, Pet Sim, etc.)
     for _,pfName in ipairs({"Pets","PetModels","ActivePets","EquippedPets","PlayerPets"})do
       local pf=workspace:FindFirstChild(pfName)
       if pf then walkBFS(pf,"WS",4,false,1500,true)end
     end
-    -- 2. Priority ReplicatedStorage folders (Resources, ContentPacks, API, Remotes, Pets, Clothing, Items)
     local rsPrioDone={}
-    for _,rn in ipairs({"API","Remotes","RemoteEvents","RemoteFunctions","Events","Functions","Network","Resources","ContentPacks","Pets","PetModels","PetAccessories","Clothing","Clothes","Outfits","Accessories","Items","Assets","Models","Toys","Tools","Strollers","Vehicles","Catalog","Shop","Wardrobe"})do
+    for _,rn in ipairs({"API","Remotes","RemoteEvents","RemoteFunctions","Events","Functions","Network","Resources","ContentPacks","Pets","PetModels","PetAccessories","Clothing","Clothes","Outfits","Accessories","Items","Assets","Models","Toys","Tools","Weapons","Gear","Strollers","Vehicles","Catalog","Shop","Wardrobe"})do
       local sub=ReplicatedStorage:FindFirstChild(rn)
       if sub then rsPrioDone[sub]=true;walkBFS(sub,"RS",9,false,5500,isPetFolderName(rn))end
     end
-    -- 3. Remaining ReplicatedStorage (BFS so sibling folders never get starved)
     for _,sub in ipairs(ReplicatedStorage:GetChildren())do
       if not rsPrioDone[sub]and not isSkipTraverse(sub)then
         if sub:IsA("RemoteEvent")or sub:IsA("RemoteFunction")or sub:IsA("UnreliableRemoteEvent")then pushRem(sub,"RS")
         else walkBFS(sub,"RS",6,false,1800,isPetFolderName(sub.Name))end
       end
     end
-    -- 4. Priority Workspace folders (DTI racks/mannequins, Adopt Me Interiors/Displays/NPCs)
     local wsPrioDone={}
-    for _,wn in ipairs({"Mannequins","Clothing","Clothes","Outfits","Dresses","Items","Shop","Racks","Cosmetics","Display","Displays","NPCs","Interiors","HouseInteriors","PetDisplay","Booths"})do
+    for _,wn in ipairs({"Mannequins","Clothing","Clothes","Outfits","Dresses","Items","Shop","Racks","Cosmetics","Display","Displays","NPCs","Interiors","HouseInteriors","PetDisplay","Booths","DressingRooms","VIP"})do
       local sub=workspace:FindFirstChild(wn)
       if sub then wsPrioDone[sub]=true;walkBFS(sub,"WS",6,false,2500,false)end
     end
-    -- 5. StarterPack, Lighting, General Workspace, LocalPlayer remotes
     walkBFS(game:GetService("StarterPack"),"SP",4,false,1200,false)
     walkBFS(game:GetService("Lighting"),"LT",4,false,1200,false)
     walkBFS(workspace,"WS",5,true,3500,false)
@@ -5474,7 +5590,6 @@ local function scanUniversalGame(force,onDone)
         if ch:IsA("RemoteEvent")or ch:IsA("RemoteFunction")or ch:IsA("UnreliableRemoteEvent")then pushRem(ch,"LP")end
       end
     end)
-    -- 6. Optional read-only nil cache (cached pet/accessory templates kept in memory)
     pcall(function()
       local gni=getnilinstances or(getgenv and rawget(getgenv(),"getnilinstances"))
       if type(gni)~="function"then return end
@@ -5486,7 +5601,7 @@ local function scanUniversalGame(force,onDone)
         local o=nils[idx]
         if typeof(o)=="Instance"and o.Parent==nil then
           local c=o.ClassName
-          if c=="Accessory"or c=="Hat"or c=="Tool"then
+          if c=="Accessory"or c=="Hat"or c=="Tool"or c=="HumanoidDescription"then
             pushAsset(o,"NIL","Cache",nil,false)
           elseif c=="Model"and(o:FindFirstChild("PetModel")or isPetHint(o.Name)or isClothHint(o.Name)or o:FindFirstChildWhichIsA("WrapLayer",true))then
             pushAsset(o,"NIL","Cache",o:FindFirstChild("PetModel")and"Pets"or nil,false)
@@ -5494,7 +5609,7 @@ local function scanUniversalGame(force,onDone)
         end
       end
     end)
-    local catOrd={Pets=1,Clothes=2,Assets=3,Tools=4,Models=5}
+    local catOrd={Tools=1,Clothes=2,Assets=3,Pets=4,Models=5}
     table.sort(items,function(a,b)
       if(a.isLivePet==true)~=(b.isLivePet==true)then return a.isLivePet==true end
       local oa,ob=catOrd[a.cat]or 9,catOrd[b.cat]or 9
@@ -5510,11 +5625,11 @@ end
 local function scanUniWornPlayers()
   local out={} local seen={}
   for _,pl in ipairs(Players:GetPlayers())do
+    local own=(pl==lp)and"You"or("@"..pl.Name)
     local ch=pl.Character
     if ch then
-      local own=(pl==lp)and"You"or("@"..pl.Name)
       for _,sub in ipairs(ch:GetChildren())do
-        if not seen[sub]and not isBaseAvatarObject(sub)then
+        if not seen[sub]and not isBaseAvatarObject(sub)and not sub:GetAttribute("RH_UniKey")then
           local cls=sub.ClassName
           if cls=="Accessory"or cls=="Hat"or cls=="Shirt"or cls=="Pants"or cls=="ShirtGraphic"or cls=="Tool"or(cls=="Model"and sub~=ch and not sub:FindFirstChildOfClass("Humanoid")and countBaseParts(sub)>0)then
             seen[sub]=true
@@ -5522,6 +5637,17 @@ local function scanUniWornPlayers()
             local dk="W|"..own.."|"..cls.."|"..uniNorm(nm)
             table.insert(out,{key=dk,name=nm,kind=cls,cat="Worn?",src="WS",sub=own.." | "..cls,inst=sub,srcChar=ch,searchBlob=(nm.." "..own.." "..cls):lower()})
           end
+        end
+      end
+    end
+    local bp=pl:FindFirstChildOfClass("Backpack")
+    if bp then
+      for _,tl in ipairs(bp:GetChildren())do
+        if tl:IsA("Tool")and not seen[tl]and not tl:GetAttribute("RH_UniKey")then
+          seen[tl]=true
+          local nm=tostring(tl.Name or"Tool")
+          local dk="WB|"..own.."|Tool|"..uniNorm(nm)
+          table.insert(out,{key=dk,name=nm,kind="Tool",cat="Worn?",src="BP",sub=own.." | Tool (Bag)",inst=tl,searchBlob=(nm.." "..own.." tool bag"):lower()})
         end
       end
     end
@@ -5549,7 +5675,7 @@ local function openUniversalRemotes(forceScan)
   local rMinSt=false rMin.Activated:Connect(function()rMinSt=not rMinSt;rBody.Visible=not rMinSt;rf.Size=rMinSt and UDim2.new(0,RW,0,24)or UDim2.new(0,RW,0,RH)end)
   rCls.Activated:Connect(function()rf:Destroy()end)
   local rSrchF=mk("Frame",{Size=UDim2.new(1,-10,0,20),Position=UDim2.new(0,5,0,4),BackgroundColor3=C.panel,BackgroundTransparency=0.38,BorderSizePixel=0,ZIndex=126},rBody)corner(4,rSrchF)stroke(1,C.border,rSrchF)
-  local rSrch=mk("TextBox",{Size=UDim2.new(1,-8,1,0),Position=UDim2.new(0,4,0,0),BackgroundTransparency=1,Text="",PlaceholderText="Search pets, clothes, items, remotes...",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=7.4,ClearTextOnFocus=false,BorderSizePixel=0,ZIndex=127},rSrchF)
+  local rSrch=mk("TextBox",{Size=UDim2.new(1,-8,1,0),Position=UDim2.new(0,4,0,0),BackgroundTransparency=1,Text="",PlaceholderText="Search tools, clothes, accessories, remotes...",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=7.3,ClearTextOnFocus=false,BorderSizePixel=0,ZIndex=127},rSrchF)
   local fRow=mk("Frame",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,0,27),BackgroundTransparency=1,ZIndex=126},rBody)
   mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},fRow)
   local fRow2=mk("Frame",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,0,48),BackgroundTransparency=1,ZIndex=126},rBody)
@@ -5557,13 +5683,13 @@ local function openUniversalRemotes(forceScan)
   local rSc=mk("ScrollingFrame",{Size=UDim2.new(1,-10,1,-94),Position=UDim2.new(0,5,0,69),BackgroundColor3=C.panel,BackgroundTransparency=0.48,BorderSizePixel=0,ScrollBarThickness=2,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(0,0,0,0),ZIndex=126},rBody)corner(4,rSc)stroke(1,C.border,rSc)
   mk("UIListLayout",{Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},rSc)
   mk("UIPadding",{PaddingTop=UDim.new(0,3),PaddingLeft=UDim.new(0,3),PaddingRight=UDim.new(0,3),PaddingBottom=UDim.new(0,5)},rSc)
-  local clearB=mk("TextButton",{Size=UDim2.new(0.42,-6,0,19),Position=UDim2.new(0,5,1,-22),BackgroundColor3=C.btn,BackgroundTransparency=0.22,Text="CLEAR WORN",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,clearB)stroke(1,C.border,clearB)
+  local clearB=mk("TextButton",{Size=UDim2.new(0.42,-6,0,19),Position=UDim2.new(0,5,1,-22),BackgroundColor3=C.btn,BackgroundTransparency=0.22,Text="CLEAR ALL",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,clearB)stroke(1,C.border,clearB)
   local infoL=mk("TextLabel",{Size=UDim2.new(0.58,-6,0,19),Position=UDim2.new(0.42,1,1,-22),BackgroundColor3=C.panel,BackgroundTransparency=0.38,Text="Scanning...",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.2,BorderSizePixel=0,ZIndex=127},rBody)corner(4,infoL)stroke(1,C.border,infoL)
   local curFlt="All" local fBtns={} local fStks={} local renderGen=0 local srchGen=0 local pageLim=65
   local function updInfo()
     if not(infoL and infoL.Parent)then return end
     if UI._uniScan.scanning then infoL.Text="Scanning game..."
-    else infoL.Text=string.format("%d PET | %d ITM | %d REM",UI._uniScan.petCount or 0,#(UI._uniScan.items or{}),#(UI._uniScan.remotes or{}))end
+    else infoL.Text=string.format("%d ITM | %d REM",#(UI._uniScan.items or{}),#(UI._uniScan.remotes or{}))end
   end
   local function renderUni(keepScroll)
     renderGen=renderGen+1 local myGen=renderGen
@@ -5572,9 +5698,7 @@ local function openUniversalRemotes(forceScan)
     for _,ch in ipairs(rSc:GetChildren())do if ch:IsA("GuiObject")then ch:Destroy()end end
     local q=(rSrch.Text or""):lower():gsub("^%s+",""):gsub("%s+$","")
     local words={}for w in q:gmatch("%S+")do table.insert(words,w)end
-    local function matchQ(blob)
-      for _,wd in ipairs(words)do if not blob:find(wd,1,true)then return false end end return true
-    end
+    local function matchQ(blob)for _,wd in ipairs(words)do if not blob:find(wd,1,true)then return false end end return true end
     if curFlt=="Remotes"then
       if UI._uniScan.scanning then mk("TextLabel",{Size=UDim2.new(1,-8,0,26),BackgroundTransparency=1,Text="Scanning remotes...",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=7.6,ZIndex=127},rSc)return end
       local list={}
@@ -5615,8 +5739,7 @@ local function openUniversalRemotes(forceScan)
       if okCat and matchQ(e.searchBlob)then table.insert(shown,e)end
     end
     if#shown==0 then
-      local emptyMsg=(curFlt=="Pets")and"No pets loaded yet - go near players' pets or Nursery & tap RESCAN"or"None found (try All, Worn?, Remotes or RESCAN)"
-      mk("TextLabel",{Size=UDim2.new(1,-10,0,34),BackgroundTransparency=1,Text=emptyMsg,TextColor3=C.muted,Font=Enum.Font.Gotham,TextSize=7.0,TextWrapped=true,ZIndex=127},rSc)return
+      mk("TextLabel",{Size=UDim2.new(1,-10,0,34),BackgroundTransparency=1,Text="None found (try All, Worn?, Remotes or RESCAN)",TextColor3=C.muted,Font=Enum.Font.Gotham,TextSize=7.0,TextWrapped=true,ZIndex=127},rSc)return
     end
     local showN=math.min(#shown,pageLim)
     task.spawn(function()
@@ -5628,12 +5751,12 @@ local function openUniversalRemotes(forceScan)
         local rSt=stroke(wornNow and 1.5 or 1,wornNow and C.accent or C.border,row)
         mk("TextLabel",{Size=UDim2.new(1,-58,0,15),Position=UDim2.new(0,6,0,3),BackgroundTransparency=1,Text=e.name,TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=7.4,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
         mk("TextLabel",{Size=UDim2.new(1,-58,0,12),Position=UDim2.new(0,6,0,19),BackgroundTransparency=1,Text=e.sub,TextColor3=C.sub,Font=Enum.Font.Gotham,TextSize=6.2,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=128},row)
-        local wBtn=mk("TextButton",{Size=UDim2.new(0,46,0,20),Position=UDim2.new(1,-50,0.5,-10),BackgroundColor3=wornNow and C.btn or C.tabActive,Text=wornNow and"OFF"or"WEAR",TextColor3=wornNow and C.text or C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.6,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,wBtn)
+        local wBtn=mk("TextButton",{Size=UDim2.new(0,46,0,20),Position=UDim2.new(1,-50,0.5,-10),BackgroundColor3=wornNow and C.btn or C.tabActive,Text=wornNow and"OFF"or"EQUIP",TextColor3=wornNow and C.text or C.tabActTxt,Font=Enum.Font.GothamBold,TextSize=6.4,BorderSizePixel=0,AutoButtonColor=false,ZIndex=128},row)corner(3,wBtn)
         local wSt=stroke(1,wornNow and C.borderHi or C.border,wBtn)
         local function syncW()
           if not(wBtn and wBtn.Parent)then return end
           local wn=isUniWorn(e)
-          wBtn.Text=wn and"OFF"or"WEAR"
+          wBtn.Text=wn and"OFF"or"EQUIP"
           wBtn.BackgroundColor3=wn and C.btn or C.tabActive;wBtn:SetAttribute("RH_BgR",wn and"btn"or"tabActive")
           wBtn.TextColor3=wn and C.text or C.tabActTxt;wBtn:SetAttribute("RH_TxR",wn and"text"or"tabActTxt")
           wSt.Color=wn and C.borderHi or C.border;wSt:SetAttribute("RH_StR",wn and"borderHi"or"border")
@@ -5675,18 +5798,33 @@ local function openUniversalRemotes(forceScan)
       renderUni(false)
     end)
   end
-  for fi,sp in ipairs({{"All",0.15},{"Clothes",0.22},{"Pets",0.16},{"Worn?",0.20},{"Remotes",0.27}})do addUflt(fRow,fi,sp[1],sp[2])end
-  for fi,sp in ipairs({{"Assets",0.22},{"Tools",0.19},{"Models",0.23},{"RS",0.18},{"WS",0.18}})do addUflt(fRow2,fi,sp[1],sp[2])end
+  for fi,sp in ipairs({{"All",0.15},{"Clothes",0.22},{"Tools",0.18},{"Worn?",0.19},{"Remotes",0.26}})do addUflt(fRow,fi,sp[1],sp[2])end
+  for fi,sp in ipairs({{"Assets",0.22},{"Pets",0.18},{"Models",0.24},{"RS",0.18},{"WS",0.18}})do addUflt(fRow2,fi,sp[1],sp[2])end
   rSrch:GetPropertyChangedSignal("Text"):Connect(function()pageLim=65;srchGen=srchGen+1 local g=srchGen task.delay(0.16,function()if srchGen==g then renderUni(false)end end)end)
   clearB.Activated:Connect(function()
     if clearAllWornLayers then pcall(clearAllWornLayers)end
-    if lp.Character then
-      for _,sub in ipairs(lp.Character:GetChildren())do
-        if sub:GetAttribute("RH_UniCharAcc")then pcall(function()sub:Destroy()end)end
+    local ch=lp.Character
+    local hum=ch and ch:FindFirstChildOfClass("Humanoid")
+    if hum and UI._uniOrigCloth.origDesc and UI._uniOrigCloth.active_Desc then
+      pcall(function()hum:ApplyDescription(UI._uniOrigCloth.origDesc:Clone())end)
+      UI._uniOrigCloth.active_Desc=nil
+    end
+    if ch then
+      for _,sub in ipairs(ch:GetChildren())do
+        if sub:GetAttribute("RH_UniCharAcc")or sub:GetAttribute("RH_UniTool")then
+          if sub:IsA("Tool")and hum then pcall(function()hum:UnequipTools()end)end
+          pcall(function()sub:Destroy()end)
+        end
+      end
+    end
+    local bp=lp:FindFirstChildOfClass("Backpack")
+    if bp then
+      for _,sub in ipairs(bp:GetChildren())do
+        if sub:GetAttribute("RH_UniTool")then pcall(function()sub:Destroy()end)end
       end
     end
     for _,k in ipairs({"Shirt","Pants","ShirtGraphic"})do
-      if UI._uniOrigCloth["active_"..k]then removeUniItem({kind=k,key=UI._uniOrigCloth["active_"..k]})end
+      if UI._uniOrigCloth["active_"..k]then restoreUniClothKind(k)end
     end
     pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end
     renderUni(true)
