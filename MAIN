@@ -5017,26 +5017,34 @@ local function isRhGame()
   local invF=ReplicatedStorage:FindFirstChild("Inventory")
   return(guiF~=nil)or(invF~=nil and invF:FindFirstChild("GetDetailedAssets")~=nil)or(ReplicatedStorage:FindFirstChild("ItemPreviewNetwork")~=nil)
 end
-UI._uniScan=UI._uniScan or{items={},remotes={},scanning=false,scanned=false,scanStartTick=0}
+UI._uniScan=UI._uniScan or{items={},remotes={},scanning=false,scanned=false,scanStartTick=0,petCount=0}
 UI._uniOrigCloth=UI._uniOrigCloth or{}
 local function uniNorm(s)return tostring(s or""):lower():gsub("%s*%b()%s*",""):gsub("[^%w]","")end
+local GENERIC_NAMES={model=true,petmodel=true,rig=true,default=true,visual=true,mesh=true,part=true,meshpart=true,item=true,asset=true,object=true,root=true,body=true,pet=true,character=true,dummy=true,mannequin=true,accessory=true,handle=true,main=true,base=true,holder=true,container=true,wrapper=true,display=true,preview=true}
+local SKIP_WS_FOLDERS={staticmap=true,terrain=true,roads=true,road=true,trees=true,tree=true,foliage=true,buildings=true,building=true,water=true,map=true,environment=true,scenery=true,decor=true,props_static=true,lighting=true,sky=true,clouds=true,cameras=true,spawns=true,barriers=true,invisiblewalls=true,boundaries=true}
+local function isGenericName(nm)
+  local l=tostring(nm or""):lower():gsub("^%s+",""):gsub("%s+$","")
+  if l==""or GENERIC_NAMES[l]then return true end
+  if l:match("^%d+$")or l:match("^[0-9a-f%-]+$")and#l>=16 then return true end
+  return false
+end
 local function isPetHint(s)
   local l=tostring(s or""):lower()
-  for _,w in ipairs({"pet","egg","dragon","unicorn","uni","dog","cat","puppy","kitten","bear","bunny","rabbit","fox","owl","parrot","giraffe","cow","turtle","griffin","kitsune","monkey","bee","penguin","sloth","panda","wolf","lion","tiger","deer","shark","octopus","whale","phoenix","axolotl","butterfly","pony","horse","reindeer","duck","chick","bird","frog","koala","kangaroo","dodo","trex","bat","frost","shadow","crow","evil","cerberus","alicorn","corgi","hamster","capybara","alpaca","llama","pig","sheep","goat","swan","goose","flamingo","peacock","chameleon","squid","jellyfish","seal","walrus","otter","ferret","hedgehog","squirrel","racoon","raccoon","skunk","fawn","stag"})do
+  for _,w in ipairs({"pet","egg","dragon","unicorn","uni","dog","cat","puppy","kitten","bear","bunny","rabbit","fox","owl","parrot","giraffe","cow","turtle","griffin","kitsune","monkey","bee","penguin","sloth","panda","wolf","lion","tiger","deer","shark","octopus","whale","phoenix","axolotl","butterfly","pony","horse","reindeer","duck","chick","bird","frog","koala","kangaroo","dodo","trex","bat","frost","shadow","crow","evil","cerberus","alicorn","corgi","hamster","capybara","alpaca","llama","pig","sheep","goat","swan","goose","flamingo","peacock","chameleon","squid","jellyfish","seal","walrus","otter","ferret","hedgehog","squirrel","racoon","raccoon","skunk","fawn","stag","puppy","kitty","hound","wyvern","hydra","griffin","naga","shark","dolphin","crab","lobster","snail","ladybug","scarab","moth","firefly","bee","wasp","ant","mouse","rat","mole","badger","beaver","boar","buffalo","bull","camel","cheetah","chicken","chimp","cobra","cougar","coyote","crocodile","alligator","dalmatian","dingo","donkey","elephant","emu","falcon","fossa","gazelle","gecko","gorilla","hawk","hippo","hyena","ibex","iguana","jaguar","kiwi","lemur","leopard","lynx","macaw","mammoth","meerkat","moose","narwhal","ocelot","orangutan","orca","ostrich","ox","panther","pelican","platypus","poodle","porcupine","pug","puma","quokka","ram","raven","rhino","robin","rooster","saber","salamander","scorpion","seagull","shiba","sloth","snake","sparrow","spider","starfish","stingray","stork","tapir","tarantula","toucan","turkey","vulture","weasel","wombat","yak","zebra"})do
     if l:find(w,1,true)then return true end
   end
   return false
 end
 local function isClothHint(s)
   local l=tostring(s or""):lower()
-  for _,w in ipairs({"cloth","dress","skirt","shirt","pant","jean","short","top","jacket","coat","hoodie","sweater","bodice","corset","heel","shoe","boot","sandal","sneaker","outfit","gown","tutu","sock","glove","scarf","cape","cloak","robe","suit","vest","blouse","bikini","swim","uniform","apron","belt","ribbon","bow","sleeve","leg","collar","choker","glasses","shade","crown","tiara","halo","wing","hair","wig","bang","ponytail","bun","braid","hat","cap","beanie","beret","headband","earring","necklace","bracelet","purse","bag","backpack","handbag","clutch","umbrella","parasol","nail","lash","makeup","mask","veil","fashion","vip","runway","dti"})do
+  for _,w in ipairs({"cloth","dress","skirt","shirt","pant","jean","short","top","jacket","coat","hoodie","sweater","bodice","corset","heel","shoe","boot","sandal","sneaker","outfit","gown","tutu","sock","glove","scarf","cape","cloak","robe","suit","vest","blouse","bikini","swim","uniform","apron","belt","ribbon","bow","sleeve","leg","collar","choker","glasses","shade","crown","tiara","halo","wing","hair","wig","bang","ponytail","bun","braid","hat","cap","beanie","beret","headband","earring","necklace","bracelet","purse","bag","backpack","handbag","clutch","umbrella","parasol","nail","lash","makeup","mask","veil","fashion","vip","runway","dti","petwear","pet_wear","petaccessories"})do
     if l:find(w,1,true)then return true end
   end
   return false
 end
 local function isInterestingContainer(s)
   local l=tostring(s or""):lower()
-  for _,w in ipairs({"cloth","dress","outfit","item","rack","shop","vip","pet","hat","hair","shoe","heel","skirt","wing","halo","acc","wardrobe","cosmetic","display","mannequin","tool","gear","avatar","fashion","wear","bag","prop","equip","catalog","morph","skin","ugc","asset","inventory","store","boutique","closet","salon","booth","stand","pedestal","shelf","code","reward","pack","bundle"})do
+  for _,w in ipairs({"cloth","dress","outfit","item","rack","shop","vip","pet","hat","hair","shoe","heel","skirt","wing","halo","acc","wardrobe","cosmetic","display","mannequin","tool","gear","avatar","fashion","wear","bag","prop","equip","catalog","morph","skin","ugc","asset","inventory","store","boutique","closet","salon","booth","stand","pedestal","shelf","code","reward","pack","bundle","resource","contentpack","toy","stroller","vehicle","gift","food","interior","nursery","npc"})do
     if l:find(w,1,true)then return true end
   end
   return false
@@ -5045,6 +5053,53 @@ local function getModelExtent(m)
   local ok,_,sz=pcall(function()return m:GetBoundingBox()end)
   if ok and typeof(sz)=="Vector3"then return math.max(sz.X,sz.Y,sz.Z)end
   return 0
+end
+local function resolveNiceName(obj,parentHint,isLivePet)
+  local function readAttr(o)
+    if not o then return nil end
+    for _,ak in ipairs({"DisplayName","PetKind","pet_kind","Kind","kind","Species","ItemName","PetName","Title","Name"})do
+      local okA,v=pcall(function()return o:GetAttribute(ak)end)
+      if okA and type(v)=="string"and v~=""and not isGenericName(v)then return v end
+    end
+    for _,vk in ipairs({"DisplayName","PetKind","Kind","Species","PetName","ItemName"})do
+      local sv=o:FindFirstChild(vk)
+      if sv and sv:IsA("StringValue")and sv.Value~=""and not isGenericName(sv.Value)then return sv.Value end
+    end
+    return nil
+  end
+  local a1=readAttr(obj)
+  if a1 then return a1 end
+  local raw=tostring(obj.Name or"")
+  if not isGenericName(raw)then return raw end
+  local par=obj.Parent
+  if par and par~=workspace and par~=ReplicatedStorage and par.Name~="Pets"and par.Name~="PetModels"and par.Name~="Models"and par.Name~="Resources"and par.Name~="Items"then
+    local a2=readAttr(par)
+    if a2 then return a2 end
+    if not isGenericName(par.Name)then return par.Name end
+    local gp=par.Parent
+    if gp and gp~=workspace and gp~=ReplicatedStorage and not isGenericName(gp.Name)and gp.Name~="Pets"and gp.Name~="Resources"then
+      return gp.Name
+    end
+  end
+  if isLivePet then
+    local hum=obj:FindFirstChildOfClass("Humanoid")
+    if hum and hum.DisplayName~=""and not isGenericName(hum.DisplayName)then return hum.DisplayName end
+    for _,d in ipairs(obj:GetDescendants())do
+      if d:IsA("TextLabel")and d:FindFirstAncestorOfClass("BillboardGui")then
+        local t=(d.Text or""):gsub("<[^>]+>",""):gsub("^%s+",""):gsub("%s+$","")
+        if t~=""and#t<=36 and not t:lower():find("age:",1,true)and not t:lower():find("newborn",1,true)and not t:lower():find("junior",1,true)and not t:lower():find("teen",1,true)and not t:lower():find("full grown",1,true)and not t:lower():find("post%-teen")and not t:lower():find("pre%-teen")and not t:lower():find("luminous",1,true)and not t:lower():find("sunshine",1,true)and not t:lower():find("flare",1,true)and not t:lower():find("sparkle",1,true)and not t:lower():find("twinkle",1,true)and not t:lower():find("reborn",1,true)then
+          return t
+        end
+      end
+    end
+    for _,ch in ipairs(obj:GetChildren())do
+      if ch:IsA("Model")and not isGenericName(ch.Name)then return ch.Name end
+    end
+  end
+  if parentHint and parentHint~=""and not isGenericName(parentHint)and parentHint~="Pets"and parentHint~="Workspace"and parentHint~="ReplicatedStorage"then
+    return parentHint.."_"..(raw~=""and raw or obj.ClassName)
+  end
+  return raw~=""and raw or obj.ClassName
 end
 local function findUniWorn(key)
   local bf=getBakedFolder and getBakedFolder(false)or nil
@@ -5094,7 +5149,8 @@ local function isUniWorn(entry)
 end
 local function wearUniItem(entry)
   local char=lp.Character
-  if not(char and entry and entry.inst and entry.inst.Parent)then return false end
+  if not(char and entry and entry.inst)then return false end
+  if entry.src~="NIL"and not entry.inst.Parent then return false end
   local inst=entry.inst
   if entry.kind=="Shirt"or entry.kind=="Pants"or entry.kind=="ShirtGraphic"then
     local prop=(entry.kind=="Shirt")and"ShirtTemplate"or((entry.kind=="Pants")and"PantsTemplate"or"Graphic")
@@ -5142,8 +5198,9 @@ local function wearUniItem(entry)
   elseif clone:IsA("BasePart")then
     local wrap=Instance.new("Model");wrap.Name=clone.Name;clone.Parent=wrap;clone=wrap
   end
+  local isPet=(entry.cat=="Pets")
   for _,d in ipairs(clone:GetDescendants())do
-    if d:IsA("Script")or d:IsA("LocalScript")or d:IsA("Humanoid")or d:IsA("Seat")or d:IsA("VehicleSeat")or d:IsA("BodyMover")or d:IsA("AlignPosition")or d:IsA("AlignOrientation")or d:IsA("LinearVelocity")or d:IsA("AngularVelocity")or d:IsA("VectorForce")or d:IsA("ProximityPrompt")or d:IsA("ClickDetector")then
+    if d:IsA("Script")or d:IsA("LocalScript")or d:IsA("Humanoid")or d:IsA("AnimationController")or d:IsA("Seat")or d:IsA("VehicleSeat")or d:IsA("BodyMover")or d:IsA("AlignPosition")or d:IsA("AlignOrientation")or d:IsA("LinearVelocity")or d:IsA("AngularVelocity")or d:IsA("VectorForce")or d:IsA("ProximityPrompt")or d:IsA("ClickDetector")or(isPet and d:IsA("BillboardGui"))then
       pcall(function()d:Destroy()end)
     elseif d:IsA("JointInstance")or d:IsA("WeldConstraint")then
       local p0ok=d.Part0 and(d.Part0==clone or d.Part0:IsDescendantOf(clone))
@@ -5170,33 +5227,47 @@ local function wearUniItem(entry)
       return true
     end
   end
-  local rootP=(clone:IsA("Model")and clone.PrimaryPart)or clone:FindFirstChild("Handle",true)or clone:FindFirstChild("HumanoidRootPart",true)
+  local rootP=(clone:IsA("Model")and clone.PrimaryPart)or clone:FindFirstChild("HumanoidRootPart",true)or clone:FindFirstChild("Handle",true)or clone:FindFirstChild("Torso",true)
   if not(rootP and rootP:IsA("BasePart"))then
     local maxV=-1
     for _,p in ipairs(parts)do local v=p.Size.X*p.Size.Y*p.Size.Z if v>maxV then maxV=v;rootP=p end end
   end
   local origRel={}
   for _,p in ipairs(parts)do if p~=rootP then origRel[p]=rootP.CFrame:ToObjectSpace(p.CFrame)end end
+  local bCF,bSz=nil,nil
+  if clone:IsA("Model")then local okB,cB,sB=pcall(function()return clone:GetBoundingBox()end)if okB and typeof(cB)=="CFrame"then bCF=cB;bSz=sB end end
   for _,d in ipairs(clone:GetDescendants())do if d:IsA("JointInstance")or d:IsA("WeldConstraint")then pcall(function()d:Destroy()end)end end
   local targetLimb,targetCF=nil,nil
-  for _,att in ipairs(rootP:GetChildren())do
-    if att:IsA("Attachment")then
-      local charAtt=char:FindFirstChild(att.Name,true)
-      if charAtt and charAtt:IsA("Attachment")and charAtt.Parent and charAtt.Parent:IsA("BasePart")and charAtt.Parent:IsDescendantOf(char)then
-        targetLimb=charAtt.Parent
-        targetCF=charAtt.WorldCFrame*att.CFrame:Inverse()
-        break
+  if not isPet then
+    for _,att in ipairs(rootP:GetChildren())do
+      if att:IsA("Attachment")then
+        local charAtt=char:FindFirstChild(att.Name,true)
+        if charAtt and charAtt:IsA("Attachment")and charAtt.Parent and charAtt.Parent:IsA("BasePart")and charAtt.Parent:IsDescendantOf(char)then
+          targetLimb=charAtt.Parent
+          targetCF=charAtt.WorldCFrame*att.CFrame:Inverse()
+          break
+        end
       end
     end
   end
   if not targetLimb then
     local lowN=(entry.name.." "..(entry.sub or"")):lower()
-    if entry.kind=="Tool"then
+    if isPet then
+      targetLimb=hrp
+      local ext=bSz and math.max(bSz.X,bSz.Z)or 2.4
+      local sideX=math.clamp(ext*0.55+1.6,2.5,6.5)
+      local yOff=bSz and math.clamp(bSz.Y*0.25-0.4,-1.2,1.6)or -0.2
+      local desiredCenter=hrp.CFrame*CFrame.new(sideX,yOff,0.75)
+      if bCF then
+        local centerRot=CFrame.new(bCF.Position)*(rootP.CFrame-rootP.CFrame.Position)
+        local rootOff=centerRot:ToObjectSpace(rootP.CFrame)
+        targetCF=desiredCenter*rootOff
+      else
+        targetCF=desiredCenter
+      end
+    elseif entry.kind=="Tool"then
       targetLimb=char:FindFirstChild("RightHand")or char:FindFirstChild("Right Arm")or hrp
       targetCF=targetLimb.CFrame*CFrame.new(0,-0.4,-0.3)
-    elseif entry.cat=="Pets"then
-      targetLimb=hrp
-      targetCF=hrp.CFrame*CFrame.new(2.8,-0.25,0.9)
     elseif entry.kind=="Accessory"or entry.kind=="Hat"or lowN:find("hair",1,true)or lowN:find("hat",1,true)or lowN:find("head",1,true)or lowN:find("crown",1,true)or lowN:find("halo",1,true)or lowN:find("glass",1,true)or lowN:find("face",1,true)or lowN:find("ear",1,true)or lowN:find("bow",1,true)then
       targetLimb=char:FindFirstChild("Head")or hrp
       targetCF=targetLimb.CFrame*CFrame.new(0,0.2,0)
@@ -5231,126 +5302,207 @@ local function wearUniItem(entry)
   pcall(updateTabCounts)if refreshGridRef then pcall(refreshGridRef)end
   return true
 end
+local function isSkipTraverse(c)
+  return c:IsA("BasePart")or c:IsA("Script")or c:IsA("LocalScript")or c:IsA("ModuleScript")or c:IsA("Sound")or c:IsA("Animation")or c:IsA("GuiBase2d")or c:IsA("GuiObject")or c:IsA("UIBase")or c:IsA("ValueBase")or c:IsA("ParticleEmitter")or c:IsA("Trail")or c:IsA("Beam")or c:IsA("Light")or c:IsA("Decal")or c:IsA("Texture")or c:IsA("Attachment")or c:IsA("JointInstance")or c:IsA("Constraint")or c:IsA("WeldConstraint")or c:IsA("SpecialMesh")or c:IsA("SurfaceAppearance")or c:IsA("Highlight")or c:IsA("BillboardGui")or c:IsA("SurfaceGui")
+end
 local function scanUniversalGame(force,onDone)
   if UI._uniScan.scanning and(tick()-(UI._uniScan.scanStartTick or 0))<10 then return end
   if UI._uniScan.scanned and not force then if onDone then pcall(onDone)end return end
   UI._uniScan.scanning=true;UI._uniScan.scanStartTick=tick()
   task.spawn(function()
-    local items={} local remotes={} local seenItem={} local seenRem={}
+    local items={} local remotes={} local seenItem={} local seenRem={} local seenObj={}
+    local catCounts={Pets=0,Clothes=0,Assets=0,Tools=0,Models=0}
+    local catCaps={Pets=300,Clothes=250,Assets=250,Tools=150,Models=200}
+    local livePetIdx=0
     local function pushRem(obj,srcTag)
-      if#remotes>=450 or seenRem[obj]then return end
+      if#remotes>=500 or seenRem[obj]then return end
       seenRem[obj]=true
       local tag=obj:IsA("RemoteFunction")and"RF"or(obj:IsA("UnreliableRemoteEvent")and"URE"or"RE")
       local okP,fp=pcall(function()return obj:GetFullName()end)
       local path=okP and fp or obj.Name
       table.insert(remotes,{name=obj.Name,tag=tag,cls=obj.ClassName,path=path,src=srcTag,inst=obj,searchBlob=(obj.Name.." "..tag.." "..path):lower()})
     end
-    local function pushAsset(obj,srcTag,parentHint)
-      if#items>=550 then return end
+    local function pushAsset(obj,srcTag,parentHint,forceCat,isLivePet)
+      if seenObj[obj]then return end
       local cls=obj.ClassName
       local isCloth=(cls=="Shirt"or cls=="Pants"or cls=="ShirtGraphic")
       local isAcc=(cls=="Accessory"or cls=="Hat")
       local isTool=(cls=="Tool")
       local isMod=(cls=="Model")
       if not(isCloth or isAcc or isTool or isMod)then return end
+      local pCnt=0
       if isMod then
-        local pCnt=countBaseParts(obj)
-        if pCnt<=0 or pCnt>85 then return end
+        pCnt=countBaseParts(obj)
+        local maxP=(forceCat=="Pets"or isLivePet)and 220 or 110
+        if pCnt<=0 or pCnt>maxP then return end
         local ext=getModelExtent(obj)
-        if ext>28 or ext<=0.05 then return end
+        local maxE=(forceCat=="Pets"or isLivePet)and 36 or 28
+        if ext>maxE or ext<=0.05 then return end
       elseif isAcc or isTool then
-        if countBaseParts(obj)<=0 then return end
+        pCnt=countBaseParts(obj)
+        if pCnt<=0 then return end
       end
-      local nm=tostring(obj.Name or"")
-      if nm==""or nm=="Model"or nm=="Part"or nm=="MeshPart"then
-        if obj.Parent and obj.Parent.Name~=""and obj.Parent.Name~="Workspace"and obj.Parent.Name~="ReplicatedStorage"then nm=obj.Parent.Name.."_"..nm end
+      local nm=resolveNiceName(obj,parentHint,isLivePet or forceCat=="Pets")
+      if isLivePet and isGenericName(nm)then
+        livePetIdx=livePetIdx+1
+        nm="Live Pet #"..livePetIdx.." ("..pCnt.."p)"
       end
-      local dk=cls.."|"..uniNorm(nm)
-      if dk==cls.."|"or seenItem[dk]then return end
-      seenItem[dk]=true
       local okP,fp=pcall(function()return obj:GetFullName()end)
       local path=okP and fp or nm
       local blobHint=nm.." "..tostring(parentHint or"").." "..path
-      local cat="Models"
-      if isTool then cat="Tools"
-      elseif isCloth then cat="Clothes"
-      elseif isAcc then cat=isClothHint(blobHint)and"Clothes"or"Assets"
-      elseif isPetHint(blobHint)then cat="Pets"
-      elseif isClothHint(blobHint)or obj:FindFirstChildWhichIsA("WrapLayer",true)or obj:FindFirstChildWhichIsA("Accessory")then cat="Clothes"
-      else cat="Models"end
-      local sub=srcTag.." | "..cls
-      table.insert(items,{key=dk,name=nm,kind=cls,cat=cat,src=srcTag,sub=sub,path=path,inst=obj,searchBlob=(nm.." "..cls.." "..cat.." "..srcTag.." "..path):lower()})
+      local cat=forceCat
+      if not cat then
+        if isTool then cat="Tools"
+        elseif isCloth then cat="Clothes"
+        elseif isAcc then cat=isClothHint(blobHint)and"Clothes"or"Assets"
+        elseif isPetHint(blobHint)then cat="Pets"
+        elseif isClothHint(blobHint)or obj:FindFirstChildWhichIsA("WrapLayer",true)or obj:FindFirstChildWhichIsA("Accessory")then cat="Clothes"
+        else cat="Models"end
+      end
+      if(catCounts[cat]or 0)>=(catCaps[cat]or 200)then return end
+      local dk
+      if isLivePet then
+        dk="LP|"..uniNorm(nm).."|"..pCnt
+      else
+        dk=cat.."|"..cls.."|"..uniNorm(nm)
+      end
+      if uniNorm(nm)==""or seenItem[dk]then return end
+      seenItem[dk]=true;seenObj[obj]=true
+      catCounts[cat]=(catCounts[cat]or 0)+1
+      local sub=(isLivePet and"LIVE PET"or srcTag).." | "..cls..(pCnt>0 and(" ("..pCnt.."p)")or"")
+      table.insert(items,{key=dk,name=nm,kind=cls,cat=cat,src=srcTag,sub=sub,path=path,inst=obj,isLivePet=isLivePet or nil,searchBlob=(nm.." "..cls.." "..cat.." "..srcTag.." "..path):lower()})
     end
     local playerChars={}
     for _,pl in ipairs(Players:GetPlayers())do if pl.Character then playerChars[pl.Character]=true end end
-    local function walk(root,srcTag,maxDepth,wsFilter)
+    local function isPetFolderName(n)
+      local l=tostring(n or""):lower()
+      return l=="pets"or l=="petmodels"or l=="activepets"or l=="equippedpets"or l=="playerpets"or l=="pet_models"
+    end
+    local function walkBFS(root,srcTag,maxDepth,wsFilter,maxNodes,forcePetRoot)
       if not root then return end
+      local q={{n=root,d=0,hint=root.Name,int=not wsFilter,inPets=forcePetRoot or isPetFolderName(root.Name)}}
+      local head,tail=1,1
       local visited=0
-      local stack={{n=root,d=0,hint=root.Name,int=not wsFilter}}
-      local top=1
-      while top>0 and visited<8000 do
-        local cur=stack[top];top=top-1
+      while head<=tail and visited<(maxNodes or 6000)do
+        local cur=q[head];q[head]=nil;head=head+1
         local node=cur.n
         visited=visited+1
-        if visited%200==0 then task.wait()end
+        if visited%180==0 then task.wait()end
+        local skipChildren=false
         if node~=root then
           if node:IsA("RemoteEvent")or node:IsA("RemoteFunction")or node:IsA("UnreliableRemoteEvent")then
             pushRem(node,srcTag)
+            skipChildren=true
           else
             local cls=node.ClassName
             if cls=="Accessory"or cls=="Hat"or cls=="Tool"or cls=="Shirt"or cls=="Pants"or cls=="ShirtGraphic"then
-              pushAsset(node,srcTag,cur.hint)
+              pushAsset(node,srcTag,cur.hint,nil,false)
+              skipChildren=true
             elseif cls=="Model"then
-              if playerChars[node]then cur.skip=true
+              if playerChars[node]then
+                skipChildren=true
+              elseif cur.inPets then
+                pushAsset(node,srcTag,cur.hint,"Pets",srcTag=="WS")
+                skipChildren=true
               else
                 local hasWear=node:FindFirstChildOfClass("Humanoid")or node:FindFirstChildOfClass("Accessory")or node:FindFirstChildOfClass("Shirt")or node:FindFirstChildOfClass("Pants")or node:FindFirstChildWhichIsA("WrapLayer",true)
-                if cur.int or hasWear or isInterestingContainer(node.Name)or isPetHint(node.Name)or isClothHint(node.Name)then
-                  pushAsset(node,srcTag,cur.hint)
+                local hasPetChild=node:FindFirstChild("PetModel")~=nil
+                if hasPetChild then
+                  pushAsset(node,srcTag,cur.hint,"Pets",srcTag=="WS")
+                  skipChildren=true
+                elseif cur.int or hasWear or isInterestingContainer(node.Name)or isPetHint(node.Name)or isClothHint(node.Name)then
+                  pushAsset(node,srcTag,cur.hint,nil,false)
                 end
                 if hasWear then
                   for _,sub in ipairs(node:GetChildren())do
                     if sub:IsA("Accessory")or sub:IsA("Hat")or sub:IsA("Shirt")or sub:IsA("Pants")or sub:IsA("ShirtGraphic")then
-                      pushAsset(sub,srcTag,node.Name)
+                      pushAsset(sub,srcTag,node.Name,nil,false)
                     end
                   end
                 end
               end
+            elseif wsFilter and cls=="Folder"and SKIP_WS_FOLDERS[node.Name:lower()]then
+              skipChildren=true
             end
           end
         end
-        if not cur.skip and cur.d<maxDepth then
+        if not skipChildren and cur.d<maxDepth then
           local okCh,chList=pcall(function()return node:GetChildren()end)
           if okCh and chList then
             local nextInt=cur.int or isInterestingContainer(node.Name)
-            for i=#chList,1,-1 do
+            local nextInPets=cur.inPets or isPetFolderName(node.Name)
+            for i=1,#chList do
               local c=chList[i]
-              if c~=workspace.Terrain and c~=workspace.CurrentCamera and not playerChars[c]and c.Name~="RH_BakedWardrobe"and not c.Name:find("RH_BakedCloset_",1,true)then
-                if not(c:IsA("BasePart")or c:IsA("Script")or c:IsA("LocalScript")or c:IsA("ModuleScript")or c:IsA("Sound")or c:IsA("Animation"))then
-                  top=top+1;stack[top]={n=c,d=cur.d+1,hint=node.Name,int=nextInt}
-                end
+              if c~=workspace.Terrain and c~=workspace.CurrentCamera and not playerChars[c]and c.Name~="RH_BakedWardrobe"and not c.Name:find("RH_BakedCloset_",1,true)and not isSkipTraverse(c)then
+                tail=tail+1;q[tail]={n=c,d=cur.d+1,hint=node.Name,int=nextInt,inPets=nextInPets}
               end
             end
           end
         end
       end
     end
-    walk(ReplicatedStorage,"RS",6,false)
-    walk(game:GetService("StarterPack"),"SP",4,false)
-    walk(game:GetService("Lighting"),"LT",4,false)
-    walk(workspace,"WS",6,true)
+    -- 1. Priority LIVE Pets folders in Workspace (Adopt Me, Pet Sim, etc.)
+    for _,pfName in ipairs({"Pets","PetModels","ActivePets","EquippedPets","PlayerPets"})do
+      local pf=workspace:FindFirstChild(pfName)
+      if pf then walkBFS(pf,"WS",4,false,1500,true)end
+    end
+    -- 2. Priority ReplicatedStorage folders (Resources, ContentPacks, API, Remotes, Pets, Clothing, Items)
+    local rsPrioDone={}
+    for _,rn in ipairs({"API","Remotes","RemoteEvents","RemoteFunctions","Events","Functions","Network","Resources","ContentPacks","Pets","PetModels","PetAccessories","Clothing","Clothes","Outfits","Accessories","Items","Assets","Models","Toys","Tools","Strollers","Vehicles","Catalog","Shop","Wardrobe"})do
+      local sub=ReplicatedStorage:FindFirstChild(rn)
+      if sub then rsPrioDone[sub]=true;walkBFS(sub,"RS",9,false,5500,isPetFolderName(rn))end
+    end
+    -- 3. Remaining ReplicatedStorage (BFS so sibling folders never get starved)
+    for _,sub in ipairs(ReplicatedStorage:GetChildren())do
+      if not rsPrioDone[sub]and not isSkipTraverse(sub)then
+        if sub:IsA("RemoteEvent")or sub:IsA("RemoteFunction")or sub:IsA("UnreliableRemoteEvent")then pushRem(sub,"RS")
+        else walkBFS(sub,"RS",6,false,1800,isPetFolderName(sub.Name))end
+      end
+    end
+    -- 4. Priority Workspace folders (DTI racks/mannequins, Adopt Me Interiors/Displays/NPCs)
+    local wsPrioDone={}
+    for _,wn in ipairs({"Mannequins","Clothing","Clothes","Outfits","Dresses","Items","Shop","Racks","Cosmetics","Display","Displays","NPCs","Interiors","HouseInteriors","PetDisplay","Booths"})do
+      local sub=workspace:FindFirstChild(wn)
+      if sub then wsPrioDone[sub]=true;walkBFS(sub,"WS",6,false,2500,false)end
+    end
+    -- 5. StarterPack, Lighting, General Workspace, LocalPlayer remotes
+    walkBFS(game:GetService("StarterPack"),"SP",4,false,1200,false)
+    walkBFS(game:GetService("Lighting"),"LT",4,false,1200,false)
+    walkBFS(workspace,"WS",5,true,3500,false)
     pcall(function()
       for _,ch in ipairs(lp:GetDescendants())do
         if ch:IsA("RemoteEvent")or ch:IsA("RemoteFunction")or ch:IsA("UnreliableRemoteEvent")then pushRem(ch,"LP")end
       end
     end)
+    -- 6. Optional read-only nil cache (cached pet/accessory templates kept in memory)
+    pcall(function()
+      local gni=getnilinstances or(getgenv and rawget(getgenv(),"getnilinstances"))
+      if type(gni)~="function"then return end
+      local nils=gni()
+      if type(nils)~="table"then return end
+      local lim=math.min(#nils,2500)
+      for idx=1,lim do
+        if idx%250==0 then task.wait()end
+        local o=nils[idx]
+        if typeof(o)=="Instance"and o.Parent==nil then
+          local c=o.ClassName
+          if c=="Accessory"or c=="Hat"or c=="Tool"then
+            pushAsset(o,"NIL","Cache",nil,false)
+          elseif c=="Model"and(o:FindFirstChild("PetModel")or isPetHint(o.Name)or isClothHint(o.Name)or o:FindFirstChildWhichIsA("WrapLayer",true))then
+            pushAsset(o,"NIL","Cache",o:FindFirstChild("PetModel")and"Pets"or nil,false)
+          end
+        end
+      end
+    end)
     local catOrd={Pets=1,Clothes=2,Assets=3,Tools=4,Models=5}
     table.sort(items,function(a,b)
+      if(a.isLivePet==true)~=(b.isLivePet==true)then return a.isLivePet==true end
       local oa,ob=catOrd[a.cat]or 9,catOrd[b.cat]or 9
       if oa~=ob then return oa<ob end
       return a.name:lower()<b.name:lower()
     end)
     table.sort(remotes,function(a,b)return a.name:lower()<b.name:lower()end)
-    UI._uniScan.items=items;UI._uniScan.remotes=remotes
+    UI._uniScan.items=items;UI._uniScan.remotes=remotes;UI._uniScan.petCount=catCounts.Pets or 0
     UI._uniScan.scanning=false;UI._uniScan.scanned=true
     if onDone then pcall(onDone)end
   end)
@@ -5397,7 +5549,7 @@ local function openUniversalRemotes(forceScan)
   local rMinSt=false rMin.Activated:Connect(function()rMinSt=not rMinSt;rBody.Visible=not rMinSt;rf.Size=rMinSt and UDim2.new(0,RW,0,24)or UDim2.new(0,RW,0,RH)end)
   rCls.Activated:Connect(function()rf:Destroy()end)
   local rSrchF=mk("Frame",{Size=UDim2.new(1,-10,0,20),Position=UDim2.new(0,5,0,4),BackgroundColor3=C.panel,BackgroundTransparency=0.38,BorderSizePixel=0,ZIndex=126},rBody)corner(4,rSrchF)stroke(1,C.border,rSrchF)
-  local rSrch=mk("TextBox",{Size=UDim2.new(1,-8,1,0),Position=UDim2.new(0,4,0,0),BackgroundTransparency=1,Text="",PlaceholderText="Search items, pets, clothes, remotes...",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=7.4,ClearTextOnFocus=false,BorderSizePixel=0,ZIndex=127},rSrchF)
+  local rSrch=mk("TextBox",{Size=UDim2.new(1,-8,1,0),Position=UDim2.new(0,4,0,0),BackgroundTransparency=1,Text="",PlaceholderText="Search pets, clothes, items, remotes...",TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.GothamBold,TextSize=7.4,ClearTextOnFocus=false,BorderSizePixel=0,ZIndex=127},rSrchF)
   local fRow=mk("Frame",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,0,27),BackgroundTransparency=1,ZIndex=126},rBody)
   mk("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},fRow)
   local fRow2=mk("Frame",{Size=UDim2.new(1,-10,0,18),Position=UDim2.new(0,5,0,48),BackgroundTransparency=1,ZIndex=126},rBody)
@@ -5405,12 +5557,13 @@ local function openUniversalRemotes(forceScan)
   local rSc=mk("ScrollingFrame",{Size=UDim2.new(1,-10,1,-94),Position=UDim2.new(0,5,0,69),BackgroundColor3=C.panel,BackgroundTransparency=0.48,BorderSizePixel=0,ScrollBarThickness=2,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(0,0,0,0),ZIndex=126},rBody)corner(4,rSc)stroke(1,C.border,rSc)
   mk("UIListLayout",{Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},rSc)
   mk("UIPadding",{PaddingTop=UDim.new(0,3),PaddingLeft=UDim.new(0,3),PaddingRight=UDim.new(0,3),PaddingBottom=UDim.new(0,5)},rSc)
-  local clearB=mk("TextButton",{Size=UDim2.new(0.46,-6,0,19),Position=UDim2.new(0,5,1,-22),BackgroundColor3=C.btn,BackgroundTransparency=0.22,Text="CLEAR WORN",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.6,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,clearB)stroke(1,C.border,clearB)
-  local infoL=mk("TextLabel",{Size=UDim2.new(0.54,-6,0,19),Position=UDim2.new(0.46,1,1,-22),BackgroundColor3=C.panel,BackgroundTransparency=0.38,Text="Scanning...",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.4,BorderSizePixel=0,ZIndex=127},rBody)corner(4,infoL)stroke(1,C.border,infoL)
+  local clearB=mk("TextButton",{Size=UDim2.new(0.42,-6,0,19),Position=UDim2.new(0,5,1,-22),BackgroundColor3=C.btn,BackgroundTransparency=0.22,Text="CLEAR WORN",TextColor3=C.text,Font=Enum.Font.GothamBold,TextSize=6.5,BorderSizePixel=0,AutoButtonColor=false,ZIndex=127},rBody)corner(4,clearB)stroke(1,C.border,clearB)
+  local infoL=mk("TextLabel",{Size=UDim2.new(0.58,-6,0,19),Position=UDim2.new(0.42,1,1,-22),BackgroundColor3=C.panel,BackgroundTransparency=0.38,Text="Scanning...",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=6.2,BorderSizePixel=0,ZIndex=127},rBody)corner(4,infoL)stroke(1,C.border,infoL)
   local curFlt="All" local fBtns={} local fStks={} local renderGen=0 local srchGen=0 local pageLim=65
   local function updInfo()
     if not(infoL and infoL.Parent)then return end
-    if UI._uniScan.scanning then infoL.Text="Scanning game..."else infoL.Text=string.format("%d ITEMS | %d REM",#(UI._uniScan.items or{}),#(UI._uniScan.remotes or{}))end
+    if UI._uniScan.scanning then infoL.Text="Scanning game..."
+    else infoL.Text=string.format("%d PET | %d ITM | %d REM",UI._uniScan.petCount or 0,#(UI._uniScan.items or{}),#(UI._uniScan.remotes or{}))end
   end
   local function renderUni(keepScroll)
     renderGen=renderGen+1 local myGen=renderGen
@@ -5426,7 +5579,7 @@ local function openUniversalRemotes(forceScan)
       if UI._uniScan.scanning then mk("TextLabel",{Size=UDim2.new(1,-8,0,26),BackgroundTransparency=1,Text="Scanning remotes...",TextColor3=C.sub,Font=Enum.Font.GothamBold,TextSize=7.6,ZIndex=127},rSc)return end
       local list={}
       for _,r in ipairs(UI._uniScan.remotes or{})do if matchQ(r.searchBlob)then table.insert(list,r)end end
-      if#list==0 then mk("TextLabel",{Size=UDim2.new(1,-8,0,26),BackgroundTransparency=1,Text="No remotes found",TextColor3=C.muted,Font=Enum.Font.Gotham,TextSize=7.4,ZIndex=127},rSc)return end
+      if#list==0 then mk("TextLabel",{Size=UDim2.new(1,-8,0,26),BackgroundTransparency=1,Text="No remotes found (tap RESCAN)",TextColor3=C.muted,Font=Enum.Font.Gotham,TextSize=7.2,ZIndex=127},rSc)return end
       local showN=math.min(#list,pageLim)
       task.spawn(function()
         for i=1,showN do
@@ -5458,10 +5611,13 @@ local function openUniversalRemotes(forceScan)
     end
     local shown={}
     for _,e in ipairs(srcList)do
-      local okCat=(curFlt=="All"or curFlt=="Worn?"or(curFlt=="RS"and e.src=="RS")or(curFlt=="WS"and e.src=="WS")or(curFlt=="Assets"and(e.kind=="Accessory"or e.kind=="Hat"or e.cat=="Assets"))or e.cat==curFlt)
+      local okCat=(curFlt=="All"or curFlt=="Worn?"or(curFlt=="RS"and(e.src=="RS"or e.src=="NIL"))or(curFlt=="WS"and e.src=="WS")or(curFlt=="Assets"and(e.kind=="Accessory"or e.kind=="Hat"or e.cat=="Assets"))or e.cat==curFlt)
       if okCat and matchQ(e.searchBlob)then table.insert(shown,e)end
     end
-    if#shown==0 then mk("TextLabel",{Size=UDim2.new(1,-8,0,26),BackgroundTransparency=1,Text="None found (try All, Worn? or Remotes)",TextColor3=C.muted,Font=Enum.Font.Gotham,TextSize=7.2,ZIndex=127},rSc)return end
+    if#shown==0 then
+      local emptyMsg=(curFlt=="Pets")and"No pets loaded yet - go near players' pets or Nursery & tap RESCAN"or"None found (try All, Worn?, Remotes or RESCAN)"
+      mk("TextLabel",{Size=UDim2.new(1,-10,0,34),BackgroundTransparency=1,Text=emptyMsg,TextColor3=C.muted,Font=Enum.Font.Gotham,TextSize=7.0,TextWrapped=true,ZIndex=127},rSc)return
+    end
     local showN=math.min(#shown,pageLim)
     task.spawn(function()
       for i=1,showN do
